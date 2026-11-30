@@ -14,6 +14,16 @@
    ========================================================================== */
 window.NOTES = [
   {
+    id: 'sql-optimization',
+    title: 'SQL 优化笔记（七个主题图解）',
+    kicker: '数据库 · SQL 优化',
+    desc: '插入优化、主键优化（页分裂与页合并）、排序、分组、深分页、count 计数与行锁更新七大主题，按原理图解、执行计划对比与脚本代码逐章展开。',
+    href: 'notes/sql-optimization-notes.html',
+    tags: ['数据库', 'MySQL', 'SQL', '优化', '面试'],
+    added: '2026-11-30',
+    minutes: '7 篇 · 约 35 分钟'
+  },
+  {
     id: 'mysql-index',
     title: 'MySQL 索引系统学习笔记',
     kicker: '数据库 · 索引专题',

@@ -1,0 +1,1823 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>SQL 优化笔记 · 七个优化主题图解</title>
+<style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --ink:#1f2430; --muted:#6b7280;
+    --line:#e3e6ef; --primary:#2f6fed; --primary-soft:#e8f0ff;
+    --page:#eef2fb; --page-line:#c9d4ec;
+    --ok:#15803d; --ok-soft:#e7f7ed; --warn:#b45309; --warn-soft:#fff4e5;
+    --new:#7c3aed; --new-soft:#f1eafe;
+    --code-bg:#282c34; --code-head:#21252b; --code-text:#abb2bf;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+    line-height:1.75;font-size:15px}
+  [hidden]{display:none!important}
+  #reading-progress{position:fixed;top:0;left:0;height:3px;width:0%;
+    background:linear-gradient(90deg,var(--primary),#7c3aed);z-index:1000;transition:width .1s linear}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 20px 72px}
+  header h1{font-size:28px;margin:0 0 8px;letter-spacing:.5px}
+  header p{margin:0;color:var(--muted)}
+  .tag{display:inline-block;background:var(--primary-soft);color:var(--primary);
+    border-radius:999px;padding:2px 12px;font-size:12px;margin-right:8px}
+  section{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:24px 26px;margin-top:22px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  #view-home, #view-reader{background:transparent;border:none;border-radius:0;
+    padding:0;margin:0;box-shadow:none;max-width:none}
+  h2{font-size:20px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+  h2 .num{min-width:26px;height:26px;padding:0 8px;border-radius:8px;background:var(--primary);
+    color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  h3{font-size:16px;margin:22px 0 10px}
+  p{margin:10px 0}
+  .muted{color:var(--muted)}
+  .note{background:#fbfcff;border-left:3px solid var(--primary);padding:10px 14px;border-radius:0 8px 8px 0;margin:12px 0}
+  .note.warn{background:var(--warn-soft);border-left-color:var(--warn)}
+  .note.ok{background:var(--ok-soft);border-left-color:var(--ok)}
+  code{background:#eef1f8;border-radius:5px;padding:1px 6px;font-family:Consolas,monospace;font-size:13px}
+  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:14px}
+  .kv div{background:#f8f9fd;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px}
+  .kv b{display:block;margin-bottom:4px}
+
+  .step{display:grid;grid-template-columns:44px 1fr;gap:16px;margin:18px 0}
+  .step .idx{width:36px;height:36px;border-radius:50%;background:var(--primary-soft);
+    color:var(--primary);font-weight:700;display:flex;align-items:center;justify-content:center}
+  .step h4{margin:4px 0 6px;font-size:15px}
+  .step p{margin:4px 0;color:#3b4252}
+  .stage{background:#fbfcff;border:1px dashed var(--line);border-radius:12px;padding:18px 16px;margin-top:10px;overflow-x:auto}
+  .stage-title{font-size:12px;color:var(--muted);margin-bottom:12px}
+
+  .row{display:flex;align-items:flex-start;gap:8px;min-width:max-content}
+  .page{border:2px solid var(--page-line);background:var(--page);border-radius:10px;
+    width:150px;flex:0 0 auto;overflow:hidden}
+  .page .ph{font-size:12px;color:#44506b;padding:5px 10px;background:#e2e9f8;
+    border-bottom:1px solid var(--page-line);display:flex;justify-content:space-between}
+  .cells{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:10px}
+  .cell{height:38px;border-radius:6px;background:#fff;border:1px solid #dfe5f3;
+    display:flex;align-items:center;justify-content:center;font-weight:700;color:#33415c;font-size:14px}
+  .cell.empty{background:transparent;border:1px dashed #cdd6ea;color:#aeb9d2;font-weight:400;font-size:12px}
+  .cell.hl{background:#ffe9b8;border-color:#e0a800;animation:pulse 1.6s ease-in-out infinite}
+  .cell.new{background:var(--new-soft);border-color:#a98aef;color:#5b21b6}
+  .cell.gone{background:#fdecec;border-color:#f3b4b4;color:#b42318;text-decoration:line-through}
+  .cell.moved{background:#e9f8ef;border-color:#8fd4a8;color:#166534}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(224,168,0,.45)}50%{box-shadow:0 0 0 6px rgba(224,168,0,0)}}
+  .arrow{align-self:center;color:#94a3b8;font-size:22px;padding:0 2px;flex:0 0 auto}
+  .ptr{align-self:center;min-width:74px;text-align:center;font-size:12px;color:#64748b}
+  .ptr span{display:block;border-top:1px solid #94a3b8;line-height:1;margin-bottom:2px}
+
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0}
+  .node{background:#fff;border:1px solid #dfe5f3;border-radius:8px;padding:7px 12px;
+    font-size:13px;color:#33415c;white-space:nowrap}
+  .node.ok{background:var(--ok-soft);border-color:#8fd4a8;color:#166534}
+  .node.bad{background:#fdecec;border-color:#f3b4b4;color:#b42318}
+  .node.primary{background:var(--primary-soft);border-color:#b9cdf7;color:#1d4ed8}
+  .flow .arrow{font-size:16px}
+  .badge{display:inline-block;font-size:12px;border-radius:6px;padding:1px 8px;
+    background:var(--primary-soft);color:var(--primary);margin-left:6px}
+  .badge.warn{background:var(--warn-soft);color:var(--warn)}
+  .badge.ok{background:var(--ok-soft);color:var(--ok)}
+  .bar-wrap{display:grid;grid-template-columns:130px 1fr 56px;gap:12px;align-items:center;margin:10px 0;font-size:14px}
+  .bar{height:16px;border-radius:8px;background:#edf0f7;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:8px}
+  .bar .b1{width:28%;background:#e2a03f}
+  .bar .b2{width:52%;background:#7aa7f0}
+  .bar .b3{width:96%;background:#4f8ef7}
+  .bar .b4{width:100%;background:#15803d}
+  .bar-wrap .v{font-size:12px;color:var(--muted);text-align:right}
+  .mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:14px}
+  .mini .card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#fdfdff}
+  .mini .card h4{margin:0 0 8px;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .mini .card p{margin:6px 0;font-size:13px;color:#4b5563}
+  .mini .card .sub{font-size:12px;color:var(--muted)}
+
+  .legend{display:flex;flex-wrap:wrap;gap:18px;margin-top:14px;font-size:13px;color:#4b5563}
+  .legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:6px;vertical-align:-2px;border:1px solid #dfe5f3}
+  .l-hl{background:#ffe9b8;border-color:#e0a800!important}
+  .l-new{background:var(--new-soft);border-color:#a98aef!important}
+  .l-moved{background:#e9f8ef;border-color:#8fd4a8!important}
+  .l-gone{background:#fdecec;border-color:#f3b4b4!important}
+  .l-empty{background:transparent;border:1px dashed #cdd6ea!important}
+
+  .tl{display:grid;grid-template-columns:56px 1fr 1fr;gap:10px;min-width:620px;margin-top:6px}
+  .tl .hd{font-size:13px;font-weight:600;color:#33415c;background:#f4f6fc;
+    border:1px solid var(--line);border-radius:8px;padding:7px;text-align:center}
+  .tl .t{font-size:12px;color:var(--muted);text-align:right;padding-top:9px}
+  .tl .ev{border:1px solid #dfe5f3;background:#fff;border-radius:9px;padding:8px 10px;font-size:13px;margin:0}
+  .tl .ev .lbl{display:block;font-size:11px;color:var(--muted);margin-bottom:2px}
+  .tl .ev.ok{background:var(--ok-soft);border-color:#8fd4a8}
+  .tl .ev.block{background:#fdecec;border-color:#f3b4b4}
+  .tl .ev.wait{background:var(--warn-soft);border-color:#f0c48a}
+  .tl .ev.idle{background:transparent;border:1px dashed #e3e6ef}
+  .tl .ev code{font-size:12px}
+
+  .vs{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:8px}
+  .vs .box{border:1px solid var(--line);border-radius:12px;padding:16px}
+  .vs h4{margin:0 0 10px;font-size:15px}
+  .vs .ok{color:var(--ok)} .vs .bad{color:#b42318}
+  ol.principles{margin:8px 0 0;padding-left:22px}
+  ol.principles li{margin:8px 0}
+  table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f4f6fc;font-weight:600}
+
+  /* One Dark 代码块（无论页面浅色，代码区保持深色） */
+  .code-block{background:var(--code-bg);color:var(--code-text);border:1px solid #3b4048;
+    border-radius:10px;margin:14px 0;overflow:hidden}
+  .code-head{display:flex;justify-content:space-between;align-items:center;gap:10px;
+    background:var(--code-head);border-bottom:1px solid #3b4048;color:#8b919d;
+    font-size:11.5px;letter-spacing:.04em;padding:6px 14px}
+  .code-head .src{color:#98c379;letter-spacing:0}
+  .copy-btn{background:#323842;border:none;color:#abb2bf;padding:3px 10px;border-radius:5px;
+    cursor:pointer;font-size:12px;transition:background .15s}
+  .copy-btn:hover{background:#61afef;color:#1b1f27}
+  .copy-btn.done{background:#98c379;color:#1b1f27}
+  .code-block pre{margin:0;padding:14px 16px;overflow-x:auto;
+    font-family:Consolas,"Cascadia Code",monospace;font-size:13px;line-height:1.65}
+  .code-block pre code{background:transparent;color:inherit;padding:0;font-size:inherit}
+
+  /* ===== 返回阅读库入口 ===== */
+  .lib-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  .lib-back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9px;
+    background:#fff;border:1px solid var(--line);color:var(--primary);font-size:13px;
+    font-weight:600;text-decoration:none;transition:border-color .15s,background-color .15s}
+  .lib-back:hover{border-color:var(--primary);background:var(--primary-soft)}
+  .sidebar .lib-back{width:100%;justify-content:center;margin-bottom:14px;font-size:12.5px}
+
+  /* ===== 首页与阅读页外壳 ===== */
+  .home-main{max-width:1080px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 20px 72px}
+  .hero{background:linear-gradient(135deg,#ffffff 0%,#f2f6ff 55%,#f7f2ff 100%);
+    border:1px solid var(--line);border-radius:16px;padding:28px 32px;margin-bottom:24px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .hero h1{font-size:27px;margin:6px 0 10px}
+  .hero p{margin:0;color:var(--muted);max-width:720px}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+  .tags .tag{margin:0}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+  .entry-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:18px 20px;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s;
+    box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .entry-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(16,24,40,.08);border-color:var(--primary)}
+  .entry-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+  .entry-num{background:var(--primary);color:#fff;border-radius:8px;font-size:12px;font-weight:700;padding:2px 9px}
+  .entry-go{color:#9aa4b8;font-size:16px}
+  .entry-card h3{margin:0 0 6px;font-size:16.5px}
+  .entry-card p{margin:0;font-size:13.5px;color:var(--muted)}
+  .entry-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px}
+  .pill.blue{background:var(--primary-soft);color:var(--primary)}
+  .pill.green{background:var(--ok-soft);color:var(--ok)}
+  .pill.orange{background:var(--warn-soft);color:var(--warn)}
+  .pill.purple{background:var(--new-soft);color:var(--new)}
+  .home-footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px 0 0}
+
+  .topbar{position:sticky;top:0;z-index:800;background:rgba(246,247,251,.92);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+    padding:calc(9px + env(safe-area-inset-top)) 16px 9px;
+    display:flex;align-items:center;gap:8px}
+  .topbar .home-btn{border:1px solid var(--line);background:#fff;border-radius:8px;
+    padding:5px 11px;font-size:12.5px;font-weight:600;color:var(--primary);cursor:pointer;
+    text-decoration:none;white-space:nowrap}
+  .topbar .home-btn:hover{border-color:var(--primary);background:var(--primary-soft)}
+  .topbar strong{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar .spacer{flex:1}
+  .menu-toggle{display:none;border:1px solid var(--line);background:#fff;border-radius:8px;
+    padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .layout{display:flex;align-items:flex-start}
+  .sidebar{position:sticky;top:0;flex:0 0 250px;width:250px;height:100vh;overflow-y:auto;
+    background:#fff;border-right:1px solid var(--line);padding:20px 14px}
+  .brand{font-size:12px;color:var(--muted);letter-spacing:.06em;font-weight:700;padding:0 10px 10px}
+  .nav-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
+  .nav-list a{display:flex;gap:9px;align-items:center;padding:6.5px 10px;border-radius:8px;
+    text-decoration:none;color:#4b5563;font-size:13.3px}
+  .nav-list a:hover{background:#f3f6fc;color:var(--primary)}
+  .nav-list a.active{background:var(--primary-soft);color:var(--primary);font-weight:700}
+  .nav-num{width:21px;height:21px;border-radius:6px;background:#f1f3f9;color:#7b8497;
+    font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
+  .nav-list a.active .nav-num{background:var(--primary);color:#fff}
+  .content{flex:1;min-width:0;padding:22px 26px 70px;max-width:980px;margin:0 auto}
+  .doc-head{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
+  .doc-head .no{background:var(--primary);color:#fff;font-weight:800;font-size:13px;
+    padding:3px 10px;border-radius:8px}
+  .doc-head h1{font-size:24px;margin:0}
+  .doc-sub{color:var(--muted);margin:0 0 8px;font-size:13.5px}
+  .pager{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
+  .pager a{flex:1;display:block;padding:12px 16px;background:#fff;border:1px solid var(--line);
+    border-radius:10px;text-decoration:none;color:#4b5563;font-size:13.2px}
+  .pager a:hover{border-color:var(--primary);color:var(--primary)}
+  .pager a.next{text-align:right}
+  .pager .lbl{display:block;font-size:11.5px;color:var(--muted);margin-bottom:2px}
+  footer.page-footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px}
+
+  @media (max-width:900px){
+    .sidebar{position:fixed;left:0;top:0;z-index:900;transform:translateX(-100%);
+      transition:transform .22s;box-shadow:0 0 30px rgba(16,24,40,.15)}
+    .sidebar.open{transform:translateX(0)}
+    .menu-toggle{display:inline-block}
+    .content{padding:18px 14px 60px}
+    .vs{grid-template-columns:1fr}
+    .wrap,.home-main{padding:calc(16px + env(safe-area-inset-top)) 14px 56px}
+    header h1{font-size:23px}
+  }
+  @media (max-width:600px){
+    .hero{padding:20px 18px}
+    .hero h1{font-size:22px}
+    .cards{grid-template-columns:1fr}
+    section{padding:18px 16px}
+    table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  }
+  @media print{ .sidebar,.topbar,.lib-bar,#reading-progress,.copy-btn,.code-head{display:none!important} .content{padding:0} }
+
+  .code-block pre .kw{color:#c678dd;font-weight:600}
+  .code-block pre .str{color:#98c379}
+  .code-block pre .num{color:#d19a66}
+  .code-block pre .fn{color:#61afef}
+  .code-block pre .cmt{color:#5c6370;font-style:italic}
+  .code-block pre .type{color:#e5c07b}
+</style>
+</head>
+<body>
+<div id="reading-progress"></div>
+
+<!-- ==================== 首页 ==================== -->
+<section id="view-home">
+  <div class="home-main">
+    <div class="lib-bar">
+      <a class="lib-back" href="../index.html">← 返回阅读库</a>
+    </div>
+    <div class="hero">
+      <div class="tags">
+        <span class="tag">2.进阶</span><span class="tag">02 SQL 优化</span><span class="tag">7 个主题</span>
+        <span class="tag">代码来自脚本</span>
+      </div>
+      <h1>SQL 优化笔记</h1>
+      <p>七个优化主题，每个主题按“原理图解 → 执行计划对比 → 脚本代码 → 结论”展开。代码取自 2.进阶/02.SQL优化 下的 01~07 脚本，每段标注来源。</p>
+    </div>
+
+    <div class="cards">
+      <div class="entry-card" data-doc="01">
+        <div class="entry-top"><span class="entry-num">01</span><span class="entry-go">→</span></div>
+        <h3>插入优化</h3>
+        <p>批量插入、手动事务、主键顺序插入、load 指令，减少交互与提交次数。</p>
+        <div class="entry-tags"><span class="pill blue">values</span><span class="pill green">load data</span></div>
+      </div>
+      <div class="entry-card" data-doc="02">
+        <div class="entry-top"><span class="entry-num">02</span><span class="entry-go">→</span></div>
+        <h3>主键优化</h3>
+        <p>索引组织表、页分裂、页合并、MERGE_THRESHOLD 与主键设计。</p>
+        <div class="entry-tags"><span class="pill purple">页分裂</span><span class="pill orange">页合并</span></div>
+      </div>
+      <div class="entry-card" data-doc="03">
+        <div class="entry-top"><span class="entry-num">03</span><span class="entry-go">→</span></div>
+        <h3>排序优化</h3>
+        <p>Using filesort 与 Using index，最左前缀、覆盖索引、降序索引。</p>
+        <div class="entry-tags"><span class="pill blue">order by</span><span class="pill green">覆盖索引</span></div>
+      </div>
+      <div class="entry-card" data-doc="04">
+        <div class="entry-top"><span class="entry-num">04</span><span class="entry-go">→</span></div>
+        <h3>分组优化</h3>
+        <p>Using temporary 的成因，以及联合索引和 where 过滤怎么消除它。</p>
+        <div class="entry-tags"><span class="pill blue">group by</span><span class="pill orange">临时表</span></div>
+      </div>
+      <div class="entry-card" data-doc="05">
+        <div class="entry-top"><span class="entry-num">05</span><span class="entry-go">→</span></div>
+        <h3>分页优化</h3>
+        <p>深分页越翻越慢，覆盖索引 + 子查询改写，keyset 分页思路。</p>
+        <div class="entry-tags"><span class="pill blue">limit</span><span class="pill orange">深分页</span></div>
+      </div>
+      <div class="entry-card" data-doc="06">
+        <div class="entry-top"><span class="entry-num">06</span><span class="entry-go">→</span></div>
+        <h3>计数优化</h3>
+        <p>MyISAM 与 InnoDB 的 count 差异，四种写法的过程与效率排序。</p>
+        <div class="entry-tags"><span class="pill purple">count(*)</span><span class="pill orange">MVCC</span></div>
+      </div>
+      <div class="entry-card" data-doc="07">
+        <div class="entry-top"><span class="entry-num">07</span><span class="entry-go">→</span></div>
+        <h3>更新优化</h3>
+        <p>where 命中索引只锁一行，没命中锁整表；两个客户端时间线。</p>
+        <div class="entry-tags"><span class="pill orange">行锁</span><span class="pill purple">表锁</span></div>
+      </div>
+    </div>
+
+    <div class="home-footer">代码来源：2.进阶/02.SQL优化/01~07 脚本　·　单文件、可直接双击打开</div>
+  </div>
+</section>
+
+<!-- ==================== 阅读页 ==================== -->
+<section id="view-reader" hidden>
+  <div class="topbar">
+    <a class="home-btn" href="../index.html">← 阅读库</a>
+    <button class="home-btn" data-home>全部章节</button>
+    <strong id="mobileTitle">SQL 优化笔记</strong>
+    <span class="spacer"></span>
+    <button class="menu-toggle" id="menuToggle">目录</button>
+  </div>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <a class="lib-back" href="../index.html">← 返回阅读库</a>
+      <div class="brand">SQL 优化 · 七个主题</div>
+      <ul class="nav-list" id="navList">
+        <li><a href="#doc-01" data-doc="01"><span class="nav-num">01</span>插入优化</a></li>
+        <li><a href="#doc-02" data-doc="02"><span class="nav-num">02</span>主键优化</a></li>
+        <li><a href="#doc-03" data-doc="03"><span class="nav-num">03</span>排序优化</a></li>
+        <li><a href="#doc-04" data-doc="04"><span class="nav-num">04</span>分组优化</a></li>
+        <li><a href="#doc-05" data-doc="05"><span class="nav-num">05</span>分页优化</a></li>
+        <li><a href="#doc-06" data-doc="06"><span class="nav-num">06</span>计数优化</a></li>
+        <li><a href="#doc-07" data-doc="07"><span class="nav-num">07</span>更新优化</a></li>
+      </ul>
+    </aside>
+    <div class="content" id="contentArea">
+<article class="doc" data-doc="01" hidden>
+  <div class="doc-head"><span class="no">01</span><h1>插入优化</h1></div>
+  <p class="doc-sub">来源：01_插入优化.sql　·　目标：减少数据库交互次数、减少事务提交次数</p>
+
+  <section>
+    <h2><span class="num">1.1</span>插入慢在哪：一次 insert 的三块成本</h2>
+    <div class="kv">
+      <div><b>网络往返</b>客户端发 SQL、等结果，每条 insert 至少一来一回。</div>
+      <div><b>SQL 解析</b>每条语句都要经过解析、优化、执行。</div>
+      <div><b>事务提交</b>默认 autocommit=1，每条 insert 都单独提交，写日志并刷盘。</div>
+    </div>
+    <p>要插 N 行，如果一条一条插，这三块成本就要乘以 N。下面四种做法，分别从不同角度削减成本。</p>
+  </section>
+
+  <section>
+    <h2><span class="num">1.2</span>批量插入：一条 insert 带多个 values</h2>
+    <p>把多行数据写进一条 insert，一次网络往返、一次解析就能插入多行。建议每次 500 ~ 1000 条，不要超过 1000 条：单条 SQL 太大，日志和回滚段占用多，反而变慢。</p>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：01_插入优化.sql · 批量插入</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="kw">insert</span> <span class="kw">into</span> <span class="fn">product</span> (<span class="fn">p_name</span>, <span class="fn">category</span>, <span class="fn">price</span>, <span class="fn">stock</span>, <span class="fn">create_time</span>, <span class="fn">is_active</span>)
+<span class="kw">values</span> (<span class="str">'华为 Mate 60'</span>, <span class="str">'手机'</span>, <span class="num">6999.00</span>, <span class="num">100</span>, <span class="str">'2023-09-25 10:00:00'</span>, <span class="num">1</span>),
+       (<span class="str">'小米 14'</span>,   <span class="str">'手机'</span>, <span class="num">3999.00</span>, <span class="num">200</span>, <span class="str">'2023-10-26 10:00:00'</span>, <span class="num">1</span>),
+       (<span class="str">'iPhone 15'</span>, <span class="str">'手机'</span>, <span class="num">5999.00</span>, <span class="num">150</span>, <span class="str">'2023-09-22 10:00:00'</span>, <span class="num">1</span>);
+<span class="cmt">-- 脚本里一次插入 6 条，这里截取 3 条示意</span></code></pre>
+    </div>
+    <div class="note">反例：把上面这条 SQL 拆成 6 条单行 insert，就要多 5 次网络往返、多 5 次解析、多 5 次提交。</div>
+  </section>
+
+  <section>
+    <h2><span class="num">1.3</span>手动控制事务：多条 insert 只提交一次</h2>
+    <div class="stage">
+      <div class="stage-title">默认自动提交 vs 手动事务</div>
+      <div class="flow">
+        <div class="node">insert ①</div><div class="arrow">→</div><div class="node">提交</div>
+        <div class="arrow">→</div><div class="node">insert ②</div><div class="arrow">→</div><div class="node">提交</div>
+        <div class="arrow">→</div><div class="node bad">提交 N 次</div>
+      </div>
+      <div class="flow" style="margin-top:10px">
+        <div class="node primary">start transaction</div><div class="arrow">→</div>
+        <div class="node">insert ①</div><div class="arrow">→</div><div class="node">insert ②</div>
+        <div class="arrow">→</div><div class="node">insert ③</div><div class="arrow">→</div>
+        <div class="node ok">commit 一次</div>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：01_插入优化.sql · 手动事务</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="kw">start</span> <span class="kw">transaction</span>;
+<span class="kw">insert</span> <span class="kw">into</span> <span class="fn">product</span> (<span class="fn">p_name</span>, <span class="fn">category</span>, <span class="fn">price</span>, <span class="fn">stock</span>, <span class="fn">create_time</span>, <span class="fn">is_active</span>)
+<span class="kw">values</span> (<span class="str">'红米 K70'</span>, <span class="str">'手机'</span>, <span class="num">2499.00</span>, <span class="num">120</span>, <span class="str">'2023-11-29 10:30:00'</span>, <span class="num">1</span>),
+       (<span class="str">'OPPO Find X7'</span>, <span class="str">'手机'</span>, <span class="num">4999.00</span>, <span class="num">80</span>, <span class="str">'2024-01-08 14:00:00'</span>, <span class="num">1</span>);
+<span class="kw">insert</span> <span class="kw">into</span> <span class="fn">product</span> (<span class="fn">p_name</span>, <span class="fn">category</span>, <span class="fn">price</span>, <span class="fn">stock</span>, <span class="fn">create_time</span>, <span class="fn">is_active</span>)
+<span class="kw">values</span> (<span class="str">'vivo X100'</span>, <span class="str">'手机'</span>, <span class="num">4299.00</span>, <span class="num">90</span>, <span class="str">'2023-11-13 15:20:00'</span>, <span class="num">1</span>),
+       (<span class="str">'一加 12'</span>, <span class="str">'手机'</span>, <span class="num">4299.00</span>, <span class="num">110</span>, <span class="str">'2023-12-11 09:50:00'</span>, <span class="num">1</span>);
+<span class="kw">insert</span> <span class="kw">into</span> <span class="fn">product</span> (<span class="fn">p_name</span>, <span class="fn">category</span>, <span class="fn">price</span>, <span class="fn">stock</span>, <span class="fn">create_time</span>, <span class="fn">is_active</span>)
+<span class="kw">values</span> (<span class="str">'雷蛇 毒蝰V2'</span>, <span class="str">'外设'</span>, <span class="num">899.00</span>, <span class="num">150</span>, <span class="str">'2023-05-20 10:10:00'</span>, <span class="num">1</span>),
+       (<span class="str">'樱桃 MX8.2'</span>, <span class="str">'外设'</span>, <span class="num">1299.00</span>, <span class="num">70</span>, <span class="str">'2023-04-12 13:40:00'</span>, <span class="num">1</span>);
+<span class="kw">commit</span>;</code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">1.4</span>主键顺序插入：别让页分裂拖慢写入</h2>
+    <p>InnoDB 的数据按主键顺序存在 B+ 树里。顺序插入（自增主键）时新数据总在最后一页追加；乱序插入要插到页的中间，页满还会触发页分裂。</p>
+    <div class="step">
+      <div class="idx">①</div>
+      <div>
+        <h4>顺序插入：1 2 3 4 5</h4>
+        <div class="flow"><div class="node">新主键更大</div><div class="arrow">→</div><div class="node ok">追加到最右页</div></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="idx">②</div>
+      <div>
+        <h4>乱序插入：8 1 9 21 88 …</h4>
+        <div class="flow"><div class="node bad">落在页中间</div><div class="arrow">→</div><div class="node bad">页满则分裂</div><div class="arrow">→</div><div class="node bad">搬数据、改指针</div></div>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：01_插入优化.sql · 顺序 / 乱序插入</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="cmt">-- 顺序插入：1 2 3 4 5</span>
+<span class="kw">insert</span> <span class="kw">into</span> <span class="fn">tb_insert_order</span> (<span class="fn">id</span>, <span class="fn">name</span>)
+<span class="kw">values</span> (<span class="num">1</span>, <span class="str">'a'</span>), (<span class="num">2</span>, <span class="str">'b'</span>), (<span class="num">3</span>, <span class="str">'c'</span>), (<span class="num">4</span>, <span class="str">'d'</span>), (<span class="num">5</span>, <span class="str">'e'</span>);
+
+<span class="cmt">-- 乱序插入：8 1 9 21 88 2 4 15</span>
+<span class="kw">truncate</span> <span class="kw">table</span> <span class="fn">tb_insert_order</span>;
+<span class="kw">insert</span> <span class="kw">into</span> <span class="fn">tb_insert_order</span> (<span class="fn">id</span>, <span class="fn">name</span>)
+<span class="kw">values</span> (<span class="num">8</span>, <span class="str">'h'</span>), (<span class="num">1</span>, <span class="str">'a'</span>), (<span class="num">9</span>, <span class="str">'i'</span>), (<span class="num">21</span>, <span class="str">'u'</span>),
+       (<span class="num">88</span>, <span class="str">'k'</span>), (<span class="num">2</span>, <span class="str">'b'</span>), (<span class="num">4</span>, <span class="str">'d'</span>), (<span class="num">15</span>, <span class="str">'o'</span>);</code></pre>
+    </div>
+    <div class="note ok">想看页分裂、页合并的逐页过程，翻到本页第 02 章「主键优化」。</div>
+  </section>
+
+  <section>
+    <h2><span class="num">1.5</span>大批量插入：load 指令</h2>
+    <p>上百万条数据时 insert 再优化也慢，用 <code>load data local infile</code> 从文本文件直接灌入。两个前提：客户端连接加 <code>--local-infile</code>，服务端 <code>local_infile = 1</code>。</p>
+    <div class="stage">
+      <div class="stage-title">执行前提</div>
+      <div class="flow">
+        <div class="node primary">mysql --local-infile -u root -p</div><div class="arrow">→</div>
+        <div class="node">set global local_infile = 1</div><div class="arrow">→</div>
+        <div class="node ok">load data local infile</div>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：01_插入优化.sql · load 指令</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="cmt">-- 大批量导入前关掉唯一性校验和外键校验，导完再打开</span>
+<span class="kw">set</span> <span class="kw">unique_checks</span> = <span class="num">0</span>;
+<span class="kw">set</span> <span class="kw">foreign_key_checks</span> = <span class="num">0</span>;
+
+<span class="kw">load</span> <span class="kw">data</span> <span class="kw">local</span> <span class="kw">infile</span> <span class="str">'D:/MySQLProject/2.进阶/02.SQL优化/product_data.csv'</span>
+<span class="kw">into</span> <span class="kw">table</span> <span class="fn">product</span>
+<span class="kw">fields</span> <span class="kw">terminated</span> <span class="kw">by</span> <span class="str">','</span>
+<span class="kw">lines</span> <span class="kw">terminated</span> <span class="kw">by</span> <span class="str">'\n'</span>
+<span class="kw">ignore</span> <span class="num">1</span> <span class="kw">lines</span>
+(<span class="fn">p_name</span>, <span class="fn">category</span>, <span class="fn">price</span>, <span class="fn">stock</span>, <span class="fn">create_time</span>, <span class="fn">is_active</span>);
+
+<span class="kw">set</span> <span class="kw">unique_checks</span> = <span class="num">1</span>;
+<span class="kw">set</span> <span class="kw">foreign_key_checks</span> = <span class="num">1</span>;</code></pre>
+    </div>
+    <table>
+      <tr><th style="width:30%">注意点</th><th>说明</th></tr>
+      <tr><td>路径分隔符</td><td>用 <code>/</code> 或 <code>\\</code>，单个反斜杠在 SQL 字符串里是转义符</td></tr>
+      <tr><td>字段顺序</td><td>文件字段顺序要和最后括号里的列顺序一致</td></tr>
+      <tr><td>换行符</td><td>文件是 Windows 换行（CRLF）时，改成 <code>lines terminated by '\r\n'</code></td></tr>
+    </table>
+    <div class="note ok">小结：数据量小用“批量 values + 手动事务”，数据量大用 load；主键始终尽量顺序插入。</div>
+  </section>
+</article>
+<article class="doc" data-doc="02" hidden>
+  <div class="doc-head"><span class="no">02</span><h1>主键优化</h1></div>
+  <p class="doc-sub">来源：02_主键优化.sql　·　目标：理解数据怎么存，避免页分裂</p>
+
+<section>
+  <h2><span class="num">2.1</span>先记住三个前提</h2>
+  <p>InnoDB 的表是“索引组织表”（IOT）：<b>整张表的数据就挂在主键这棵 B+ 树的叶子节点上</b>，主键有序，数据自然也有序，没有另外一份“表数据”。</p>
+  <div class="kv">
+    <div><b>数据放在“页”里</b>一页默认 16K，能放多行，放不下就写到下一页；页和页之间用双向指针连起来。</div>
+    <div><b>页内按主键排序</b>每一页里的行都按主键从小到大排列，所以“页内有序、页间也有序”。</div>
+    <div><b>页的填充度不固定</b>页可以是空的、半满的、也可以 100% 填满，取决于数据怎么插、怎么删。</div>
+  </div>
+  <div class="note">下面所有示意图都用 <code>id</code> 代表主键。格子空着表示该页还有空闲空间。</div>
+</section>
+
+<section>
+  <h2><span class="num">2.2</span>主键顺序插入：一路往右追加</h2>
+  <p>自增主键（<code>AUTO_INCREMENT</code>）的新值永远比现有主键大，所以新行总是落在 B+ 树最右边的页，写满一页再开下一页。</p>
+
+  <div class="step">
+    <div class="idx">①</div>
+    <div>
+      <h4>从磁盘申请第 1 个页，开始写入</h4>
+      <p>依次插入 1、2、3、4，都写进 1# 页。</p>
+      <div class="stage">
+        <div class="stage-title">1# 页</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>1# 页</span><span>4/8</span></div>
+            <div class="cells">
+              <div class="cell">1</div><div class="cell">2</div><div class="cell">3</div><div class="cell">4</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div><div class="cell empty">空</div><div class="cell empty">空</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="ptr"><span></span>下一页(空)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="idx">②</div>
+    <div>
+      <h4>继续往同一页写，直到写满</h4>
+      <p>再插入 5、6、7、8，1# 页被填满。此时 B+ 树仍然只有一页，结构没有任何变化。</p>
+      <div class="stage">
+        <div class="stage-title">1# 页已写满</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>1# 页</span><span>8/8</span></div>
+            <div class="cells">
+              <div class="cell">1</div><div class="cell">2</div><div class="cell">3</div><div class="cell">4</div>
+              <div class="cell">5</div><div class="cell">6</div><div class="cell">7</div><div class="cell">8</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="ptr"><span></span>下一页(空)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="idx">③</div>
+    <div>
+      <h4>写满后申请新页，页之间用指针连接</h4>
+      <p>插入 9、10 时，1# 页已经放不下，于是申请 2# 页，把新数据追加进去，并让 1# 页的“下一页”指针指向 2# 页。</p>
+      <div class="stage">
+        <div class="stage-title">1# → 2#，顺序追加</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>1# 页</span><span>8/8</span></div>
+            <div class="cells">
+              <div class="cell">1</div><div class="cell">2</div><div class="cell">3</div><div class="cell">4</div>
+              <div class="cell">5</div><div class="cell">6</div><div class="cell">7</div><div class="cell">8</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>2# 页</span><span>2/8</span></div>
+            <div class="cells">
+              <div class="cell">9</div><div class="cell">10</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="note ok">顺序插入的开销很小：定位到最右页 → 追加一行。页的填充率高、碎片少，这就是自增主键快的原因。</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">2.3</span>主键乱序插入：页分裂全过程</h2>
+  <p>乱序插入（例如 UUID 这种无序主键）时，新主键可能落在任意两页之间。下面假设每页能放 8 行，已经有两页写满了。</p>
+
+  <div class="step">
+    <div class="idx">①</div>
+    <div>
+      <h4>1#、2# 页都写满了，页间用指针连接</h4>
+      <p>1# 页存放 10~47，2# 页存放 51~88，两页都是 8/8 满页。</p>
+      <div class="stage">
+        <div class="stage-title">初始状态</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>1# 页</span><span>8/8</span></div>
+            <div class="cells">
+              <div class="cell">10</div><div class="cell">20</div><div class="cell">30</div><div class="cell">35</div>
+              <div class="cell">40</div><div class="cell">45</div><div class="cell">46</div><div class="cell">47</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>2# 页</span><span>8/8</span></div>
+            <div class="cells">
+              <div class="cell">51</div><div class="cell">55</div><div class="cell">60</div><div class="cell">65</div>
+              <div class="cell">70</div><div class="cell">75</div><div class="cell">80</div><div class="cell">88</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="idx">②</div>
+    <div>
+      <h4>要插入 id = 50，它应该排在 47 后面</h4>
+      <p>按主键顺序，50 的位置在 47 和 51 之间，理应放进 1# 页；但 1# 页已经 8/8 写满，放不下。</p>
+      <div class="stage">
+        <div class="stage-title">目标位置：1# 页末尾（但已满）</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>1# 页</span><span>8/8 满</span></div>
+            <div class="cells">
+              <div class="cell">10</div><div class="cell">20</div><div class="cell">30</div><div class="cell">35</div>
+              <div class="cell">40</div><div class="cell">45</div><div class="cell">46</div><div class="cell hl">47</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>2# 页</span><span>8/8 满</span></div>
+            <div class="cells">
+              <div class="cell">51</div><div class="cell">55</div><div class="cell">60</div><div class="cell">65</div>
+              <div class="cell">70</div><div class="cell">75</div><div class="cell">80</div><div class="cell">88</div>
+            </div>
+          </div>
+        </div>
+        <div class="legend"><span><i class="l-hl"></i>需要插在它后面的位置</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="idx">③</div>
+    <div>
+      <h4>新开一个 3# 页，把 1# 页后一半的数据挪过去</h4>
+      <p><b>注意：不是直接把 50 放进新页。</b>InnoDB 会先申请 3# 页，把 1# 页后一半（45、46、47）搬过去，再把 50 插进 3# 页，保证页内仍然按主键有序。</p>
+      <div class="stage">
+        <div class="stage-title">拆分后：数据被重新分配</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>1# 页</span><span>5/8</span></div>
+            <div class="cells">
+              <div class="cell">10</div><div class="cell">20</div><div class="cell">30</div><div class="cell">35</div>
+              <div class="cell">40</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div><div class="cell empty">空</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>3# 页（新）</span><span>4/8</span></div>
+            <div class="cells">
+              <div class="cell moved">45</div><div class="cell moved">46</div><div class="cell moved">47</div><div class="cell new">50</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div><div class="cell empty">空</div><div class="cell empty">空</div>
+            </div>
+          </div>
+        </div>
+        <div class="legend">
+          <span><i class="l-moved"></i>从 1# 页搬过来的数据</span>
+          <span><i class="l-new"></i>本次新插入的 50</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="idx">④</div>
+    <div>
+      <h4>重新设置页之间的链表指针</h4>
+      <p>数据挪完后，页的先后顺序乱了：1# 的下一个页应该是 3#，3# 的下一个页才是 2#。所以还要修改页的“上一页 / 下一页”指针，把顺序串成 <code>1# → 3# → 2#</code>。</p>
+      <div class="stage">
+        <div class="stage-title">指针修正后的最终结构</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>1# 页</span><span>5/8</span></div>
+            <div class="cells">
+              <div class="cell">10</div><div class="cell">20</div><div class="cell">30</div><div class="cell">35</div>
+              <div class="cell">40</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div><div class="cell empty">空</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>3# 页</span><span>4/8</span></div>
+            <div class="cells">
+              <div class="cell moved">45</div><div class="cell moved">46</div><div class="cell moved">47</div><div class="cell new">50</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div><div class="cell empty">空</div><div class="cell empty">空</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>2# 页</span><span>8/8</span></div>
+            <div class="cells">
+              <div class="cell">51</div><div class="cell">55</div><div class="cell">60</div><div class="cell">65</div>
+              <div class="cell">70</div><div class="cell">75</div><div class="cell">80</div><div class="cell">88</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="note warn">这一整套“开新页 + 搬一半数据 + 改指针”的操作用时较久，而且 1# 页只剩 5/8、3# 页只有 4/8，空间利用率下降，这就是<b>页分裂</b>。频繁乱序插入会让页分裂反复发生，产生大量页碎片，插入越来越慢。</div>
+    </div>
+  </div>
+
+  <div class="vs">
+    <div class="box">
+      <h4 class="ok">主键顺序插入</h4>
+      <p>新数据总在最后一页追加，不需要拆分已有的页，页填充率高、碎片少，速度快。</p>
+    </div>
+    <div class="box">
+      <h4 class="bad">主键乱序插入</h4>
+      <p>数据可能插到任意页的中间，页满了就要页分裂：搬数据、改指针，慢且产生碎片。</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">2.4</span>删除数据后：页合并</h2>
+  <p>删除和插入是反方向的过程。删除并不会立刻把磁盘空间还回去，只是给记录“打个删除标记”，等页太空了再合并。</p>
+
+  <div class="step">
+    <div class="idx">①</div>
+    <div>
+      <h4>初始：三个页，数据按主键有序分布</h4>
+      <p>1#、2# 页是满的，3# 页只写了两行。</p>
+      <div class="stage">
+        <div class="stage-title">删除前的结构</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>1# 页</span><span>8/8</span></div>
+            <div class="cells">
+              <div class="cell">10</div><div class="cell">20</div><div class="cell">30</div><div class="cell">35</div>
+              <div class="cell">40</div><div class="cell">45</div><div class="cell">46</div><div class="cell">47</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>2# 页</span><span>8/8</span></div>
+            <div class="cells">
+              <div class="cell">51</div><div class="cell">55</div><div class="cell">60</div><div class="cell">65</div>
+              <div class="cell">70</div><div class="cell">75</div><div class="cell">80</div><div class="cell">88</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>3# 页</span><span>2/8</span></div>
+            <div class="cells">
+              <div class="cell">90</div><div class="cell">91</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="idx">②</div>
+    <div>
+      <h4>删除 2# 页上的多行：只是标记，不立即释放空间</h4>
+      <p>删除 55、60、65、70、75、80 这 6 行后，记录只是被标记为“已删除”，空间允许后面新插入的记录复用。此时 2# 页只剩 51、88 两行，占用 2/8，低于合并阈值（默认页的 50%，即 4/8）。</p>
+      <div class="stage">
+        <div class="stage-title">删除后：2# 页低于 MERGE_THRESHOLD</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>1# 页</span><span>8/8</span></div>
+            <div class="cells">
+              <div class="cell">10</div><div class="cell">20</div><div class="cell">30</div><div class="cell">35</div>
+              <div class="cell">40</div><div class="cell">45</div><div class="cell">46</div><div class="cell">47</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>2# 页</span><span>2/8 已标记删除</span></div>
+            <div class="cells">
+              <div class="cell">51</div>
+              <div class="cell gone">55</div><div class="cell gone">60</div><div class="cell gone">65</div>
+              <div class="cell gone">70</div><div class="cell gone">75</div><div class="cell gone">80</div>
+              <div class="cell">88</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>3# 页</span><span>2/8</span></div>
+            <div class="cells">
+              <div class="cell">90</div><div class="cell">91</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+            </div>
+          </div>
+        </div>
+        <div class="legend"><span><i class="l-gone"></i>已删除（仅标记，空间可复用）</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="idx">③</div>
+    <div>
+      <h4>InnoDB 找相邻页，把数据合并过去</h4>
+      <p>页内有效数据低于阈值后，InnoDB 会查看前后相邻的页，尝试把两页合并成一页。这里把 2# 页剩下的 51、88 移到 3# 页（2# 与 3# 相邻且 3# 有空间），然后释放 2# 页。</p>
+      <div class="stage">
+        <div class="stage-title">合并后：2# 页被释放，链表变成 1# → 3#</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>1# 页</span><span>8/8</span></div>
+            <div class="cells">
+              <div class="cell">10</div><div class="cell">20</div><div class="cell">30</div><div class="cell">35</div>
+              <div class="cell">40</div><div class="cell">45</div><div class="cell">46</div><div class="cell">47</div>
+            </div>
+          </div>
+          <div class="arrow">→</div>
+          <div class="page">
+            <div class="ph"><span>3# 页</span><span>4/8</span></div>
+            <div class="cells">
+              <div class="cell moved">51</div><div class="cell moved">88</div>
+              <div class="cell">90</div><div class="cell">91</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div>
+            </div>
+          </div>
+          <div class="ptr"><span></span>2# 页已释放</div>
+        </div>
+        <div class="legend"><span><i class="l-moved"></i>从 2# 页合并过来的数据</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="idx">④</div>
+    <div>
+      <h4>页合并后的插入</h4>
+      <p>合并之后，再插入 id = 92，按主键顺序它应该接在 91 后面，直接写进 3# 页的空位即可，不需要再申请新页。</p>
+      <div class="stage">
+        <div class="stage-title">合并后插入新数据，直接复用空闲空间</div>
+        <div class="row">
+          <div class="page">
+            <div class="ph"><span>3# 页</span><span>5/8</span></div>
+            <div class="cells">
+              <div class="cell moved">51</div><div class="cell moved">88</div>
+              <div class="cell">90</div><div class="cell">91</div>
+              <div class="cell new">92</div>
+              <div class="cell empty">空</div><div class="cell empty">空</div><div class="cell empty">空</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="note">合并阈值 <code>MERGE_THRESHOLD</code> 默认是 50%，可以在建表或建索引时改小/改大，例如：
+        <code>index idx_name (name) comment 'MERGE_THRESHOLD=30'</code>。
+        阈值调小，页更“舍不得”合并，可能保留更多碎片；调大则更积极合并、更省空间，但合并动作本身也有开销。</div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">2.5</span>所以主键该怎么设计</h2>
+  <ol class="principles">
+    <li><b>尽量降低主键长度。</b>主键是聚簇索引的 key，二级索引的叶子节点里存的也是主键值；主键越长，聚簇索引和每一个二级索引都越大，查询和写入都更重。</li>
+    <li><b>尽量顺序插入，使用 AUTO_INCREMENT 自增主键。</b>新行总在最右页追加，避免页分裂和碎片。</li>
+    <li><b>尽量不要用 UUID 或其他自然主键（如身份证号）。</b>UUID 有 36 个字符且无序，既占空间，又会频繁触发页分裂。</li>
+    <li><b>业务上避免修改主键。</b>改主键相当于先删一行再插一行，还要维护所有二级索引，代价很大。</li>
+  </ol>
+
+  <h3>自增 int 主键 vs UUID 主键</h3>
+  <table>
+    <tr><th style="width:22%">对比项</th><th>自增 int 主键（推荐）</th><th>UUID 主键</th></tr>
+    <tr><td>主键长度</td><td>4 字节</td><td>36 个字符（存成 varchar/char 更大）</td></tr>
+    <tr><td>插入顺序</td><td>递增，顺序插入</td><td>随机，乱序插入</td></tr>
+    <tr><td>是否触发页分裂</td><td>基本不会，只在最右页追加</td><td>经常触发：新值可能插到任意页中间</td></tr>
+    <tr><td>对二级索引的影响</td><td>叶子节点只存 4 字节主键值</td><td>每个二级索引都要存 36 字节主键值，索引更大</td></tr>
+    <tr><td>修改主键的代价</td><td>业务一般不修改</td><td>业务容易变动，改一次等于删+插</td></tr>
+  </table>
+
+  <div class="stage">
+    <div class="stage-title">同样插入 6 行，两种主键在 B+ 树里的落点</div>
+    <div class="row">
+      <div class="page">
+        <div class="ph"><span>自增：1 2 3 4 5 6</span><span>顺序</span></div>
+        <div class="cells">
+          <div class="cell">1</div><div class="cell">2</div><div class="cell">3</div>
+          <div class="cell">4</div><div class="cell">5</div><div class="cell">6</div>
+          <div class="cell empty">空</div><div class="cell empty">空</div>
+        </div>
+      </div>
+      <div class="arrow">→</div>
+      <div class="page">
+        <div class="ph"><span>UUID：随机</span><span>乱序</span></div>
+        <div class="cells">
+          <div class="cell hl">?</div><div class="cell">?</div><div class="cell hl">?</div>
+          <div class="cell">?</div><div class="cell hl">?</div><div class="cell">?</div>
+          <div class="cell empty">空</div><div class="cell empty">空</div>
+        </div>
+      </div>
+    </div>
+    <div class="legend"><span><i class="l-hl"></i>新主键可能落在任意两行之间，页满了就要分裂</span></div>
+  </div>
+
+  <div class="note ok">一句话总结：<b>主键要短、要有序、要稳定</b>。短（int 而非 UUID）省空间，有序（自增）避免页分裂，稳定（不修改）避免删了再插。</div>
+</section>
+</article>
+
+<article class="doc" data-doc="03" hidden>
+  <div class="doc-head"><span class="no">03</span><h1>排序优化</h1></div>
+  <p class="doc-sub">来源：03_排序优化.sql　·　目标：把 Using filesort 优化成 Using index</p>
+
+  <section>
+    <h2><span class="num">3.1</span>排序的两种方式</h2>
+    <table>
+      <tr><th style="width:22%">Extra</th><th>含义</th><th style="width:30%">效率</th></tr>
+      <tr><td><code>Using filesort</code></td><td>用不上索引顺序，把数据放进排序缓冲区重新排序</td><td>差，数据量大时落到磁盘</td></tr>
+      <tr><td><code>Using index</code></td><td>直接按索引顺序扫描返回，不需要额外排序</td><td>好，属于覆盖索引</td></tr>
+    </table>
+    <div class="stage">
+      <div class="stage-title">区别</div>
+      <div class="flow">
+        <div class="node">order by</div><div class="arrow">→</div><div class="node bad">取数据 → 排序缓冲区排序 → 返回</div>
+        <div class="arrow">→</div><div class="node bad">Using filesort</div>
+      </div>
+      <div class="flow" style="margin-top:10px">
+        <div class="node">order by</div><div class="arrow">→</div><div class="node ok">顺着索引有序扫描 → 直接返回</div>
+        <div class="arrow">→</div><div class="node ok">Using index</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">3.2</span>准备测试数据</h2>
+    <p>脚本用递归 CTE 造 1 万条数据，不依赖外部文件。</p>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：03_排序优化.sql · 造数据</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="kw">create</span> <span class="kw">table</span> <span class="fn">tb_order_test</span> (
+    <span class="fn">id</span>    <span class="type">int</span> <span class="kw">primary</span> <span class="kw">key</span> <span class="kw">auto_increment</span>,
+    <span class="fn">name</span>  <span class="type">varchar</span>(<span class="num">50</span>),
+    <span class="fn">age</span>   <span class="type">tinyint</span> <span class="kw">unsigned</span>,
+    <span class="fn">phone</span> <span class="type">varchar</span>(<span class="num">11</span>)
+) <span class="kw">engine</span>=<span class="fn">InnoDB</span> <span class="kw">default</span> <span class="kw">charset</span>=<span class="fn">utf8mb4</span>;
+
+<span class="kw">set</span> <span class="kw">session</span> <span class="fn">cte_max_recursion_depth</span> = <span class="num">100000</span>;
+<span class="kw">insert</span> <span class="kw">into</span> <span class="fn">tb_order_test</span> (<span class="fn">name</span>, <span class="fn">age</span>, <span class="fn">phone</span>)
+<span class="kw">with</span> <span class="kw">recursive</span> <span class="fn">cte</span> <span class="kw">as</span> (
+    <span class="kw">select</span> <span class="num">1</span> <span class="kw">as</span> <span class="fn">n</span>
+    <span class="kw">union</span> <span class="kw">all</span>
+    <span class="kw">select</span> <span class="fn">n</span> + <span class="num">1</span> <span class="kw">from</span> <span class="fn">cte</span> <span class="kw">where</span> <span class="fn">n</span> &lt; <span class="num">10000</span>
+)
+<span class="kw">select</span> <span class="fn">concat</span>(<span class="str">'用户'</span>, <span class="fn">n</span>), <span class="num">18</span> + <span class="fn">n</span> % <span class="num">40</span>, <span class="fn">concat</span>(<span class="str">'1779999'</span>, <span class="fn">lpad</span>(<span class="fn">n</span>, <span class="num">4</span>, <span class="str">'0'</span>))
+<span class="kw">from</span> <span class="fn">cte</span>;</code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">3.3</span>没有索引：出现 Using filesort</h2>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：03_排序优化.sql · 无索引排序</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="kw">explain</span> <span class="kw">select</span> <span class="fn">id</span>, <span class="fn">age</span>, <span class="fn">phone</span> <span class="kw">from</span> <span class="fn">tb_order_test</span> <span class="kw">order</span> <span class="kw">by</span> <span class="fn">age</span>;
+<span class="cmt">-- type=ALL，Extra: Using filesort</span>
+
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">id</span>, <span class="fn">age</span>, <span class="fn">phone</span> <span class="kw">from</span> <span class="fn">tb_order_test</span> <span class="kw">order</span> <span class="kw">by</span> <span class="fn">age</span>, <span class="fn">phone</span>;
+<span class="cmt">-- Extra: Using filesort</span></code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">3.4</span>建联合索引 (age, phone) 之后</h2>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：03_排序优化.sql · 建索引再排序</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="kw">create</span> <span class="kw">index</span> <span class="fn">idx_age_phone</span> <span class="kw">on</span> <span class="fn">tb_order_test</span>(<span class="fn">age</span>, <span class="fn">phone</span>);
+
+<span class="cmt">-- 按最左字段 age 排序：走索引</span>
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">id</span>, <span class="fn">age</span>, <span class="fn">phone</span> <span class="kw">from</span> <span class="fn">tb_order_test</span> <span class="kw">order</span> <span class="kw">by</span> <span class="fn">age</span>;
+<span class="cmt">-- Extra: Using index</span>
+
+<span class="cmt">-- 按 age、phone 排序：顺序和索引一致</span>
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">id</span>, <span class="fn">age</span>, <span class="fn">phone</span> <span class="kw">from</span> <span class="fn">tb_order_test</span> <span class="kw">order</span> <span class="kw">by</span> <span class="fn">age</span>, <span class="fn">phone</span>;
+<span class="cmt">-- Extra: Using index</span>
+
+<span class="cmt">-- 多查一个 name：索引里没有，要回表，排序又变成 filesort</span>
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">id</span>, <span class="fn">name</span>, <span class="fn">age</span>, <span class="fn">phone</span> <span class="kw">from</span> <span class="fn">tb_order_test</span> <span class="kw">order</span> <span class="kw">by</span> <span class="fn">age</span>, <span class="fn">phone</span>;
+<span class="cmt">-- Extra: Using filesort</span></code></pre>
+    </div>
+    <div class="note">第一条是 Using index，因为查询的 id、age、phone 全在索引里（id 是主键，隐含在二级索引叶子节点），属于<strong>覆盖索引</strong>，不用回表。</div>
+  </section>
+
+  <section>
+    <h2><span class="num">3.5</span>降序排序与顺序混搭</h2>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：03_排序优化.sql · 降序 / 混搭排序</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="cmt">-- 全部降序：反向扫描索引</span>
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">id</span>, <span class="fn">age</span>, <span class="fn">phone</span> <span class="kw">from</span> <span class="fn">tb_order_test</span> <span class="kw">order</span> <span class="kw">by</span> <span class="fn">age</span> <span class="kw">desc</span>, <span class="fn">phone</span> <span class="kw">desc</span>;
+<span class="cmt">-- Extra: Backward index scan</span>
+
+<span class="cmt">-- 排序字段顺序和索引不一致：phone 在前、age 在后</span>
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">id</span>, <span class="fn">age</span>, <span class="fn">phone</span> <span class="kw">from</span> <span class="fn">tb_order_test</span> <span class="kw">order</span> <span class="kw">by</span> <span class="fn">phone</span>, <span class="fn">age</span>;
+<span class="cmt">-- Extra: Using filesort</span>
+
+<span class="cmt">-- 一个升序一个降序：索引默认都是升序，用不上</span>
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">id</span>, <span class="fn">age</span>, <span class="fn">phone</span> <span class="kw">from</span> <span class="fn">tb_order_test</span> <span class="kw">order</span> <span class="kw">by</span> <span class="fn">age</span> <span class="kw">asc</span>, <span class="fn">phone</span> <span class="kw">desc</span>;
+<span class="cmt">-- Extra: Using filesort</span>
+
+<span class="cmt">-- 解决：建 age 升序、phone 降序的联合索引（MySQL 8 支持降序索引）</span>
+<span class="kw">create</span> <span class="kw">index</span> <span class="fn">idx_age_phone_ad</span> <span class="kw">on</span> <span class="fn">tb_order_test</span>(<span class="fn">age</span> <span class="kw">asc</span>, <span class="fn">phone</span> <span class="kw">desc</span>);
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">id</span>, <span class="fn">age</span>, <span class="fn">phone</span> <span class="kw">from</span> <span class="fn">tb_order_test</span> <span class="kw">order</span> <span class="kw">by</span> <span class="fn">age</span> <span class="kw">asc</span>, <span class="fn">phone</span> <span class="kw">desc</span>;
+<span class="cmt">-- Extra: Using index</span></code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">3.6</span>order by 优化原则</h2>
+    <ol class="principles">
+      <li>根据排序字段建合适的索引，多字段排序同样要满足<strong>最左前缀</strong>。</li>
+      <li>尽量使用<strong>覆盖索引</strong>，减少回表。</li>
+      <li>一个升序一个降序时，注意建索引时的 <code>ASC / DESC</code> 顺序。</li>
+      <li>实在避免不了 filesort，可适当增大 <code>sort_buffer_size</code>（默认 256K），减少磁盘外部排序。</li>
+    </ol>
+    <div class="note ok">判断标准很简单：explain 的 Extra 是 Using index 就对了，是 Using filesort 就要考虑加索引或改查询字段。</div>
+  </section>
+</article>
+<article class="doc" data-doc="04" hidden>
+  <div class="doc-head"><span class="no">04</span><h1>分组优化</h1></div>
+  <p class="doc-sub">来源：04_分组优化.sql　·　目标：消除 Using temporary 和额外排序</p>
+
+  <section>
+    <h2><span class="num">4.1</span>分组为什么会用临时表</h2>
+    <p>group by 要按分组字段把数据归到一起。如果分组字段上没有可以直接利用的索引顺序，MySQL 只能把数据读出来放进<strong>临时表</strong>，再统计每一组。</p>
+    <div class="stage">
+      <div class="stage-title">分组的两条路径</div>
+      <div class="flow">
+        <div class="node">group by</div><div class="arrow">→</div>
+        <div class="node bad">没有可用索引</div><div class="arrow">→</div>
+        <div class="node bad">临时表 + 统计</div><div class="arrow">→</div>
+        <div class="node bad">Using temporary</div>
+      </div>
+      <div class="flow" style="margin-top:10px">
+        <div class="node">group by</div><div class="arrow">→</div>
+        <div class="node ok">按索引顺序扫描</div><div class="arrow">→</div>
+        <div class="node ok">边扫边统计</div><div class="arrow">→</div>
+        <div class="node ok">Using index</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">4.2</span>准备测试数据</h2>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：04_分组优化.sql · 造数据</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="kw">create</span> <span class="kw">table</span> <span class="fn">tb_group_test</span> (
+    <span class="fn">id</span>         <span class="type">int</span> <span class="kw">primary</span> <span class="kw">key</span> <span class="kw">auto_increment</span>,
+    <span class="fn">name</span>       <span class="type">varchar</span>(<span class="num">50</span>),
+    <span class="fn">profession</span> <span class="type">varchar</span>(<span class="num">20</span>),
+    <span class="fn">age</span>        <span class="type">tinyint</span> <span class="kw">unsigned</span>,
+    <span class="kw">status</span>     <span class="type">char</span>(<span class="num">1</span>)
+) <span class="kw">engine</span>=<span class="fn">InnoDB</span> <span class="kw">default</span> <span class="kw">charset</span>=<span class="fn">utf8mb4</span>;
+
+<span class="kw">set</span> <span class="kw">session</span> <span class="fn">cte_max_recursion_depth</span> = <span class="num">100000</span>;
+<span class="kw">insert</span> <span class="kw">into</span> <span class="fn">tb_group_test</span> (<span class="fn">name</span>, <span class="fn">profession</span>, <span class="fn">age</span>, <span class="kw">status</span>)
+<span class="kw">with</span> <span class="kw">recursive</span> <span class="fn">cte</span> <span class="kw">as</span> (
+    <span class="kw">select</span> <span class="num">1</span> <span class="kw">as</span> <span class="fn">n</span>
+    <span class="kw">union</span> <span class="kw">all</span>
+    <span class="kw">select</span> <span class="fn">n</span> + <span class="num">1</span> <span class="kw">from</span> <span class="fn">cte</span> <span class="kw">where</span> <span class="fn">n</span> &lt; <span class="num">9000</span>
+)
+<span class="kw">select</span> <span class="fn">concat</span>(<span class="str">'用户'</span>, <span class="fn">n</span>),
+       <span class="fn">elt</span>(<span class="num">1</span> + <span class="fn">n</span> % <span class="num">6</span>, <span class="str">'软件工程'</span>, <span class="str">'通信工程'</span>, <span class="str">'英语'</span>, <span class="str">'会计'</span>, <span class="str">'化工'</span>, <span class="str">'舞蹈'</span>),
+       <span class="num">18</span> + <span class="fn">n</span> % <span class="num">30</span>,
+       <span class="type">char</span>(<span class="num">48</span> + <span class="fn">n</span> % <span class="num">5</span>)
+<span class="kw">from</span> <span class="fn">cte</span>;</code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">4.3</span>没有索引：出现 Using temporary</h2>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：04_分组优化.sql · 无索引分组</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="kw">explain</span> <span class="kw">select</span> <span class="fn">profession</span>, <span class="fn">count</span>(*) <span class="kw">from</span> <span class="fn">tb_group_test</span> <span class="kw">group</span> <span class="kw">by</span> <span class="fn">profession</span>;
+<span class="cmt">-- Extra: Using temporary</span></code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">4.4</span>建联合索引 (profession, age, status)</h2>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：04_分组优化.sql · 分组字段与索引</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="kw">create</span> <span class="kw">index</span> <span class="fn">idx_pro_age_sta</span> <span class="kw">on</span> <span class="fn">tb_group_test</span>(<span class="fn">profession</span>, <span class="fn">age</span>, <span class="kw">status</span>);
+
+<span class="cmt">-- 按最左字段 profession 分组：Using index</span>
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">profession</span>, <span class="fn">count</span>(*) <span class="kw">from</span> <span class="fn">tb_group_test</span> <span class="kw">group</span> <span class="kw">by</span> <span class="fn">profession</span>;
+
+<span class="cmt">-- 按 profession、age 分组：同样是索引前缀，没有临时表</span>
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">profession</span>, <span class="fn">age</span>, <span class="fn">count</span>(*) <span class="kw">from</span> <span class="fn">tb_group_test</span>
+<span class="kw">group</span> <span class="kw">by</span> <span class="fn">profession</span>, <span class="fn">age</span>;
+
+<span class="cmt">-- 只按 age 分组：不是最左字段，又出现 Using temporary</span>
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">age</span>, <span class="fn">count</span>(*) <span class="kw">from</span> <span class="fn">tb_group_test</span> <span class="kw">group</span> <span class="kw">by</span> <span class="fn">age</span>;
+
+<span class="cmt">-- 先用 where 把 profession 固定成一个值，再按 age 分组：符合最左前缀</span>
+<span class="kw">explain</span> <span class="kw">select</span> <span class="fn">age</span>, <span class="fn">count</span>(*) <span class="kw">from</span> <span class="fn">tb_group_test</span>
+<span class="kw">where</span> <span class="fn">profession</span> = <span class="str">'软件工程'</span>
+<span class="kw">group</span> <span class="kw">by</span> <span class="fn">age</span>;</code></pre>
+    </div>
+    <div class="note">最左前缀的理解：索引是 (profession, age, status)。分组从 profession 开始用，就能借索引的有序性；跳过 profession 直接按 age 分组，age 在整张表里不再全局有序，只能上临时表。</div>
+  </section>
+
+  <section>
+    <h2><span class="num">4.5</span>group by 优化原则</h2>
+    <ol class="principles">
+      <li>分组尽量通过<strong>索引</strong>完成，避免临时表和额外排序。</li>
+      <li>分组字段要满足<strong>最左前缀</strong>。</li>
+      <li>能在 <code>where</code> 里过滤的条件不要放到 <code>having</code>：where 先过滤，参与分组的数据更少。</li>
+    </ol>
+    <div class="note ok">调整顺序很关键：先 where 固定最左字段，再 group by 后面的字段，往往就能消掉 Using temporary。</div>
+  </section>
+</article>
+<article class="doc" data-doc="05" hidden>
+  <div class="doc-head"><span class="no">05</span><h1>分页优化</h1></div>
+  <p class="doc-sub">来源：05_分页优化.sql　·　目标：解决深分页越翻越慢</p>
+
+  <section>
+    <h2><span class="num">5.1</span>越往后翻越慢：limit 到底做了什么</h2>
+    <p><code>limit 490000, 10</code> 不是“直接跳到第 49 万条”，而是先查出前 490010 条，再丢掉前 490000 条，只留下最后 10 条。</p>
+    <div class="stage">
+      <div class="stage-title">同样的 10 条结果，扫描量完全不同</div>
+      <div class="bar-wrap"><span>limit 0,10</span><div class="bar"><i class="b1" style="width:2%"></i></div><span class="v">扫 10 行</span></div>
+      <div class="bar-wrap"><span>limit 490000,10</span><div class="bar"><i class="b4"></i></div><span class="v">扫 49 万行</span></div>
+      <div class="legend"><span><i class="l-gone"></i>前 49 万行读出来又被丢掉</span><span><i class="l-moved"></i>真正返回的 10 行</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">5.2</span>准备 50 万条数据</h2>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：05_分页优化.sql · 造数据</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="kw">create</span> <span class="kw">table</span> <span class="fn">tb_sku</span> (
+    <span class="fn">id</span>          <span class="type">int</span> <span class="kw">primary</span> <span class="kw">key</span> <span class="kw">auto_increment</span>,
+    <span class="fn">name</span>        <span class="type">varchar</span>(<span class="num">100</span>),
+    <span class="fn">price</span>       <span class="type">decimal</span>(<span class="num">10</span>, <span class="num">2</span>),
+    <span class="fn">category</span>    <span class="type">varchar</span>(<span class="num">20</span>),
+    <span class="fn">create_time</span> <span class="type">datetime</span>
+) <span class="kw">engine</span>=<span class="fn">InnoDB</span> <span class="kw">default</span> <span class="kw">charset</span>=<span class="fn">utf8mb4</span>;
+
+<span class="kw">set</span> <span class="kw">session</span> <span class="fn">cte_max_recursion_depth</span> = <span class="num">1000000</span>;
+<span class="kw">insert</span> <span class="kw">into</span> <span class="fn">tb_sku</span> (<span class="fn">name</span>, <span class="fn">price</span>, <span class="fn">category</span>, <span class="fn">create_time</span>)
+<span class="kw">with</span> <span class="kw">recursive</span> <span class="fn">cte</span> <span class="kw">as</span> (
+    <span class="kw">select</span> <span class="num">1</span> <span class="kw">as</span> <span class="fn">n</span>
+    <span class="kw">union</span> <span class="kw">all</span>
+    <span class="kw">select</span> <span class="fn">n</span> + <span class="num">1</span> <span class="kw">from</span> <span class="fn">cte</span> <span class="kw">where</span> <span class="fn">n</span> &lt; <span class="num">500000</span>
+)
+<span class="kw">select</span> <span class="fn">concat</span>(<span class="str">'商品'</span>, <span class="fn">n</span>),
+       <span class="num">10</span> + <span class="fn">n</span> % <span class="num">1000</span>,
+       <span class="fn">elt</span>(<span class="num">1</span> + <span class="fn">n</span> % <span class="num">4</span>, <span class="str">'手机'</span>, <span class="str">'电脑'</span>, <span class="str">'外设'</span>, <span class="str">'家电'</span>),
+       <span class="fn">date_add</span>(<span class="str">'2023-01-01 00:00:00'</span>, <span class="kw">interval</span> <span class="fn">n</span> <span class="kw">minute</span>)
+<span class="kw">from</span> <span class="fn">cte</span>;</code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">5.3</span>原始写法与执行计划</h2>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：05_分页优化.sql · 深分页</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="cmt">-- 前 10 条：只扫描 10 行</span>
+<span class="kw">select</span> * <span class="kw">from</span> <span class="fn">tb_sku</span> <span class="kw">limit</span> <span class="num">0</span>, <span class="num">10</span>;
+
+<span class="cmt">-- 第 49 万条之后的 10 条：先扫 490010 行，再丢弃 490000 行</span>
+<span class="kw">select</span> * <span class="kw">from</span> <span class="fn">tb_sku</span> <span class="kw">limit</span> <span class="num">490000</span>, <span class="num">10</span>;
+
+<span class="kw">explain</span> <span class="kw">select</span> * <span class="kw">from</span> <span class="fn">tb_sku</span> <span class="kw">limit</span> <span class="num">490000</span>, <span class="num">10</span>;
+<span class="cmt">-- type=ALL，扫描行数接近整张表</span></code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">5.4</span>优化：覆盖索引 + 子查询</h2>
+    <div class="step">
+      <div class="idx">①</div>
+      <div>
+        <h4>先在索引里翻页，只取 id</h4>
+        <div class="flow"><div class="node primary">子查询：select id … limit 490000,10</div><div class="arrow">→</div><div class="node ok">覆盖索引，不回表</div></div>
+      </div>
+    </div>
+    <div class="step">
+      <div class="idx">②</div>
+      <div>
+        <h4>再用这 10 个 id 回表</h4>
+        <div class="flow"><div class="node">外层：where t.id = a.id</div><div class="arrow">→</div><div class="node ok">只回表 10 行</div></div>
+      </div>
+    </div>
+    <div class="code-block">
+      <div class="code-head"><span class="src">来源：05_分页优化.sql · 覆盖索引 + 子查询</span><button class="copy-btn">复制</button></div>
+<pre><code><span class="kw">explain</span>
+<span class="kw">select</span> *
+<span class="kw">from</span> <span class="fn">tb_sku</span> <span class="fn">t</span>,
+     (<span class="kw">select</span> <span class="fn">id</span> <span class="kw">from</span> <span class="fn">tb_sku</span> <span class="kw">order</span> <span class="kw">by</span> <span class="fn">id</span> <span class="kw">limit</span> <span class="num">490000</span>, <span class="num">10</span>) <span class="fn">a</span>
+<span class="kw">where</span> <span class="fn">t</span>.<span class="fn">id</span> = <span class="fn">a</span>.<span class="fn">id</span>;
+
+<span class="cmt">-- 执行计划：外层只按 10 个 id 回表，</span>
+<span class="cmt">-- 不再对 49 万行做无用的回表</span></code></pre>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="num">5.5</span>再进一步：keyset 分页</h2>
+    <p>页码很深时，记住上一页最后一条的 id，用 <code>where id &gt; 上一页最后一个id order by id limit 10</code>，配合前端的“下一页”，彻底避免跳过大量数据。</p>
+    <div class="stage">
+      <div class="stage-title">两种翻页方式</div>
+      <div class="flow">
+        <div class="node">第 N 页</div><div class="arrow">→</div>
+        <div class="node bad">跳过 (N-1)×10 行</div><div class="arrow">→</div>
+        <div class="node bad">offset 越大越慢</div>
+      </div>
+      <div class="flow" style="margin-top:10px">
+        <div class="node">上一页最后 id = 490000</div><div class="arrow">→</div>
+        <div class="node ok">where id &gt; 490000 limit 10</div><div class="arrow">→</div>
+        <div class="node ok">直接定位，恒定速度</div>
+      </div>
+    </div>
+    <h3>limit 优化原则</h3>
+    <ol class="principles">
+      <li>分页查询尽量利用<strong>覆盖索引</strong>，避免 <code>select *</code> 查不需要的字段。</li>
+      <li>深分页用“覆盖索引 + 子查询”先定位 id，再按 id 回表。</li>
+      <li>能改成 keyset 分页（基于上一页最后一个 id）的场景优先改。</li>
+    </ol>
+  </section>
+</article>
+<article class="doc" data-doc="06" hidden>
+  <div class="doc-head"><span class="no">06</span><h1>计数优化</h1></div>
+  <p class="doc-sub">来源：06_计数优化.sql　·　目标：弄清 count 慢在哪、四种写法怎么选</p>
+
+<section>
+  <h2><span class="num">6.1</span>为什么 count 会慢：两种引擎的差异</h2>
+  <p>问题不在 SQL 写法，而在<b>引擎有没有把“总行数”存下来</b>。MyISAM 存了，InnoDB 没存。</p>
+
+  <div class="vs">
+    <div class="box">
+      <h4 class="ok">MyISAM：总行数直接存在磁盘上</h4>
+      <div class="stage">
+        <div class="stage-title">执行路径</div>
+        <div class="flow">
+          <div class="node primary">磁盘：总行数 = 1,000,000</div>
+          <div class="arrow">→</div>
+          <div class="node">count(*)</div>
+          <div class="arrow">→</div>
+          <div class="node ok">直接返回 1000000</div>
+        </div>
+      </div>
+      <p class="muted">不需要读任何一行数据，所以非常快。</p>
+    </div>
+    <div class="box">
+      <h4 class="bad">InnoDB：没有保存总行数</h4>
+      <div class="stage">
+        <div class="stage-title">执行路径</div>
+        <div class="flow">
+          <div class="node bad">磁盘：只有页 + 数据行</div>
+          <div class="arrow">→</div>
+          <div class="node">引擎逐行读取</div>
+          <div class="arrow">→</div>
+          <div class="node">服务层累加</div>
+          <div class="arrow">→</div>
+          <div class="node">返回 N</div>
+        </div>
+      </div>
+      <p class="muted">表多大就要读多少行，数据量越大越慢。</p>
+    </div>
+  </div>
+
+  <h3>InnoDB 为什么不存总行数？</h3>
+  <div class="step">
+    <div class="idx">①</div>
+    <div>
+      <h4>因为有事务和 MVCC</h4>
+      <p>InnoDB 支持事务，同一时刻不同事务看到的数据可能不一样（比如事务 A 插了一行还没提交，事务 B 就看不到）。如果只存一个“总行数”，根本无法回答“<b>你这个事务现在能看到几行</b>”。</p>
+    </div>
+  </div>
+  <div class="step">
+    <div class="idx">②</div>
+    <div>
+      <h4>所以只能按当前事务的可见性逐行数</h4>
+      <p>引擎把对当前事务可见的行一行行读出来，交给服务层累加，最后得到结果。</p>
+      <div class="stage">
+        <div class="stage-title">逐行读取并累加</div>
+        <div class="flow">
+          <div class="node">第1行</div><div class="node">第2行</div><div class="node">第3行</div>
+          <div class="node">…</div><div class="node">第N行</div>
+          <div class="arrow">→</div>
+          <div class="node primary">+1 +1 +1 … = N</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="step">
+    <div class="idx">③</div>
+    <div>
+      <h4>带条件的 count，MyISAM 也一样慢</h4>
+      <p>MyISAM 存的只是“整张表的总行数”，一旦 SQL 带上 <code>where</code>，就得逐行判断条件，优势就没了。</p>
+    </div>
+  </div>
+  <div class="note warn">结论：<b>InnoDB 的 count 慢是引擎机制决定的</b>，不是写法能彻底解决的；写法只能减少“每行额外做的事情”。</div>
+</section>
+
+<section>
+  <h2><span class="num">6.2</span>四种 count 写法：每一行都做了什么</h2>
+  <p><code>count(参数)</code> 是聚合函数：遍历结果集，<b>参数不为 NULL 就加 1，为 NULL 就不加</b>。区别就在于“引擎要不要取这个值、服务层要不要判空”。</p>
+
+  <div class="mini">
+    <div class="card">
+      <h4>count(*) <span class="badge ok">推荐</span></h4>
+      <div class="flow">
+        <div class="node">引擎</div><div class="arrow">→</div>
+        <div class="node bad">不取任何字段值</div>
+      </div>
+      <p>InnoDB 专门优化过：不把字段取出来，只按行数累加。</p>
+      <p class="sub">服务层：每行直接 +1</p>
+    </div>
+    <div class="card">
+      <h4>count(1) <span class="badge ok">约等于 count(*)</span></h4>
+      <div class="flow">
+        <div class="node">引擎</div><div class="arrow">→</div>
+        <div class="node bad">不取值</div>
+      </div>
+      <p>服务层给每一行放一个数字 1，再按行累加。</p>
+      <p class="sub">服务层：每行 +1</p>
+    </div>
+    <div class="card">
+      <h4>count(主键) <span class="badge">稍慢</span></h4>
+      <div class="flow">
+        <div class="node">引擎</div><div class="arrow">→</div>
+        <div class="node primary">取出每行主键 id</div>
+      </div>
+      <p>把主键值交给服务层。主键不可能为 NULL，所以不需要判空，直接累加。</p>
+      <p class="sub">多了一步“取主键值”</p>
+    </div>
+    <div class="card">
+      <h4>count(字段) <span class="badge warn">最慢</span></h4>
+      <div class="flow">
+        <div class="node">引擎</div><div class="arrow">→</div>
+        <div class="node primary">取出字段值</div>
+        <div class="arrow">→</div>
+        <div class="node bad">服务层判空</div>
+      </div>
+      <p>字段允许为 NULL 时，服务层还要逐行判断，不为 NULL 才累加；字段有 <code>not null</code> 约束时才和 count(主键) 一样。</p>
+      <p class="sub">取数 + 判空，开销最大</p>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="stage-title">同样统计 4 行，四种写法交给服务层的东西</div>
+    <div class="flow"><span class="muted" style="min-width:110px">count(*)</span>
+      <div class="node">行</div><div class="node">行</div><div class="node">行</div><div class="node">行</div>
+      <div class="arrow">→</div><div class="node ok">4</div>
+    </div>
+    <div class="flow"><span class="muted" style="min-width:110px">count(1)</span>
+      <div class="node">1</div><div class="node">1</div><div class="node">1</div><div class="node">1</div>
+      <div class="arrow">→</div><div class="node ok">4</div>
+    </div>
+    <div class="flow"><span class="muted" style="min-width:110px">count(id)</span>
+      <div class="node primary">1</div><div class="node primary">2</div><div class="node primary">3</div><div class="node primary">4</div>
+      <div class="arrow">→</div><div class="node ok">4</div>
+    </div>
+    <div class="flow"><span class="muted" style="min-width:110px">count(name)</span>
+      <div class="node primary">Tom</div><div class="node primary">Cat</div><div class="node bad">NULL</div><div class="node primary">Jerry</div>
+      <div class="arrow">→</div><div class="node ok">3</div>
+    </div>
+  </div>
+  <div class="legend">
+    <span><i class="l-empty"></i>灰底：引擎不取值，只把“有一行”这件事交给服务层</span>
+    <span><i class="l-new"></i>取出来的值</span>
+    <span><i class="l-gone"></i>NULL：不计数</span>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">6.3</span>效率排序：count(字段) &lt; count(主键) &lt; count(1) ≈ count(*)</h2>
+  <p>四种写法都要遍历整张表，差别在“每一行多做多少事”。下面横条只表示相对快慢，不是精确倍数。</p>
+
+  <div class="bar-wrap"><span>count(字段)</span><div class="bar"><i class="b1"></i></div><span class="v">最慢</span></div>
+  <div class="bar-wrap"><span>count(主键)</span><div class="bar"><i class="b2"></i></div><span class="v">稍慢</span></div>
+  <div class="bar-wrap"><span>count(1)</span><div class="bar"><i class="b3"></i></div><span class="v">很快</span></div>
+  <div class="bar-wrap"><span>count(*)</span><div class="bar"><i class="b4"></i></div><span class="v">推荐</span></div>
+
+  <table>
+    <tr>
+      <th style="width:16%">写法</th>
+      <th>引擎层做什么</th>
+      <th>服务层做什么</th>
+      <th style="width:15%">判空</th>
+      <th style="width:13%">相对效率</th>
+    </tr>
+    <tr>
+      <td><code>count(*)</code></td>
+      <td>不取任何字段值，专门优化过</td>
+      <td>按行累加</td>
+      <td>不需要</td>
+      <td>最高</td>
+    </tr>
+    <tr>
+      <td><code>count(1)</code></td>
+      <td>不取值</td>
+      <td>每行放一个 1 再累加</td>
+      <td>不需要</td>
+      <td>≈ count(*)</td>
+    </tr>
+    <tr>
+      <td><code>count(主键)</code></td>
+      <td>把每行的主键值取出来</td>
+      <td>按行累加</td>
+      <td>主键非空，不需要</td>
+      <td>略低</td>
+    </tr>
+    <tr>
+      <td><code>count(字段)</code></td>
+      <td>把每行的字段值取出来</td>
+      <td>判断是否为 NULL，不为 NULL 才累加</td>
+      <td>需要（除非字段是 not null）</td>
+      <td>最低</td>
+    </tr>
+  </table>
+  <div class="note ok">所以统计“表里有多少行”时，直接写 <code>count(*)</code>，不要写 <code>count(字段)</code>。</div>
+</section>
+
+<section>
+  <h2><span class="num">6.4</span>用一个例子验证：它们的结果可能不一样</h2>
+  <p>演示表 <code>tb_count_test</code> 有 5 行，其中两行的 <code>name</code> 是 NULL：</p>
+
+  <table>
+    <tr><th style="width:12%">id</th><th>name</th><th style="width:34%">说明</th></tr>
+    <tr><td>1</td><td>Tom</td><td>正常值</td></tr>
+    <tr><td>2</td><td>Cat</td><td>正常值</td></tr>
+    <tr><td>3</td><td><span class="badge warn">NULL</span></td><td>name 允许为空</td></tr>
+    <tr><td>4</td><td>Jerry</td><td>正常值</td></tr>
+    <tr><td>5</td><td><span class="badge warn">NULL</span></td><td>name 允许为空</td></tr>
+  </table>
+
+  <div class="mini">
+    <div class="card">
+      <h4>count(*) / count(1) / count(id)</h4>
+      <p>统计的是<b>行数</b>：不看字段值，5 行就是 <b>5</b>。</p>
+      <div class="note ok" style="margin:8px 0 0">结果 = 5</div>
+    </div>
+    <div class="card">
+      <h4>count(name)</h4>
+      <p>统计的是<b>name 不为 NULL 的行数</b>：Tom、Cat、Jerry 共 3 个，两个 NULL 不计。</p>
+      <div class="note warn" style="margin:8px 0 0">结果 = 3</div>
+    </div>
+  </div>
+
+  <div class="note warn">注意：这不是“性能问题”，而是<b>语义不同</b>。<code>count(字段)</code> 和 <code>count(*)</code> 本来就算的不是同一个东西；要用它来统计行数，结果就是错的。</div>
+</section>
+
+<section>
+  <h2><span class="num">6.5</span>真要提升大数据量 count：自己计数</h2>
+  <p>既然 InnoDB 不会替你存总行数，那就在业务层自己维护一份，比如用 Redis 的计数器：</p>
+
+  <div class="stage">
+    <div class="stage-title">自己维护行数的执行路径</div>
+    <div class="step" style="margin:10px 0">
+      <div class="idx">①</div>
+      <div>
+        <h4>插入一行</h4>
+        <div class="flow"><div class="node">插入数据</div><div class="arrow">→</div><div class="node ok">Redis INCR 1</div></div>
+      </div>
+    </div>
+    <div class="step" style="margin:10px 0">
+      <div class="idx">②</div>
+      <div>
+        <h4>删除一行</h4>
+        <div class="flow"><div class="node">删除数据</div><div class="arrow">→</div><div class="node bad">Redis DECR 1</div></div>
+      </div>
+    </div>
+    <div class="step" style="margin:10px 0">
+      <div class="idx">③</div>
+      <div>
+        <h4>查询总行数</h4>
+        <div class="flow"><div class="node">count 查询</div><div class="arrow">→</div><div class="node ok">直接读 Redis，O(1)</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="note warn">这套办法有明显局限：<br>
+    1）<b>带条件的 count 用不了</b>，例如 <code>count(*) where status = 1</code> 还是要扫表；<br>
+    2）计数与数据库写入不在同一个事务里，<b>可能不一致</b>（比如数据库写成功、Redis 没更新），
+    需要额外补偿或定时校准。
+  </div>
+
+  <h3>count 优化原则</h3>
+  <ol class="principles">
+    <li><b>统计行数一律用 <code>count(*)</code></b>，不要写 <code>count(字段)</code>：既不会算错，效率也最高。</li>
+    <li><b>count(1) 和 count(*) 基本等价</b>，不用刻意改写，按习惯写 count(*) 即可。</li>
+    <li><b>大表的实时总行数</b>可以考虑用 Redis 或计数表维护，同时接受“最终一致”，并做好校准。</li>
+    <li><b>带条件的 count</b> 没法靠换写法优化，要让它走合适的索引（最好覆盖索引），减少扫描和回表。</li>
+    <li>对实时性要求不高的统计，做成<b>定时汇总表</b>，查询时直接读汇总结果，别每次现算整张表。</li>
+  </ol>
+
+  <div class="note ok">一句话总结：<b>MyISAM 靠“存总行数”快，InnoDB 只能逐行数；写法上认准 count(*)，别用 count(字段)；量太大就自己计数。</b></div>
+</section>
+</article>
+
+<article class="doc" data-doc="07" hidden>
+  <div class="doc-head"><span class="no">07</span><h1>更新优化</h1></div>
+  <p class="doc-sub">来源：07_更新优化.sql　·　目标：让 where 走索引，把锁缩到一行</p>
+
+<section>
+  <h2><span class="num">7.1</span>先理解一句话：行锁加在索引上，不是加在记录上</h2>
+  <p>InnoDB 执行 <code>update</code> 时，会先按 where 条件找到要改的数据。锁不是直接加在“某一行数据”上，而是加在<b>找到这条数据时用到的索引项</b>上。</p>
+
+  <div class="step">
+    <div class="idx">①</div>
+    <div>
+      <h4>where 命中索引：按索引精确定位</h4>
+      <div class="stage">
+        <div class="flow">
+          <div class="node">update … where id = 1</div><div class="arrow">→</div>
+          <div class="node primary">走主键索引定位</div><div class="arrow">→</div>
+          <div class="node ok">只锁 id = 1 这个索引项</div>
+        </div>
+      </div>
+      <p>定位有多准，锁的范围就有多小。事务提交（commit）或回滚后，行锁释放。</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="idx">②</div>
+    <div>
+      <h4>where 没命中索引：只能全表扫描</h4>
+      <div class="stage">
+        <div class="flow">
+          <div class="node">update … where name = 'PHP'</div><div class="arrow">→</div>
+          <div class="node bad">没有索引可用，扫描整张表</div><div class="arrow">→</div>
+          <div class="node bad">扫描到的每一行都加锁</div>
+        </div>
+      </div>
+      <p>虽然只想改一行，但因为要逐行判断 <code>name</code>，所有被扫描到的行都会被锁住。</p>
+    </div>
+  </div>
+
+  <div class="note warn">“行锁升级为表锁”并不是 InnoDB 真的换了一种锁，而是：<b>表里每一行都被加了行锁，效果上就等于整张表被锁住</b>。其他事务改任意一行都要等你提交。</div>
+</section>
+
+<section>
+  <h2><span class="num">7.2</span>锁的范围对比：一行 vs 一整张表</h2>
+  <p>假设 <code>tb_course</code> 表里有 4 行数据：</p>
+
+  <div class="vs">
+    <div class="box">
+      <h4 class="ok">where id = 1（主键，命中索引）</h4>
+      <div class="flow">
+        <div class="node">update</div><div class="arrow">→</div>
+        <div class="node primary">PRIMARY 索引</div><div class="arrow">→</div>
+        <div class="node ok">锁 1 行</div>
+      </div>
+      <table>
+        <tr><th>id</th><th>name</th><th>状态</th></tr>
+        <tr><td>1</td><td>Java</td><td><span class="badge warn">已锁</span></td></tr>
+        <tr><td>2</td><td>PHP</td><td><span class="badge ok">可访问</span></td></tr>
+        <tr><td>3</td><td>MySQL</td><td><span class="badge ok">可访问</span></td></tr>
+        <tr><td>4</td><td>SpringBoot</td><td><span class="badge ok">可访问</span></td></tr>
+      </table>
+      <p class="muted">执行计划：type = range（或 const），key = PRIMARY，只匹配 1 行。</p>
+    </div>
+
+    <div class="box">
+      <h4 class="bad">where name = 'PHP'（没有索引）</h4>
+      <div class="flow">
+        <div class="node">update</div><div class="arrow">→</div>
+        <div class="node bad">扫描整表</div><div class="arrow">→</div>
+        <div class="node bad">锁 4 行</div>
+      </div>
+      <table>
+        <tr><th>id</th><th>name</th><th>状态</th></tr>
+        <tr><td>1</td><td>Java</td><td><span class="badge warn">被锁住</span></td></tr>
+        <tr><td>2</td><td>PHP</td><td><span class="badge warn">被锁住</span></td></tr>
+        <tr><td>3</td><td>MySQL</td><td><span class="badge warn">被锁住</span></td></tr>
+        <tr><td>4</td><td>SpringBoot</td><td><span class="badge warn">被锁住</span></td></tr>
+      </table>
+      <p class="muted">执行计划：type = index 或 ALL，扫描整张表，扫描到的行全部加锁。</p>
+    </div>
+  </div>
+
+  <div class="note">同样一条 update，左边的并发不受影响；右边只要事务没提交，<b>别人连改 id = 4 那一行都会被卡住</b>，下面的时间线会把这件事演一遍。</div>
+</section>
+
+<section>
+  <h2><span class="num">7.3</span>两个客户端的时间线：到底谁在等谁</h2>
+  <p>时间从上往下走，左列是客户端 A，右列是客户端 B。橙色是“在等待”，红色是“被阻塞”，绿色是“执行成功”。</p>
+
+  <h3>场景一：where id = 1，命中主键索引</h3>
+  <div class="stage">
+    <div class="tl">
+      <div></div>
+      <div class="hd">客户端 A</div>
+      <div class="hd">客户端 B</div>
+
+      <div class="t">t1</div>
+      <div class="ev"><span class="lbl">A 开启事务</span><code>begin;</code></div>
+      <div class="ev idle">—</div>
+
+      <div class="t">t2</div>
+      <div class="ev wait"><span class="lbl">A 修改 id = 1，锁住这一行，暂不提交</span><code>update tb_course set name='A1' where id=1;</code></div>
+      <div class="ev idle">—</div>
+
+      <div class="t">t3</div>
+      <div class="ev idle">事务挂着，锁一直不释放</div>
+      <div class="ev ok"><span class="lbl">B 改另一行：立刻成功</span><code>update tb_course set name='B1' where id=2;</code></div>
+
+      <div class="t">t4</div>
+      <div class="ev idle">事务仍未提交</div>
+      <div class="ev block"><span class="lbl">B 改 id = 1：被阻塞，一直等</span><code>update tb_course set name='B2' where id=1;</code></div>
+
+      <div class="t">t5</div>
+      <div class="ev ok"><span class="lbl">A 提交，释放 id = 1 的行锁</span><code>commit;</code></div>
+      <div class="ev wait"><span class="lbl">B 还在等待锁</span>…</div>
+
+      <div class="t">t6</div>
+      <div class="ev idle">—</div>
+      <div class="ev ok"><span class="lbl">B 拿到锁，执行成功</span>id = 1 被改成 B2</div>
+    </div>
+  </div>
+  <div class="note ok">结论：命中索引时，锁只覆盖 <b>id = 1</b> 这一行。B 改 id = 2 完全不受影响，只有改同一行才会等。</div>
+
+  <h3>场景二：where name = 'MySQL'，name 上没有索引</h3>
+  <div class="stage">
+    <div class="tl">
+      <div></div>
+      <div class="hd">客户端 A</div>
+      <div class="hd">客户端 B</div>
+
+      <div class="t">t1</div>
+      <div class="ev"><span class="lbl">A 开启事务</span><code>begin;</code></div>
+      <div class="ev idle">—</div>
+
+      <div class="t">t2</div>
+      <div class="ev block"><span class="lbl">A 按 name 修改：全表扫描，扫到的行全部加锁，暂不提交</span><code>update tb_course set name='A2' where name='MySQL';</code></div>
+      <div class="ev idle">—</div>
+
+      <div class="t">t3</div>
+      <div class="ev idle">整张表都被锁住</div>
+      <div class="ev block"><span class="lbl">B 改 id = 4：明明走主键，也被阻塞</span><code>update tb_course set name='B3' where id=4;</code></div>
+
+      <div class="t">t4</div>
+      <div class="ev idle">事务仍未提交</div>
+      <div class="ev wait"><span class="lbl">B 继续等待</span>…</div>
+
+      <div class="t">t5</div>
+      <div class="ev ok"><span class="lbl">A 提交，释放所有行锁</span><code>commit;</code></div>
+      <div class="ev wait"><span class="lbl">B 仍在等待</span>…</div>
+
+      <div class="t">t6</div>
+      <div class="ev idle">—</div>
+      <div class="ev ok"><span class="lbl">B 拿到锁，执行成功</span>id = 4 被改成 B3</div>
+    </div>
+  </div>
+  <div class="note warn">结论：没命中索引时，A 的 update 锁住的是<b>扫描到的所有行</b>。B 虽然用主键改的是另一行，也要等 A 提交。并发一高，update 就会排队，性能急剧下降。</div>
+
+  <div class="legend">
+    <span><i class="l-gone"></i>被阻塞：等别人释放锁</span>
+    <span><i class="l-hl"></i>执行中：持锁未提交</span>
+    <span><i class="l-moved"></i>执行成功</span>
+  </div>
+</section>
+
+<section>
+  <h2><span class="num">7.4</span>怎么避免：让 update 的 where 走索引</h2>
+  <p>给 <code>name</code> 建索引后，同样按 name 更新，锁的范围就缩回“匹配的那几行”。</p>
+
+  <div class="step">
+    <div class="idx">①</div>
+    <div>
+      <h4>建索引</h4>
+      <div class="stage">
+        <div class="flow"><div class="node primary">create index idx_course_name on tb_course(name);</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="step">
+    <div class="idx">②</div>
+    <div>
+      <h4>再看执行计划：走索引了</h4>
+      <div class="stage">
+        <div class="flow">
+          <div class="node">update … where name='MySQL'</div><div class="arrow">→</div>
+          <div class="node ok">type = range，key = idx_course_name</div><div class="arrow">→</div>
+          <div class="node ok">只锁匹配的行</div>
+        </div>
+        <div class="stage-title" style="margin-top:10px">对应脚本里的 explain 输出：type 从 index/ALL 变成 range</div>
+      </div>
+      <p>同样的 SQL、同样的数据，只是因为 where 能走索引，锁的范围从整张表缩到了匹配行。</p>
+    </div>
+  </div>
+
+  <h3>常见的“索引失效”情况（都会让行锁变大）</h3>
+  <table>
+    <tr><th style="width:34%">情况</th><th>例子</th></tr>
+    <tr><td>字段上根本没有索引</td><td><code>update tb_course set name='x' where name='PHP'</code></td></tr>
+    <tr><td>类型转换（隐式转换）</td><td>字段是 varchar，却写成 <code>where phone = 17799990000</code>（没加引号）</td></tr>
+    <tr><td>字段上做函数或运算</td><td><code>where date(create_time) = '2023-01-01'</code>、<code>where id + 1 = 5</code></td></tr>
+    <tr><td>like 以 % 开头</td><td><code>where name like '%PHP'</code></td></tr>
+    <tr><td>联合索引不满足最左前缀</td><td>索引是 <code>(age, phone)</code>，却只按 <code>phone</code> 过滤</td></tr>
+    <tr><td>or 连接了没有索引的字段</td><td><code>where id = 1 or name = 'PHP'</code></td></tr>
+  </table>
+
+  <h3>update 优化原则</h3>
+  <ol class="principles">
+    <li><b>where 条件尽量走索引</b>，让锁精确到“匹配的行”，而不是整张表。</li>
+    <li><b>尽量只命中少量数据</b>，一次 update 改的行越多，锁的范围和持锁时间都越大。</li>
+    <li><b>事务尽量短</b>，update 之后尽快 commit，别把无关操作夹在事务里，否则锁一直不释放。</li>
+    <li><b>避免大事务、大批量 update</b>，可以拆成小批执行（比如按 id 分批），减少对其他事务的影响。</li>
+  </ol>
+
+  <div class="note ok">一句话总结：<b>InnoDB 的行锁加在索引上。where 走索引 → 只锁一行；where 不走索引 → 扫到哪锁到哪，等于锁全表。</b>优化 update，先看 explain，再看 where 能不能走索引。</div>
+</section>
+</article>
+
+      <div class="pager" id="pager"></div>
+      <footer class="page-footer">代码取自 2.进阶/02.SQL优化 下的脚本，来源标注在代码块左上角</footer>
+    </div>
+  </div>
+</section>
+
+<script>
+(function () {
+  var home = document.getElementById('view-home');
+  var reader = document.getElementById('view-reader');
+  var docs = Array.prototype.slice.call(document.querySelectorAll('.doc'));
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('#navList a'));
+  var mobileTitle = document.getElementById('mobileTitle');
+  var sidebar = document.getElementById('sidebar');
+  var pager = document.getElementById('pager');
+  var progress = document.getElementById('reading-progress');
+  var titles = {
+    '01': '插入优化', '02': '主键优化', '03': '排序优化', '04': '分组优化',
+    '05': '分页优化', '06': '计数优化', '07': '更新优化'
+  };
+  var order = ['01', '02', '03', '04', '05', '06', '07'];
+
+  function buildPager(id) {
+    var i = order.indexOf(id);
+    var prev = i > 0 ? order[i - 1] : null;
+    var next = i > -1 && i < order.length - 1 ? order[i + 1] : null;
+    var html = '';
+    html += prev
+      ? '<a class="prev" href="#doc-' + prev + '" data-doc="' + prev + '"><span class="lbl">上一篇</span>← ' + titles[prev] + '</a>'
+      : '<a class="prev" href="#home" data-home><span class="lbl">返回</span>← 首页</a>';
+    html += next
+      ? '<a class="next" href="#doc-' + next + '" data-doc="' + next + '"><span class="lbl">下一篇</span>' + titles[next] + ' →</a>'
+      : '<a class="next" href="#home" data-home><span class="lbl">结束</span>返回首页 →</a>';
+    pager.innerHTML = html;
+  }
+
+  function showDoc(id) {
+    if (!titles[id]) return;
+    home.hidden = true;
+    reader.hidden = false;
+    docs.forEach(function (d) { d.hidden = d.getAttribute('data-doc') !== id; });
+    navLinks.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-doc') === id);
+    });
+    mobileTitle.textContent = id + ' ' + titles[id];
+    document.title = titles[id] + ' · SQL 优化笔记';
+    buildPager(id);
+    sidebar.classList.remove('open');
+    window.scrollTo(0, 0);
+    progress.style.width = '0%';
+  }
+
+  function showHome() {
+    home.hidden = false;
+    reader.hidden = true;
+    docs.forEach(function (d) { d.hidden = true; });
+    navLinks.forEach(function (a) { a.classList.remove('active'); });
+    document.title = 'SQL 优化笔记 · 七个优化主题图解';
+    window.scrollTo(0, 0);
+    progress.style.width = '0%';
+  }
+
+  document.addEventListener('click', function (e) {
+    // 只拦截"真正的入口"：首页卡片和左侧目录链接；
+    // 不能写成 [data-doc]，否则正文 article（也带 data-doc）被点中会重新执行 showDoc，
+    // 导致页面被 scrollTo(0,0) 拉回顶部
+    var docLink = e.target.closest('a[data-doc], .entry-card[data-doc]');
+    if (docLink) {
+      e.preventDefault();
+      var id = docLink.getAttribute('data-doc');
+      if (location.hash !== '#doc-' + id) location.hash = 'doc-' + id;
+      showDoc(id);
+      sidebar.classList.remove('open');
+      return;
+    }
+    if (e.target.closest('[data-home]')) {
+      e.preventDefault();
+      if (location.hash) location.hash = 'home';
+      showHome();
+    }
+  });
+
+  function route() {
+    var hash = location.hash.replace('#', '');
+    if (hash.indexOf('doc-') === 0) { showDoc(hash.slice(4)); } else { showHome(); }
+  }
+  window.addEventListener('hashchange', route);
+  route();
+
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var code = btn.closest('.code-block').querySelector('pre').innerText;
+      var done = function () {
+        btn.textContent = '已复制';
+        btn.classList.add('done');
+        setTimeout(function () { btn.textContent = '复制'; btn.classList.remove('done'); }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(done, done);
+      } else {
+        var ta = document.createElement('textarea');
+        ta.value = code;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(ta);
+        done();
+      }
+    });
+  });
+
+  document.getElementById('menuToggle').addEventListener('click', function () {
+    sidebar.classList.toggle('open');
+  });
+  document.addEventListener('click', function (e) {
+    if (window.innerWidth <= 900 && !sidebar.contains(e.target) && !e.target.closest('#menuToggle')) {
+      sidebar.classList.remove('open');
+    }
+  });
+
+  window.addEventListener('scroll', function () {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    var w = h > 0 ? (window.scrollY / h) * 100 : 0;
+    progress.style.width = Math.min(100, Math.max(0, w)) + '%';
+  });
+})();
+</script>
+</body>
+</html>
