@@ -225,9 +225,9 @@ button { font-family: inherit; }
   gap: 6px;
 }
 .icon-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--ink-2);
@@ -518,16 +518,17 @@ main {
 .filter-bar {
   position: relative;
   margin: 0 -18px 12px;
-  padding: 0 18px;
 }
 .filters {
   display: flex;
   gap: 7px;
   overflow-x: auto;
-  padding: 2px 0 4px;
+  padding: 2px 24px 4px 18px;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 26px), transparent 100%);
 }
 .filters::-webkit-scrollbar { display: none; }
 
@@ -536,8 +537,8 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 12px;
+  height: 34px;
+  padding: 0 13px;
   border-radius: 99px;
   border: 1px solid var(--border);
   background: var(--surface);
@@ -623,7 +624,7 @@ main {
   color: var(--ink-3);
   font-size: 12px;
   font-weight: 500;
-  padding: 4px 10px;
+  padding: 5px 11px;
   border-radius: 7px;
   cursor: pointer;
   transition: color 0.14s, background-color 0.14s, box-shadow 0.14s;
@@ -693,7 +694,7 @@ main {
 
 .cards-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -706,6 +707,8 @@ main {
   position: relative;
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
   height: 100%;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1108,7 +1111,14 @@ mark {
 @media (min-width: 700px) {
   .topbar-inner { padding: 0 24px; }
   main { padding: 28px 24px calc(64px + env(safe-area-inset-bottom)); }
-  .filter-bar { margin: 0 0 12px; padding: 0; }
+  .filter-bar { margin: 0 0 12px; }
+  .filters {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding: 2px 0 4px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
   .search-kbd { display: inline-block; }
 
   .cards-grid {
