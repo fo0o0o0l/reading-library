@@ -14,6 +14,16 @@
    ========================================================================== */
 window.NOTES = [
   {
+    id: 'mysql-stored-procedure',
+    title: 'MySQL 存储过程与存储函数学习笔记',
+    kicker: '数据库 · 存储过程与函数',
+    desc: '覆盖 4.2 存储过程与 4.3 存储函数全章：基本语法、三类变量、if/case 分支、IN/OUT/INOUT 参数、三种循环、游标与 Handler、1418 报错，附双互动模拟器与自测打卡。',
+    href: 'notes/mysql-stored-procedure-notes.html',
+    tags: ['数据库', 'MySQL', 'SQL', '存储过程', '面试'],
+    added: '2026-12-01',
+    minutes: '8 章 · 约 40 分钟'
+  },
+  {
     id: 'sql-optimization',
     title: 'SQL 优化笔记（七个主题图解）',
     kicker: '数据库 · SQL 优化',
@@ -44,13 +54,13 @@ window.NOTES = [
   },
   {
     id: 'http',
-    title: 'HTTP 协议笔记',
-    kicker: '网络协议 · 学习笔记',
-    desc: '从「一问一答」讲清请求与响应的三块结构、请求方法与状态码的语义，并把每条机制对应回 FastAPI 的写法，附五个易混点辨析。',
+    title: 'HTTP 协议通俗学习笔记',
+    kicker: '网络协议 · 图解与实战',
+    desc: '9 大主题图解 HTTP：一问一答全景、URL 彩色拆解、请求/响应报文解剖、方法安全与幂等、可筛选状态码、Cookie/Session/Token、缓存与跨域，附 5 场景交互解剖台、FastAPI 对照代码与自测 6 题。',
     href: 'notes/http-protocol-notes.html',
-    tags: ['网络', '应用层', 'HTTP', 'FastAPI', '面试'],
-    added: '2026-11-21',
-    minutes: '约 10 分钟'
+    tags: ['网络', '应用层', 'HTTP', 'FastAPI', '面试', '自测'],
+    added: '2026-12-01',
+    minutes: '9 章 · 约 15 分钟'
   },
   {
     id: 'tcp-flow',

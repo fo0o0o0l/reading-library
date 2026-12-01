@@ -2,600 +2,2163 @@
 <html lang="zh-CN" data-theme="light">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>HTTP 协议笔记（自学 · 复习用）</title>
-<meta name="description" content="HTTP 协议笔记：请求与响应结构、请求方法、状态码、与 FastAPI 的对应关系，以及常见易混点。">
-<script>(function(){try{var t=localStorage.getItem('http-notes-theme');if(!t){t=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';}document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="theme-color" content="#f7f6f2">
+<title>HTTP 协议通俗学习笔记 · 清晰图解与实战复习</title>
+<meta name="description" content="从零打通 HTTP 协议：一问一答模型、URL 拆解、报文彩色解剖、方法与安全幂等、状态码速查、登录与缓存、交互解剖台与 FastAPI 对照。">
+<script>
+(function(){
+  try{
+    var t = localStorage.getItem('reading-library-theme') || localStorage.getItem('http-notes-theme');
+    if(!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches){ t = 'dark'; }
+    if(t === 'dark'){
+      document.documentElement.setAttribute('data-theme', 'dark');
+      var m = document.querySelector('meta[name="theme-color"]');
+      if(m) m.setAttribute('content', '#111419');
+    }
+  }catch(e){}
+})();
+</script>
 <style>
-:root{
-  --bg:#f3f5f8; --surface:#ffffff; --surface-2:#f7f9fb; --text:#1d2b3a; --muted:#5d6d7d;
-  --border:#dde5ec; --border-soft:#e9eef4; --accent:#2f628f; --accent-2:#37785f;
-  --accent-soft:#eaf1f8; --warm:#a8642f; --warm-soft:#fbf2e7; --teal-soft:#eaf4f1;
-  --code-bg:#f7f9fb; --code-border:#e2e9f0; --shadow:0 1px 2px rgba(20,45,70,.05); --aux-border:#ccd7e2;
-  --tk-com:#7f8d9b; --tk-str:#2f7a6f; --tk-opt:#a8642f; --tk-num:#7a5a9c; --tk-kw:#2f628f; --tk-lab:#8a7c5a;
-  --mono:"Sarasa Mono SC","Cascadia Mono","JetBrains Mono",Consolas,"DejaVu Sans Mono","Courier New",monospace;
+/* ==========================================================================
+   色彩与版式变量：暖纸阅读风（浅色） / 护眼暖墨风（深色）
+   ========================================================================== */
+:root {
+  --bg: #f7f6f2;
+  --surface: #ffffff;
+  --surface-2: #f3f1eb;
+  --surface-hover: #ece9e0;
+  --text: #1c2430;
+  --text-2: #445063;
+  --muted: #707d91;
+  --border: #e5e2d9;
+  --border-soft: #efede6;
+
+  --accent: #2563eb;
+  --accent-soft: #eaf1ff;
+  --accent-border: #c5d9ff;
+  --teal: #0f766e;
+  --teal-soft: #e6f6f3;
+  --teal-border: #b4e4dc;
+  --green: #15803d;
+  --green-soft: #e8f8ee;
+  --green-border: #b8e6c9;
+  --amber: #b45309;
+  --amber-soft: #fef5e7;
+  --amber-border: #f5d8a8;
+  --purple: #6d28d9;
+  --purple-soft: #f2ecff;
+  --purple-border: #d7c3fc;
+  --rose: #be123c;
+  --rose-soft: #fdecf0;
+  --rose-border: #f7c0cd;
+
+  --code-bg: #1e232b;
+  --code-head: #171b22;
+  --code-border: #2c3340;
+  --code-text: #dce3ec;
+  --code-muted: #8492a6;
+  --inline-code-bg: #efede6;
+  --inline-code-text: #1e40af;
+
+  --shadow-xs: 0 1px 2px rgba(24, 34, 48, 0.04);
+  --shadow-sm: 0 4px 16px rgba(24, 34, 48, 0.05);
+  --shadow-md: 0 10px 28px rgba(24, 34, 48, 0.08);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --sidebar-w: 272px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Sarasa Mono SC", Consolas, "SFMono-Regular", Menlo, monospace;
 }
-[data-theme="dark"]{
-  --bg:#0f151b; --surface:#161e26; --surface-2:#1b242e; --text:#dbe4ec; --muted:#8fa0b0;
-  --border:#27313c; --border-soft:#212a34; --accent:#8ab8de; --accent-2:#6fc0a8;
-  --accent-soft:#1b2b39; --warm:#d9a35f; --warm-soft:#2a2318; --teal-soft:#152a26;
-  --code-bg:#131a22; --code-border:#25303b; --shadow:0 1px 2px rgba(0,0,0,.3); --aux-border:#3a4756;
-  --tk-com:#71808f; --tk-str:#7ecab6; --tk-opt:#d9a35f; --tk-num:#c1a3d8; --tk-kw:#8ab8de; --tk-lab:#b0a284;
+
+[data-theme="dark"] {
+  --bg: #111419;
+  --surface: #181c23;
+  --surface-2: #1f2530;
+  --surface-hover: #262d3a;
+  --text: #e6ebf2;
+  --text-2: #b4bfcf;
+  --muted: #7f8ca0;
+  --border: #2a313e;
+  --border-soft: #222833;
+
+  --accent: #6da4ff;
+  --accent-soft: rgba(109, 164, 255, 0.14);
+  --accent-border: rgba(109, 164, 255, 0.30);
+  --teal: #4fd1c5;
+  --teal-soft: rgba(79, 209, 197, 0.13);
+  --teal-border: rgba(79, 209, 197, 0.28);
+  --green: #68d391;
+  --green-soft: rgba(104, 211, 145, 0.13);
+  --green-border: rgba(104, 211, 145, 0.28);
+  --amber: #f6ad55;
+  --amber-soft: rgba(246, 173, 85, 0.14);
+  --amber-border: rgba(246, 173, 85, 0.30);
+  --purple: #b794f4;
+  --purple-soft: rgba(183, 148, 244, 0.14);
+  --purple-border: rgba(183, 148, 244, 0.30);
+  --rose: #fc819e;
+  --rose-soft: rgba(252, 129, 158, 0.14);
+  --rose-border: rgba(252, 129, 158, 0.30);
+
+  --code-bg: #12161d;
+  --code-head: #0d1016;
+  --code-border: #272e3a;
+  --code-text: #dde5f0;
+  --code-muted: #7a889e;
+  --inline-code-bg: #242b37;
+  --inline-code-text: #8ab8ff;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.25);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.30);
+  --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42);
 }
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{
-  margin:0;background:var(--bg);color:var(--text);
-  font-family:"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
-  font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased;
-  transition:background-color .18s ease,color .18s ease;
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.82;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
-#bar{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2));z-index:90;transition:width .1s linear}
-a{color:var(--accent);text-decoration:none}
-a:hover{text-decoration:underline}
-::selection{background:var(--accent-soft)}
+::selection { background: var(--accent-soft); color: var(--accent); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+[hidden] { display: none !important; }
 
-/* ---------- 侧栏 ---------- */
-#sidebar{
-  position:fixed;top:0;left:0;bottom:0;width:280px;background:var(--surface);
-  border-right:1px solid var(--border);overflow-y:auto;z-index:55;
-  scrollbar-width:thin;scrollbar-color:var(--border) transparent;
+/* 顶部进度条 */
+#progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 0; height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--teal));
+  z-index: 120;
+  transition: width 0.08s linear;
 }
-.side-inner{padding:28px 20px 36px}
-.brand{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.mark{width:38px;height:38px;flex:0 0 38px;border-radius:10px;background:var(--accent-soft);color:var(--accent);
-  display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.5px}
-.brand h2{margin:0;font-size:16px;line-height:1.35;font-weight:700;letter-spacing:.2px;color:var(--text)}
-.brand p{margin:2px 0 0;font-size:11px;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
-.side-meta{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 20px;padding-bottom:18px;border-bottom:1px solid var(--border-soft)}
-.side-meta span{font-size:11.5px;color:var(--muted);background:var(--surface-2);border:1px solid var(--border-soft);border-radius:20px;padding:1px 9px}
-.side-title{font-size:11px;letter-spacing:2px;color:var(--muted);margin:0 0 10px;text-transform:uppercase}
-nav#toc{display:flex;flex-direction:column;gap:1px}
-.toc-item{display:flex;align-items:baseline;gap:9px;padding:7px 10px;border-radius:7px;border-left:3px solid transparent;color:var(--text);font-size:13.5px;line-height:1.5}
-.toc-item .toc-num{font-family:var(--mono);font-size:11.5px;color:var(--muted);width:20px;flex:0 0 20px;text-align:right}
-.toc-item:hover{background:var(--surface-2);text-decoration:none}
-.toc-item.active{background:var(--accent-soft);border-left-color:var(--accent);color:var(--accent);font-weight:600}
-.toc-item.active .toc-num{color:var(--accent)}
-.toc-item.section-active{background:var(--surface-2)}
-.toc-sub{display:flex;gap:9px;padding:3px 10px 3px 12px;border-left:3px solid transparent;color:var(--muted);font-size:12.5px;line-height:1.55}
-.toc-sub .toc-sub-num{font-family:var(--mono);font-size:11px;width:30px;flex:0 0 30px;text-align:right;opacity:.8}
-.toc-sub:hover{color:var(--accent);text-decoration:none;background:var(--surface-2)}
-.toc-sub.active{color:var(--accent);border-left-color:var(--accent-2);background:var(--accent-soft)}
-.side-foot{margin-top:22px;padding-top:18px;border-top:1px solid var(--border-soft);display:flex;flex-direction:column;gap:8px}
-.side-foot a{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--accent);padding:6px 8px;border-radius:6px;background:var(--surface-2)}
-.side-foot a:hover{background:var(--accent-soft);text-decoration:none}
-.side-foot em{font-style:normal;font-size:11px;color:var(--muted);line-height:1.6}
 
-/* ---------- 顶部移动栏 ---------- */
-.topbar{display:none;position:fixed;top:0;left:0;right:0;height:54px;background:color-mix(in srgb,var(--surface) 88%,transparent);
-  backdrop-filter:blur(10px);border-bottom:1px solid var(--border);z-index:70;align-items:center;justify-content:space-between;padding:0 14px}
-.topbar-title{font-size:14px;font-weight:600;letter-spacing:.3px}
-.tb-btn{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--border);
-  background:var(--surface);color:var(--text);font-size:12.5px;cursor:pointer}
-#backdrop{display:none;position:fixed;inset:0;background:rgba(8,15,22,.45);z-index:54}
-
-/* ---------- 主体 ---------- */
-main{margin-left:280px;padding:34px 36px 100px}
-.wrap{max-width:900px;margin:0 auto}
-.hero{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:34px 36px 30px;box-shadow:var(--shadow);margin-bottom:44px}
-.eyebrow{font-size:11px;letter-spacing:2.4px;color:var(--accent);text-transform:uppercase;margin:0 0 10px;font-weight:600}
-.hero h1{margin:0;font-size:clamp(28px,3.4vw,40px);line-height:1.3;letter-spacing:-.3px;font-weight:700}
-.hero-sub{margin:8px 0 0;color:var(--muted);font-size:14px}
-.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.pill{font-size:11.5px;color:var(--muted);background:var(--surface-2);border:1px solid var(--border-soft);border-radius:20px;padding:2px 10px}
-.pill b{color:var(--text);font-weight:600}
-.hero-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
-.act{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:9px;border:1px solid var(--border);
-  background:var(--surface-2);color:var(--text);font-size:12.5px;cursor:pointer;transition:.15s}
-.act:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
-.act svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.6}
-
-article{font-size:16px}
-article p{margin:14px 0;color:var(--text)}
-article p strong,article li strong{color:var(--text);font-weight:600}
-h2{font-size:23px;line-height:1.45;font-weight:700;margin:52px 0 18px;padding-top:20px;border-top:1px solid var(--border);
-  letter-spacing:.2px;scroll-margin-top:24px}
-h2:first-of-type{border-top:0;padding-top:0;margin-top:0}
-h3{font-size:17px;line-height:1.5;margin:30px 0 10px;font-weight:600;color:var(--text);scroll-margin-top:24px;display:flex;align-items:baseline;gap:8px}
-h3::before{content:"";width:2px;height:13px;background:var(--accent);border-radius:2px;flex:0 0 2px;transform:translateY(-1px)}
-.anchor-link{font-family:var(--mono);font-size:11px;color:var(--muted);opacity:.55;text-decoration:none;font-weight:400}
-.anchor-link:hover{opacity:1;color:var(--accent)}
-
-ul,ol{margin:12px 0;padding-left:22px}
-li{margin:7px 0;color:var(--text)}
-ul li::marker{color:var(--accent)}
-ol li::marker{color:var(--accent);font-family:var(--mono);font-size:.88em}
-ul ul{margin:4px 0}
-.ic{font-family:var(--mono);font-size:.9em;background:var(--surface-2);border:1px solid var(--border-soft);border-radius:4px;
-  padding:.08em .34em;color:var(--accent);white-space:nowrap}
-
-/* ---------- 代码块 ---------- */
-.codeblock{border:1px solid var(--code-border);border-radius:10px;overflow:hidden;background:var(--code-bg);margin:18px 0;box-shadow:var(--shadow)}
-.cb-head{display:flex;align-items:center;gap:10px;padding:7px 12px;background:var(--surface-2);border-bottom:1px solid var(--border-soft)}
-.cb-lang{font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-weight:600}
-.cb-hint{display:none;font-size:11px;color:var(--muted);border-left:1px solid var(--border);padding-left:10px}
-.codeblock.scrollable .cb-hint{display:inline}
-.copy{margin-left:auto;font-size:11.5px;color:var(--muted);background:transparent;border:1px solid var(--border);border-radius:6px;
-  padding:2px 10px;cursor:pointer;transition:.15s;font-family:inherit}
-.copy:hover{color:var(--accent);border-color:var(--accent)}
-.copy.done{color:var(--accent-2);border-color:var(--accent-2)}
-pre{margin:0;padding:16px 16px;overflow-x:auto;background:transparent}
-pre code{font-family:var(--mono);font-size:13px;line-height:1.62;display:block;color:var(--text)}
-pre.ascii{white-space:pre;overflow-x:auto;overscroll-behavior-x:contain}
-pre.ascii code{white-space:pre;font-size:13px;line-height:1.55}
-.tk-com{color:var(--tk-com);font-style:italic}
-.tk-str{color:var(--tk-str)}
-.tk-opt{color:var(--tk-opt)}
-.tk-num{color:var(--tk-num)}
-.tk-kw{color:var(--tk-kw);font-weight:600}
-.tk-lab{color:var(--tk-lab)}
-.tk-arrow{color:var(--tk-opt)}
-
-/* ---------- 表格 ---------- */
-.table-wrap{overflow-x:auto;margin:18px 0;border:1px solid var(--border);border-radius:10px;background:var(--surface);box-shadow:var(--shadow)}
-table{border-collapse:collapse;width:100%;min-width:600px;font-size:14px;line-height:1.65}
-th{background:var(--accent-soft);color:var(--text);font-weight:600;text-align:left;white-space:nowrap}
-th,td{padding:9px 13px;border-bottom:1px solid var(--border-soft);vertical-align:top}
-th:not(:last-child),td:not(:last-child){border-right:1px solid var(--border-soft)}
-tbody tr:last-child td{border-bottom:0}
-tbody tr:nth-child(even){background:var(--surface-2)}
-td code{font-family:var(--mono);font-size:12.5px;display:inline;background:transparent;color:var(--accent)}
-
-/* ---------- 引用 / 校正 ---------- */
-.callout{margin:20px 0;padding:14px 16px 14px 18px;border-radius:8px;border-left:3px solid var(--accent-2);background:var(--teal-soft)}
-.callout.correction{border-left-color:var(--warm);background:var(--warm-soft)}
-.callout-tag{display:block;font-size:10.5px;letter-spacing:2px;color:var(--accent-2);margin-bottom:4px;font-weight:700}
-.callout.correction .callout-tag{color:var(--warm)}
-.callout-body p{margin:6px 0;font-size:14.5px;line-height:1.75}
-.callout-body ul{margin:6px 0;padding-left:20px}
-.callout-body li{font-size:14.5px;margin:4px 0}
-.callout-body .ic{background:color-mix(in srgb,var(--surface) 60%,transparent);border-color:transparent}
-
-/* ------------- 目录内联 ------------- */
-#s1 ul{columns:2;column-gap:30px;padding-left:0;list-style:none;margin-top:8px}
-#s1 li{margin:3px 0;break-inside:avoid}
-#s1 li::marker{content:""}
-#s1 a{display:block;font-size:14px;padding:4px 8px;border-radius:6px}
-#s1 a:hover{background:var(--accent-soft);text-decoration:none}
-@media(max-width:640px){#s1 ul{columns:1}}
-
-/* ------------- 返回顶部 ------------- */
-#toTop{position:fixed;right:24px;bottom:24px;width:42px;height:42px;border-radius:50%;border:1px solid var(--border);
-  background:var(--surface);color:var(--accent);cursor:pointer;display:flex;align-items:center;justify-content:center;
-  box-shadow:0 4px 14px rgba(20,45,70,.14);opacity:0;visibility:hidden;transform:translateY(8px);transition:.2s;z-index:60}
-#toTop.show{opacity:1;visibility:visible;transform:none}
-#toTop svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
-
-/* ------------- 返回资料目录 ------------- */
-.topbar-back{display:inline-flex;align-items:center;height:32px;padding:0 9px;border-radius:8px;border:1px solid var(--border);
-  background:var(--surface);color:var(--accent);font-size:12.5px;text-decoration:none;white-space:nowrap}
-.topbar-back:hover{background:var(--accent-soft);text-decoration:none}
-.back-link{display:inline-flex;align-items:center;gap:5px;margin-bottom:18px;font-size:12.5px;color:var(--accent);
-  padding:5px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
-.back-link:hover{background:var(--accent-soft);text-decoration:none}
-.page-foot{margin:40px 0 0;padding-top:22px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
-.page-foot a{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;padding:8px 14px;border-radius:9px;
-  border:1px solid var(--border);background:var(--surface);color:var(--text)}
-.page-foot a:hover{border-color:var(--accent);color:var(--accent);text-decoration:none}
-.page-foot em{font-style:normal;font-size:12px;color:var(--muted);line-height:1.6}
-@media(max-width:480px){.topbar-title{display:none}.topbar .theme-label{display:none}.topbar .tb-btn,.topbar-back{padding:0 8px}}
-
-/* ------------- 补充内容卡片（与原文区分） ------------- */
-.aux{position:relative;margin:18px 0;padding:12px 15px;border:1px dashed var(--aux-border);border-radius:10px;background:color-mix(in srgb,var(--surface) 45%,transparent)}
-.aux-tag{display:inline-block;font-size:10px;letter-spacing:1.6px;color:var(--accent-2);background:var(--teal-soft);
-  border-radius:3px;padding:1px 7px;margin-bottom:5px;font-weight:600}
-.aux.brief{margin:14px 0 8px;border-left:3px solid var(--accent-2);border-top:0;border-right:0;border-bottom:0;background:transparent;padding:9px 14px}
-.aux.remember{margin:20px 0 4px;border-left:3px solid var(--accent);border-top:0;border-right:0;border-bottom:0;background:transparent;padding:9px 14px}
-.aux p{margin:2px 0;font-size:14.5px;line-height:1.75;color:var(--text)}
-.aux-note{font-size:12.5px!important;color:var(--muted)!important;margin-top:8px!important}
-.flow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0 4px}
-.flow-box{flex:1 1 150px;min-width:145px;border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:8px 11px}
-.flow-box b{display:block;font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:600}
-.flow-box.out b{color:var(--accent-2)}
-.flow-box span{font-size:11.5px;color:var(--muted);line-height:1.5;display:block;margin-top:1px}
-.flow-op{font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:20px;padding:1px 8px}
-.flow-arrow{color:var(--muted);font-size:15px}
-.diff-row{display:flex;gap:12px;padding:7px 0;border-top:1px dashed var(--border-soft);align-items:baseline}
-.diff-row:first-of-type{border-top:0}
-.diff-row b{flex:0 0 176px;font-family:var(--mono);font-size:12px;color:var(--warm);font-weight:600;line-height:1.6}
-.diff-row span{flex:1;font-size:13.5px;line-height:1.7}
-.aux ol{margin:7px 0 0;padding-left:20px}
-.aux ol li{font-size:13.5px;margin:5px 0;line-height:1.75}
-.aux .ic{background:var(--surface);white-space:normal;word-break:break-all}
-.aux li code{font-family:var(--mono);font-size:12px;background:var(--surface);border:1px solid var(--border-soft);
-  border-radius:4px;padding:.08em .34em;white-space:normal;word-break:break-all}
-
-/* ------------- 响应式 ------------- */
-@media(max-width:1040px){
-  #sidebar{transform:translateX(-100%);transition:transform .24s ease;box-shadow:0 0 30px rgba(0,0,0,.14)}
-  body.nav-open #sidebar{transform:none}
-  body.nav-open #backdrop{display:block}
-  .topbar{display:flex}
-  main{margin-left:0;padding:70px 18px 80px}
-  .hero{padding:26px 22px;border-radius:14px}
-  h2,h3{scroll-margin-top:70px}
-  .wrap{max-width:100%}
-  #toTop{right:16px;bottom:16px}
+/* ==========================================================================
+   左侧目录栏
+   ========================================================================== */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  z-index: 60;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
 }
-@media(max-width:620px){
-  body{font-size:15.5px}
-  main{padding-left:20px;padding-right:20px}
-  h2{font-size:20px;margin-top:42px}
-  h3{font-size:16px}
-  .hero h1{font-size:27px}
-  .codeblock code,.ascii code{font-size:12px}
-  .table-wrap table{min-width:560px}
-  .cb-head{padding:6px 10px}
-  .copy{padding:2px 8px}
-  .diff-row{flex-direction:column;gap:2px}
-  .diff-row b{flex:none}
+.side-inner { padding: 24px 18px 32px; }
+.back-home {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-2);
+  padding: 6px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  margin-bottom: 18px;
+  transition: 0.15s ease;
 }
-@media print{
-  @page{margin:14mm 13mm}
-  html,body{background:#fff!important;color:#111!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  #bar,#sidebar,#backdrop,#toTop,.topbar,.hero-actions,.copy,.cb-hint{display:none!important}
-  main{margin:0;padding:0}
-  .wrap{max-width:none}
-  .hero{box-shadow:none;border:0;padding:0 0 10px;margin-bottom:18px;border-bottom:1px solid #ccc}
-  article{font-size:10.5pt;line-height:1.7}
-  h2{font-size:14pt;margin-top:18pt;padding-top:8pt;break-after:avoid}
-  h3{font-size:11.5pt;break-after:avoid}
-  .codeblock{break-inside:avoid;box-shadow:none}
-  pre{overflow:visible}
-  pre.ascii code{white-space:pre-wrap;font-size:8.6pt;line-height:1.45}
-  code{font-size:9pt}
-  .table-wrap{overflow:visible;box-shadow:none}
-  table{min-width:0;font-size:9pt}
-  .callout{break-inside:avoid}
-  a{color:#111!important;text-decoration:none}
-  .anchor-link{display:none}
-  #s1{display:none}
-  .aux{break-inside:avoid;background:transparent;border-color:#bbb}
-  .flow-box{background:transparent}
+.back-home:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+  text-decoration: none;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 14px;
+}
+.brand-badge {
+  width: 40px; height: 40px;
+  border-radius: 11px;
+  background: linear-gradient(135deg, var(--accent), var(--teal));
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.22);
+}
+.brand h2 {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--text);
+}
+.brand span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+.side-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-bottom: 16px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.side-stats span {
+  font-size: 11px;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+.toc-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 8px 8px;
+}
+#toc { display: flex; flex-direction: column; gap: 2px; }
+.toc-link {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--text-2);
+  border-left: 2.5px solid transparent;
+  transition: background-color 0.14s, color 0.14s;
+}
+.toc-link .num {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--muted);
+  width: 20px;
+  flex: 0 0 20px;
+}
+.toc-link:hover {
+  background: var(--surface-2);
+  color: var(--text);
+  text-decoration: none;
+}
+.toc-link.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+.toc-link.active .num { color: var(--accent); }
+.toc-sub {
+  display: block;
+  padding: 4px 10px 4px 39px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+  transition: color 0.14s, background-color 0.14s;
+}
+.toc-sub:hover { color: var(--accent); background: var(--surface-2); text-decoration: none; }
+.toc-sub.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+
+.side-footer {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+/* ==========================================================================
+   移动端顶部栏
+   ========================================================================== */
+.topbar {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 54px;
+  padding: 0 14px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  z-index: 80;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.topbar-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tb-group { display: flex; align-items: center; gap: 6px; }
+.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 33px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+#backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(12, 16, 24, 0.45);
+  z-index: 55;
+}
+
+/* ==========================================================================
+   主内容区 & Hero
+   ========================================================================== */
+main {
+  margin-left: var(--sidebar-w);
+  padding: 36px 36px 96px;
+}
+.container {
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+.hero {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 34px 36px 30px;
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 34px;
+  position: relative;
+  overflow: hidden;
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--accent), var(--teal), var(--purple));
+}
+.hero-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  padding: 3px 11px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
+.hero h1 {
+  margin: 0;
+  font-size: clamp(26px, 3.6vw, 36px);
+  line-height: 1.28;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: var(--text);
+}
+.hero-lead {
+  margin: 12px 0 0;
+  font-size: 15.5px;
+  line-height: 1.75;
+  color: var(--text-2);
+  max-width: 680px;
+}
+.hero-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.hero-tag {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border-soft);
+  border-radius: 999px;
+  padding: 3px 11px;
+}
+.hero-tag b { color: var(--text); font-weight: 600; }
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  transition: 0.15s ease;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+
+/* ==========================================================================
+   章节卡片与排版节奏
+   ========================================================================== */
+.chapter {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 30px 32px;
+  margin-bottom: 24px;
+  box-shadow: var(--shadow-xs);
+  scroll-margin-top: 24px;
+}
+.chapter-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.chapter-num {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-border);
+  border-radius: 9px;
+  padding: 4px 10px;
+  line-height: 1.4;
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+.chapter-title-wrap h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.38;
+  font-weight: 800;
+  color: var(--text);
+}
+.chapter-title-wrap p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+h3 {
+  margin: 26px 0 10px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  scroll-margin-top: 24px;
+}
+h3::before {
+  content: "";
+  width: 4px; height: 16px;
+  border-radius: 4px;
+  background: var(--accent);
+  flex: 0 0 4px;
+}
+p { margin: 12px 0; color: var(--text-2); }
+p strong, li strong { color: var(--text); font-weight: 600; }
+ul, ol { margin: 10px 0 14px; padding-left: 22px; color: var(--text-2); }
+li { margin: 7px 0; }
+ul li::marker { color: var(--accent); }
+ol li::marker { color: var(--accent); font-family: var(--font-mono); font-size: 0.9em; font-weight: 600; }
+
+/* 行内代码 */
+code.ic {
+  font-family: var(--font-mono);
+  font-size: 0.87em;
+  background: var(--inline-code-bg);
+  color: var(--inline-code-text);
+  padding: 0.12em 0.42em;
+  border-radius: 5px;
+  word-break: break-word;
+}
+
+/* ==========================================================================
+   语义提示框
+   ========================================================================== */
+.callout {
+  margin: 18px 0;
+  padding: 15px 18px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--accent-border);
+  background: var(--accent-soft);
+}
+.callout.teal { border-color: var(--teal-border); background: var(--teal-soft); }
+.callout.amber { border-color: var(--amber-border); background: var(--amber-soft); }
+.callout.green { border-color: var(--green-border); background: var(--green-soft); }
+.callout-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  color: var(--accent);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.callout.teal .callout-title { color: var(--teal); }
+.callout.amber .callout-title { color: var(--amber); }
+.callout.green .callout-title { color: var(--green); }
+.callout p { margin: 5px 0; font-size: 14.5px; line-height: 1.75; color: var(--text); }
+.callout ul { margin: 6px 0 0; }
+.callout li { font-size: 14.5px; color: var(--text); margin: 4px 0; }
+
+/* 一句话记忆条 */
+.takeaway {
+  margin: 22px 0 2px;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border-left: 3.5px solid var(--teal);
+  font-size: 14.5px;
+  color: var(--text);
+}
+.takeaway b { color: var(--teal); margin-right: 6px; }
+
+/* ==========================================================================
+   流程步骤图（横向优雅卡片链）
+   ========================================================================== */
+.journey {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 18px 0;
+}
+.journey-step {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px 15px;
+  position: relative;
+}
+.journey-step .step-idx {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.journey-step.highlight {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+.journey-step h4 {
+  margin: 0 0 4px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.journey-step p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+/* ==========================================================================
+   URL 彩色拆解图
+   ========================================================================== */
+.url-stage {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  margin: 18px 0;
+}
+.url-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 14px;
+}
+.url-part {
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.up-scheme { background: var(--green-soft); color: var(--green); }
+.up-host { background: var(--accent-soft); color: var(--accent); }
+.up-port { background: var(--amber-soft); color: var(--amber); }
+.up-path { background: var(--teal-soft); color: var(--teal); }
+.up-query { background: var(--purple-soft); color: var(--purple); }
+.up-hash { background: var(--rose-soft); color: var(--rose); }
+.url-sep { color: var(--muted); font-weight: 400; }
+
+.url-legend {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+.url-card {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  padding: 10px 13px;
+  font-size: 13.5px;
+}
+.url-card .u-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+  font-weight: 700;
+  color: var(--text);
+}
+.url-card .u-dot {
+  width: 9px; height: 9px;
+  border-radius: 50%;
+  flex: 0 0 9px;
+}
+.url-card p { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text-2); }
+
+/* ==========================================================================
+   HTTP 报文彩色解剖卡
+   ========================================================================== */
+.packet-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin: 18px 0;
+}
+.packet {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+}
+.packet-head {
+  padding: 11px 15px;
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+}
+.packet-head span {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+.packet-sec {
+  padding: 11px 14px;
+  border-bottom: 1px dashed var(--border);
+  position: relative;
+}
+.packet-sec:last-child { border-bottom: 0; flex: 1; }
+.p-label {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 5px;
+  margin-bottom: 6px;
+}
+.p-line .p-label { background: var(--accent-soft); color: var(--accent); }
+.p-hdr .p-label { background: var(--amber-soft); color: var(--amber); }
+.p-blank {
+  padding: 6px 14px;
+  background: var(--surface-2);
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  border-bottom: 1px dashed var(--border);
+}
+.p-body .p-label { background: var(--green-soft); color: var(--green); }
+.packet-code {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--text);
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+.pk-m { color: var(--accent); font-weight: 700; }
+.pk-s { color: var(--green); font-weight: 700; }
+.pk-k { color: var(--amber); font-weight: 600; }
+.pk-v { color: var(--text-2); }
+.pk-j { color: var(--teal); }
+.p-explain {
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* ==========================================================================
+   方法徽章与卡片网格
+   ========================================================================== */
+.method-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.m-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 14px 15px;
+}
+.m-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.m-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 6px;
+  letter-spacing: 0.4px;
+}
+.m-get { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+.m-post { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+.m-put { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+.m-patch { background: var(--purple-soft); color: var(--purple); border: 1px solid var(--purple-border); }
+.m-delete { background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-border); }
+.m-other { background: var(--surface); color: var(--text-2); border: 1px solid var(--border); }
+.m-role { font-size: 12.5px; font-weight: 600; color: var(--text); }
+.m-card p { margin: 0; font-size: 13px; line-height: 1.65; color: var(--text-2); }
+.m-flags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+}
+.m-flag {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.m-flag.yes { color: var(--teal); border-color: var(--teal-border); background: var(--teal-soft); }
+
+/* ==========================================================================
+   表格
+   ========================================================================== */
+.table-wrap {
+  overflow-x: auto;
+  margin: 16px 0;
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface);
+}
+table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 1.65;
+}
+th {
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+th, td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: color-mix(in srgb, var(--surface-2) 55%, transparent); }
+
+/* ==========================================================================
+   状态码大类色卡 + 交互筛选
+   ========================================================================== */
+.status-bands {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 9px;
+  margin: 16px 0 18px;
+}
+.s-band {
+  border-radius: 10px;
+  padding: 11px 10px;
+  text-align: center;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.s-band strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  margin-bottom: 3px;
+}
+.s-band span { display: block; font-size: 12px; color: var(--text-2); line-height: 1.4; }
+.sb-1 { border-color: var(--border); }
+.sb-1 strong { color: var(--muted); }
+.sb-2 { background: var(--green-soft); border-color: var(--green-border); }
+.sb-2 strong { color: var(--green); }
+.sb-3 { background: var(--accent-soft); border-color: var(--accent-border); }
+.sb-3 strong { color: var(--accent); }
+.sb-4 { background: var(--amber-soft); border-color: var(--amber-border); }
+.sb-4 strong { color: var(--amber); }
+.sb-5 { background: var(--rose-soft); border-color: var(--rose-border); }
+.sb-5 strong { color: var(--rose); }
+
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 14px 0 12px;
+}
+.f-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.f-btn:hover { border-color: var(--accent); color: var(--accent); }
+.f-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.sc-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.sc-2 { background: var(--green-soft); color: var(--green); }
+.sc-3 { background: var(--accent-soft); color: var(--accent); }
+.sc-4 { background: var(--amber-soft); color: var(--amber); }
+.sc-5 { background: var(--rose-soft); color: var(--rose); }
+
+/* ==========================================================================
+   对比卡片（Cookie / Session / Token、缓存对比、版本演进）
+   ========================================================================== */
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 13px;
+  margin: 16px 0;
+}
+.c-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+.c-card .c-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.c-card.teal .c-tag { background: var(--teal-soft); color: var(--teal); }
+.c-card.purple .c-tag { background: var(--purple-soft); color: var(--purple); }
+.c-card h4 { margin: 0 0 6px; font-size: 15.5px; color: var(--text); }
+.c-card p { margin: 6px 0; font-size: 13.5px; line-height: 1.65; color: var(--text-2); }
+.c-card .c-meta {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--border);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* ==========================================================================
+   交互式 HTTP 解剖台
+   ========================================================================== */
+.lab {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px;
+  margin: 18px 0;
+}
+.lab-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.lab-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.lab-tab:hover { border-color: var(--accent); color: var(--accent); }
+.lab-tab.active {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: var(--accent);
+  box-shadow: 0 3px 10px rgba(37, 99, 235, 0.25);
+}
+.lab-tab .lt-code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  opacity: 0.9;
+}
+.lab-desc {
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 12px 15px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: var(--text);
+}
+.lab-panes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.lab-pane {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.lab-pane-head {
+  padding: 8px 13px;
+  background: var(--code-head);
+  border-bottom: 1px solid var(--code-border);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--code-muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.lab-pane pre {
+  margin: 0;
+  padding: 13px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--code-text);
+  overflow-x: auto;
+  white-space: pre;
+}
+.lab-steps {
+  margin-top: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 13px 16px;
+}
+.lab-steps h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--teal);
+  letter-spacing: 0.3px;
+}
+.lab-steps ol { margin: 0; padding-left: 20px; }
+.lab-steps li { font-size: 13.5px; margin: 5px 0; color: var(--text-2); }
+
+/* ==========================================================================
+   代码块（深色终端风格，附复制按钮）
+   ========================================================================== */
+.codeblock {
+  margin: 18px 0;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid var(--code-border);
+  background: var(--code-bg);
+  box-shadow: var(--shadow-xs);
+}
+.cb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: var(--code-head);
+  border-bottom: 1px solid var(--code-border);
+}
+.cb-title {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--code-muted);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.copy-btn {
+  font-family: inherit;
+  font-size: 11.5px;
+  color: var(--code-muted);
+  background: transparent;
+  border: 1px solid var(--code-border);
+  border-radius: 6px;
+  padding: 2px 10px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.copy-btn:hover { color: #ffffff; border-color: var(--accent); }
+.copy-btn.done { color: #68d391; border-color: #68d391; }
+.codeblock pre {
+  margin: 0;
+  padding: 15px 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--code-text);
+}
+.tok-kw { color: #c792ea; }
+.tok-fn { color: #82aaff; }
+.tok-str { color: #c3e88d; }
+.tok-com { color: #7f8ca3; font-style: italic; }
+.tok-num { color: #f78c6c; }
+.tok-dec { color: #ffcb6b; }
+
+/* ==========================================================================
+   坑点清单 & 复习自测题
+   ========================================================================== */
+.pitfall-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 16px 0;
+}
+.pitfall {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  align-items: start;
+  padding: 13px 15px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.pitfall .pf-n {
+  width: 26px; height: 26px;
+  border-radius: 8px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  border: 1px solid var(--amber-border);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2px;
+}
+.pitfall h4 { margin: 0 0 4px; font-size: 14.5px; color: var(--text); }
+.pitfall p { margin: 0; font-size: 13.5px; line-height: 1.65; color: var(--text-2); }
+
+.quiz-wrap { display: flex; flex-direction: column; gap: 11px; margin-top: 16px; }
+.quiz-item {
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.quiz-q {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 14px 16px;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.55;
+}
+.quiz-q:hover { background: var(--surface-hover); }
+.quiz-q .q-toggle {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.quiz-a {
+  padding: 0 16px 14px;
+  border-top: 1px dashed var(--border);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-2);
+}
+.quiz-a p { margin: 10px 0 0; }
+
+/* 终极总结卡 */
+.summary-card {
+  margin-top: 24px;
+  padding: 22px 24px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent-soft), var(--teal-soft));
+  border: 1px solid var(--accent-border);
+}
+.summary-card h3 { margin-top: 0; }
+.summary-card h3::before { background: var(--teal); }
+.summary-pillars {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+.pillar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
+  text-align: center;
+}
+.pillar b { display: block; font-size: 14px; color: var(--accent); margin-bottom: 3px; }
+.pillar span { font-size: 12.5px; color: var(--text-2); }
+
+/* 页尾与回顶 */
+.page-foot {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.page-foot em { font-style: normal; font-size: 12.5px; color: var(--muted); }
+#toTop {
+  position: fixed;
+  right: 22px; bottom: 22px;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0; visibility: hidden;
+  transform: translateY(10px);
+  transition: 0.2s ease;
+  z-index: 70;
+}
+#toTop.show { opacity: 1; visibility: visible; transform: none; }
+#toTop svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+
+/* ==========================================================================
+   响应式适配（平板 / 手机）
+   ========================================================================== */
+@media (max-width: 1024px) {
+  #sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.24s ease;
+    box-shadow: var(--shadow-md);
+  }
+  body.nav-open #sidebar { transform: none; }
+  body.nav-open #backdrop { display: block; }
+  .topbar { display: flex; }
+  main { margin-left: 0; padding: 72px 18px 80px; }
+  .chapter, .hero { scroll-margin-top: 70px; }
+  h3 { scroll-margin-top: 70px; }
+}
+@media (max-width: 760px) {
+  .journey { grid-template-columns: 1fr 1fr; }
+  .url-legend { grid-template-columns: 1fr; }
+  .packet-grid, .lab-panes { grid-template-columns: 1fr; }
+  .status-bands { grid-template-columns: repeat(3, 1fr); }
+  .summary-pillars { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 540px) {
+  body { font-size: 15.5px; }
+  main { padding: 68px 14px 74px; }
+  .hero { padding: 24px 20px 22px; border-radius: 14px; }
+  .chapter { padding: 22px 18px; border-radius: 13px; }
+  .chapter-head { gap: 10px; }
+  .chapter-title-wrap h2 { font-size: 19px; }
+  .journey { grid-template-columns: 1fr; }
+  .status-bands { grid-template-columns: repeat(2, 1fr); }
+  .topbar .theme-text { display: none; }
+  #toTop { right: 14px; bottom: 16px; }
+}
+
+/* ==========================================================================
+   打印导出 PDF 优化
+   ========================================================================== */
+@media print {
+  @page { margin: 13mm; }
+  html, body { background: #fff !important; color: #111 !important; }
+  #progress-bar, #sidebar, #backdrop, .topbar, #toTop, .hero-actions, .copy-btn, .filter-bar, .lab-tabs { display: none !important; }
+  main { margin: 0; padding: 0; }
+  .container { max-width: none; }
+  .hero, .chapter { box-shadow: none; break-inside: avoid-page; }
+  .codeblock, .packet, .callout { break-inside: avoid; }
+  .quiz-a { display: block !important; }
 }
 </style>
 </head>
-<body>
-<div id="bar"></div>
-<div class="topbar">
-  <a class="topbar-back" href="../index.html">‹ 目录</a>
-  <span class="topbar-title">HTTP 协议笔记</span>
-  <div style="display:flex;gap:8px">
-    <button class="tb-btn" id="tocToggle" type="button">目录</button>
-    <button class="tb-btn theme-toggle" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.8"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg><span class="theme-label">深色模式</span></button>
+<body id="top">
+
+<div id="progress-bar"></div>
+
+<!-- 移动端顶部导航 -->
+<header class="topbar">
+  <a class="tb-btn" href="../index.html">‹ 目录</a>
+  <span class="topbar-title">HTTP 协议通俗笔记</span>
+  <div class="tb-group">
+    <button class="tb-btn" id="tocToggle" type="button">章节</button>
+    <button class="tb-btn theme-toggle" type="button" aria-pressed="false">
+      <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.9"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+      <span class="theme-text">深色</span>
+    </button>
   </div>
-</div>
+</header>
 <div id="backdrop"></div>
 
-<aside id="sidebar">
+<!-- 左侧目录栏 -->
+<aside id="sidebar" aria-label="文章目录">
   <div class="side-inner">
-    <a class="back-link" href="../index.html">← 返回资料目录</a>
+    <a class="back-home" href="../index.html">← 返回资料目录</a>
     <div class="brand">
-      <span class="mark">HTTP</span>
+      <div class="brand-badge">HTTP</div>
       <div>
-        <h2>HTTP 协议笔记</h2>
-        <p>Study Notes</p>
+        <h2>HTTP 协议通俗笔记</h2>
+        <span>图解 · 交互 · 实战复习</span>
       </div>
     </div>
-    <div class="side-meta">
-      <span>10 章</span><span>14 个小节</span><span>约 10 分钟</span>
+    <div class="side-stats">
+      <span>9 大主题</span>
+      <span>交互解剖台</span>
+      <span>自测 6 题</span>
     </div>
-    <p class="side-title">目录 / Contents</p>
+
+    <p class="toc-label">目录 / Contents</p>
     <nav id="toc">
-      <a class="toc-item" href="#s1" data-target="s1"><span class="toc-num">01</span><span class="toc-text">先用一句话理解 HTTP</span></a>
-      <a class="toc-item" href="#s2" data-target="s2"><span class="toc-num">02</span><span class="toc-text">为什么要有这套协议</span></a>
-      <a class="toc-sub" href="#s2-1" data-target="s2-1"><span class="toc-sub-num">2.1</span><span class="toc-text">因为两端互相不认识</span></a>
-      <a class="toc-sub" href="#s2-2" data-target="s2-2"><span class="toc-sub-num">2.2</span><span class="toc-text">因为它要跨网络、跨很多台机器</span></a>
-      <a class="toc-sub" href="#s2-3" data-target="s2-3"><span class="toc-sub-num">2.3</span><span class="toc-text">为什么是「无状态」</span></a>
-      <a class="toc-item" href="#s3" data-target="s3"><span class="toc-num">03</span><span class="toc-text">一次请求长什么样</span></a>
-      <a class="toc-sub" href="#s3-1" data-target="s3-1"><span class="toc-sub-num">3.1</span><span class="toc-text">请求行：我要干什么</span></a>
-      <a class="toc-sub" href="#s3-2" data-target="s3-2"><span class="toc-sub-num">3.2</span><span class="toc-text">请求头：补充说明</span></a>
-      <a class="toc-sub" href="#s3-3" data-target="s3-3"><span class="toc-sub-num">3.3</span><span class="toc-text">请求体：真正要送过去的内容</span></a>
-      <a class="toc-item" href="#s4" data-target="s4"><span class="toc-num">04</span><span class="toc-text">一次响应长什么样</span></a>
-      <a class="toc-sub" href="#s4-1" data-target="s4-1"><span class="toc-sub-num">4.1</span><span class="toc-text">状态行：结果怎么样</span></a>
-      <a class="toc-sub" href="#s4-2" data-target="s4-2"><span class="toc-sub-num">4.2</span><span class="toc-text">响应头：这次返回的说明</span></a>
-      <a class="toc-sub" href="#s4-3" data-target="s4-3"><span class="toc-sub-num">4.3</span><span class="toc-text">响应体：真正的结果</span></a>
-      <a class="toc-item" href="#s5" data-target="s5"><span class="toc-num">05</span><span class="toc-text">请求方法：为什么不止 GET 和 POST</span></a>
-      <a class="toc-item" href="#s6" data-target="s6"><span class="toc-num">06</span><span class="toc-text">状态码：为什么用数字分类</span></a>
-      <a class="toc-item" href="#s7" data-target="s7"><span class="toc-num">07</span><span class="toc-text">HTTP 和 FastAPI 接口是什么关系</span></a>
-      <a class="toc-item" href="#s8" data-target="s8"><span class="toc-num">08</span><span class="toc-text">用一个文字例子走完整流程</span></a>
-      <a class="toc-item" href="#s9" data-target="s9"><span class="toc-num">09</span><span class="toc-text">几个容易混淆的点</span></a>
-      <a class="toc-sub" href="#s9-1" data-target="s9-1"><span class="toc-sub-num">9.1</span><span class="toc-text">路径参数、查询参数、请求体</span></a>
-      <a class="toc-sub" href="#s9-2" data-target="s9-2"><span class="toc-sub-num">9.2</span><span class="toc-text">GET 能带查询参数，但不该带正文</span></a>
-      <a class="toc-sub" href="#s9-3" data-target="s9-3"><span class="toc-sub-num">9.3</span><span class="toc-text">Cookie 与 Token</span></a>
-      <a class="toc-sub" href="#s9-4" data-target="s9-4"><span class="toc-sub-num">9.4</span><span class="toc-text">200 不代表业务成功</span></a>
-      <a class="toc-sub" href="#s9-5" data-target="s9-5"><span class="toc-sub-num">9.5</span><span class="toc-text">HTTP 不负责加密</span></a>
-      <a class="toc-item" href="#s10" data-target="s10"><span class="toc-num">10</span><span class="toc-text">把它记成一句话</span></a>
+      <a class="toc-link" href="#c1" data-target="c1"><span class="num">01</span><span>一句话看懂 HTTP</span></a>
+      <a class="toc-link" href="#c2" data-target="c2"><span class="num">02</span><span>拆解一个网址（URL）</span></a>
+      <a class="toc-link" href="#c3" data-target="c3"><span class="num">03</span><span>请求与响应报文解剖</span></a>
+      <a class="toc-link" href="#c4" data-target="c4"><span class="num">04</span><span>请求方法与安全幂等</span></a>
+      <a class="toc-link" href="#c5" data-target="c5"><span class="num">05</span><span>状态码速查与辨析</span></a>
+      <a class="toc-link" href="#c6" data-target="c6"><span class="num">06</span><span>登录、缓存与跨域</span></a>
+      <a class="toc-sub" href="#c6-1" data-target="c6-1">Cookie / Session / Token</a>
+      <a class="toc-sub" href="#c6-2" data-target="c6-2">强缓存与协商缓存</a>
+      <a class="toc-sub" href="#c6-3" data-target="c6-3">跨域（CORS）怎么回事</a>
+      <a class="toc-link" href="#c7" data-target="c7"><span class="num">07</span><span>HTTP 交互解剖台</span></a>
+      <a class="toc-link" href="#c8" data-target="c8"><span class="num">08</span><span>对应到后端（FastAPI）</span></a>
+      <a class="toc-link" href="#c9" data-target="c9"><span class="num">09</span><span>HTTPS、演进与自测</span></a>
     </nav>
-    <div class="side-foot">
-      <a href="../index.html">
-        <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" fill="none" stroke-width="1.6"><path d="M4 5h16M4 12h16M4 19h10"/><path d="M18 16l3 3-3 3"/></svg>
-        返回资料目录
-      </a>
-      <em>自包含静态页 · 无外部依赖<br>支持浅色 / 深色与打印导出 PDF</em>
+
+    <div class="side-footer">
+      纯静态自包含页面，手机离线流量也能秒开。<br>支持浅色 / 深色主题同步与打印 PDF。
     </div>
   </div>
 </aside>
 
 <main>
-<div class="wrap">
-  <header class="hero">
-    <p class="eyebrow">应用层 · HyperText Transfer Protocol</p>
-    <h1>HTTP 协议笔记</h1>
-    <p class="hero-sub">自学 · 复习用 —— 一问一答的规矩、请求与响应的结构、方法与状态码、与 FastAPI 的对应关系</p>
-    <div class="pills">
-      <span class="pill"><b>10</b> 个章节</span>
-      <span class="pill"><b>3</b> 张示意图</span>
-      <span class="pill">不写代码 · 只讲原理</span>
-      <span class="pill">预计阅读 <b>10</b> 分钟</span>
-      <span class="pill">虚线框为<b>补充说明</b></span>
-    </div>
-    <div class="hero-actions">
-      <button class="act theme-toggle" type="button" aria-pressed="false">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
-        <span class="theme-label">深色模式</span>
-      </button>
-      <button class="act" id="printBtn" type="button">
-        <svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-6h16v6h-2"/><rect x="7" y="14" width="10" height="7"/></svg>
-        打印 / 存为 PDF
-      </button>
-      <a class="act" href="../index.html">
-        <svg viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h10"/><path d="M18 16l3 3-3 3"/></svg>
-        返回资料目录
-      </a>
-    </div>
-  </header>
+  <div class="container">
 
-  <article id="content">
-<div class="callout note"><span class="callout-tag">说 明</span><div class="callout-body"><p>这份笔记只讲「HTTP 是怎么一回事」，不写代码。看完之后，你应该能明白：浏览器敲一个网址回车，背后发生了什么；服务器返回的那些东西各是什么；以及为什么写 FastAPI 接口，本质上就是在「接住 HTTP 请求、给出 HTTP 响应」。</p>
-</div></div>
+    <!-- 封面区 -->
+    <header class="hero">
+      <div class="hero-kicker">应用层协议 · HyperText Transfer Protocol</div>
+      <h1>HTTP 协议通俗学习笔记</h1>
+      <p class="hero-lead">
+        不堆晦涩术语，用最直白的逻辑讲透：敲下回车后浏览器与服务器到底怎么“聊天”、报文每一行在说什么、登录和缓存如何工作，以及写 FastAPI 接口时到底在操作 HTTP 的哪一块。
+      </p>
+      <div class="hero-tags">
+        <span class="hero-tag"><b>9</b> 个核心章节</span>
+        <span class="hero-tag">含 <b>交互报文解剖台</b></span>
+        <span class="hero-tag">含 <b>状态码筛选器</b></span>
+        <span class="hero-tag">含 <b>FastAPI 对照代码</b></span>
+        <span class="hero-tag">预计阅读 <b>15</b> 分钟</span>
+      </div>
+      <div class="hero-actions">
+        <button class="btn theme-toggle" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>
+          <span class="theme-label">切换深色模式</span>
+        </button>
+        <button class="btn" id="printBtn" type="button">
+          <svg viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-6h16v6h-2"/><rect x="7" y="14" width="10" height="7"/></svg>
+          打印 / 导出 PDF
+        </button>
+        <a class="btn" href="../index.html">
+          <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          返回资料目录
+        </a>
+      </div>
+    </header>
 
-<h2 id="s1">1. 先用一句话理解 HTTP</h2>
-<p>HTTP 是「浏览器（客户端）」和「服务器」之间约定好的一套<strong>对话规矩</strong>。</p>
-<p>规矩的核心只有一条：</p>
-<div class="callout"><span class="callout-tag">核 心</span><div class="callout-body"><p><strong>客户端先问一句，服务器再答一句。服务器从不主动开口。</strong></p>
-</div></div>
-<p>这个「一问一答」就叫<strong>请求（Request）</strong>和<strong>响应（Response）</strong>。HTTP 里所有复杂的东西，都是为了让这两句话说得清楚、不出错，还能被中间设备（缓存、代理）看懂。</p>
-<div class="aux remember"><span class="aux-tag">补充 · 记住这一点</span><p>HTTP 是「请求—响应」式的：永远是客户端发起，服务器被动应答。</p></div>
+    <!-- ================================================================
+         01. 一句话看懂 HTTP
+         ================================================================ -->
+    <section class="chapter" id="c1">
+      <div class="chapter-head">
+        <span class="chapter-num">01</span>
+        <div class="chapter-title-wrap">
+          <h2>先用一句话看懂 HTTP</h2>
+          <p>建立核心直觉：一切复杂概念，都只是为了让“一问一答”清楚、可靠、好扩展。</p>
+        </div>
+      </div>
 
-<h2 id="s2">2. 为什么要有这套协议</h2>
-<div class="aux brief"><span class="aux-tag">补充 · 本节要点</span><p>三个理由：两端互不相识、要跨很多台机器、以及为了让扩展简单而选择「无状态」。</p></div>
+      <div class="callout">
+        <div class="callout-title">核心心智模型</div>
+        <p><strong>HTTP 就是客户端（浏览器 / App）和服务器之间约定好的一套“点单与出餐”规矩。</strong></p>
+        <p>铁律只有一条：<strong>永远是客户端先开口发请求（Request），服务器再开口回响应（Response）。</strong>服务器不会无缘无故主动给你发消息。</p>
+      </div>
 
-<h3 id="s2-1">2.1 因为两端互相不认识</h3>
-<p>浏览器是浏览器公司写的，服务器是你写的。如果双方没有共同约定，浏览器发过去一堆字节，服务器根本不知道哪一段是「我要访问哪个页面」，哪一段是「我的账号密码」。</p>
-<p>于是大家约定：<strong>发过去的第一个东西先说清楚「我要干什么」，后面再附上补充信息</strong>。这就是请求行、请求头、请求体的由来。</p>
+      <p>你可以把一次上网过程想象成<strong>去餐厅点餐</strong>：</p>
+      <ul>
+        <li><strong>浏览器（客户端）</strong>＝ 顾客，写一张点菜单（请求）递给后厨。</li>
+        <li><strong>服务器</strong> ＝ 后厨，看懂点菜单，做好菜连同小票（响应）一起端出来。</li>
+        <li><strong>HTTP 协议</strong> ＝ 双方提前约定的菜单格式：第一行写“点什么菜”，下面写“不要香菜/微辣”等备注，最后附带额外材料。如果没有这套统一格式，Chrome 发的字节、你的 Python 代码写的后端，谁也看不懂谁。</li>
+      </ul>
 
-<h3 id="s2-2">2.2 因为它要跨网络、跨很多台机器</h3>
-<p>一个请求从你的电脑到服务器，中间可能经过路由器、运营商、CDN、反向代理、负载均衡。这些设备并不关心你的业务逻辑，但它们需要看懂一些基本信息才能工作：这个请求能不能缓存？要不要压缩？是不是同一个人发的？</p>
-<p>所以 HTTP 把信息分成了两类：</p>
-<ul>
-<li><strong>给人 / 给业务看的内容</strong>：响应体里的网页、JSON 数据。</li>
-<li><strong>给中间设备看的元信息</strong>：请求头、响应头。</li>
-</ul>
-<p>这种「内容」和「说明书」分开的设计，是 HTTP 最重要的思路。理解了这一点，后面的东西都很自然。</p>
+      <h3>敲下网址回车后，全程发生了什么？</h3>
+      <p>在真正聊 HTTP 细节之前，先看一眼它在整个网络里的位置——HTTP 处于<strong>应用层</strong>，底下由 TCP 负责把数据可靠送达：</p>
 
-<h3 id="s2-3">2.3 为什么是「无状态」</h3>
-<p>HTTP 每一问一答之间，服务器<strong>默认不记得你上一次问过什么</strong>。第一次请求和第二次请求，对服务器来说就像两个陌生人。</p>
-<p>这不是偷懒，而是为了简单和可扩展：任何一台服务器都能处理任何一个请求，加机器就能扛更多流量，不需要同步「记忆」。</p>
-<p>代价是「登录状态」这类需求没法天然实现，于是又补了 Cookie、Session、Token 这些机制，用「每次请求都带上一个小凭证」的方式，让无状态的协议看起来像有记忆。这也是理解登录原理的关键。</p>
-<div class="aux remember"><span class="aux-tag">补充 · 记住这一点</span><p>无状态换来了可扩展性，代价是身份需要每次额外携带。</p></div>
+      <div class="journey">
+        <div class="journey-step">
+          <span class="step-idx">1</span>
+          <h4>DNS 查地址</h4>
+          <p>把人类好记的域名（如 <code class="ic">example.com</code>）翻译成服务器的真实 IP 地址。</p>
+        </div>
+        <div class="journey-step">
+          <span class="step-idx">2</span>
+          <h4>建立连接</h4>
+          <p>通过 TCP 三次握手接通“电话”；如果是 HTTPS，再做一次 TLS 加密协商。</p>
+        </div>
+        <div class="journey-step highlight">
+          <span class="step-idx">3</span>
+          <h4>发送 HTTP 请求</h4>
+          <p>浏览器把“要做什么、访问哪、附加信息、数据”按 HTTP 格式打包发出去。</p>
+        </div>
+        <div class="journey-step">
+          <span class="step-idx">4</span>
+          <h4>服务器处理</h4>
+          <p>后端框架（如 FastAPI）解析请求、匹配路由、查数据库、算出业务结果。</p>
+        </div>
+        <div class="journey-step highlight">
+          <span class="step-idx">5</span>
+          <h4>返回 HTTP 响应</h4>
+          <p>服务器返回状态码（成没成）、响应头（是什么格式）、响应体（网页或 JSON）。</p>
+        </div>
+        <div class="journey-step">
+          <span class="step-idx">6</span>
+          <h4>浏览器展示</h4>
+          <p>浏览器根据 <code class="ic">Content-Type</code> 渲染 HTML 页面，或把 JSON 交给前端 JS 处理。</p>
+        </div>
+      </div>
 
-<h2 id="s3">3. 一次请求长什么样</h2>
-<div class="aux brief"><span class="aux-tag">补充 · 本节要点</span><p>请求固定由三块组成，顺序不能换：请求行 → 请求头 → 空行 → 请求体。</p></div>
-<p>一次 HTTP 请求可以拆成三块，顺序固定：</p>
+      <div class="takeaway">
+        <b>记住这一点：</b>TCP 负责“把信件安全送到对方家门口”，HTTP 负责“规定信纸里面的内容该怎么写”。
+      </div>
+    </section>
 
-<div class="codeblock" data-lang="text"><div class="cb-head"><span class="cb-lang">请求报文结构</span><span class="cb-hint">可横向滚动</span><button class="copy" type="button" aria-label="复制此代码块">复制</button></div><pre class="cb-pre ascii"><code>POST /book HTTP/1.1          ← 请求行：方法 + 路径 + 版本
-Host: 127.0.0.1:8000         ← 请求头：一行一个「属性: 值」
-Content-Type: application/json
-                             ← 空行：头结束、正文开始的分界
-{"title": "..."}             ← 请求体：真正送过去的数据（GET 通常没有）</code></pre></div>
+    <!-- ================================================================
+         02. 拆解一个网址（URL）
+         ================================================================ -->
+    <section class="chapter" id="c2">
+      <div class="chapter-head">
+        <span class="chapter-num">02</span>
+        <div class="chapter-title-wrap">
+          <h2>拆解一个网址（URL）</h2>
+          <p>每天都在地址栏里看到的 URL，其实早就把“找谁、拿什么、怎么筛选”写得清清楚楚。</p>
+        </div>
+      </div>
 
-<h3 id="s3-1">3.1 请求行：我要干什么</h3>
-<p>形如：<code class="ic">请求方法 + 资源路径 + 协议版本</code>。</p>
-<p>用文字描述就是：</p>
-<div class="callout"><span class="callout-tag">例 子</span><div class="callout-body"><p>用 GET 这个方法，去拿 <code class="ic">/book/3</code> 这个资源，使用 HTTP/1.1 版本。</p>
-</div></div>
-<p>为什么不把「方法」和「路径」合并成一个字符串？因为服务器需要<strong>分开判断</strong>：路径决定「找哪个处理逻辑」，方法决定「对这个资源做什么动作」。同一个路径，用 GET 是查看，用 DELETE 是删除，用 PUT 是替换。分开写，路由才好匹配。</p>
+      <p>看下面这个完整的网址，每一段颜色都承担着不同职责：</p>
 
-<h3 id="s3-2">3.2 请求头：补充说明（键值对）</h3>
-<p>请求头是一行一行的「属性：值」，用来描述这次请求的附加信息。常见的几类：</p>
-<ul>
-<li><code class="ic">Host</code>：你要访问的是哪个域名。一台服务器上可能挂很多网站，靠它区分。</li>
-<li><code class="ic">User-Agent</code>：我是什么浏览器、什么系统。服务器可据此返回不同内容。</li>
-<li><code class="ic">Accept</code>：我能接受什么格式的返回（比如我要 JSON 还是网页）。</li>
-<li><code class="ic">Content-Type</code>：我这次发过去的正文是什么格式（比如表单、JSON）。</li>
-<li><code class="ic">Authorization</code>：我用来证明「我是谁」的凭证，比如一段 Token。</li>
-<li><code class="ic">Cookie</code>：浏览器替我保管、并自动带上的小纸条，服务器靠它认出你。</li>
-<li><code class="ic">Content-Length</code>：正文有多长。服务器需要知道读到哪里为止。</li>
-</ul>
-<p>为什么用键值对、而不是固定格式？因为协议要能不断加新能力。加一个新需求，只是多一个头，老服务器不认识就忽略它，不会崩。这是 HTTP 能活几十年的原因之一。</p>
+      <div class="url-stage">
+        <div class="url-bar" aria-label="URL 结构拆解">
+          <span class="url-part up-scheme">https</span><span class="url-sep">://</span><span class="url-part up-host">api.shop.com</span><span class="url-sep">:</span><span class="url-part up-port">8443</span><span class="url-part up-path">/books/42</span><span class="url-sep">?</span><span class="url-part up-query">lang=zh&amp;detail=1</span><span class="url-sep">#</span><span class="url-part up-hash">reviews</span>
+        </div>
 
-<h3 id="s3-3">3.3 请求体：真正要送过去的内容</h3>
-<p>不是每个请求都有。GET 一般没有（「我只是来拿东西，不给你送东西」），POST / PUT 通常有（提交表单、上传 JSON）。</p>
-<p>请求体和请求头之间会空一行，这个空行很重要：它告诉服务器「补充说明到此结束，下面开始是正文」。协议里这种「用空行分隔」的做法，就是为了让接收方能明确知道边界。</p>
+        <div class="url-legend">
+          <div class="url-card">
+            <div class="u-head"><span class="u-dot" style="background:var(--green)"></span>协议（Scheme）：https</div>
+            <p>说明用什么规矩通信。<code class="ic">http</code> 是明文，<code class="ic">https</code> 是加密版。</p>
+          </div>
+          <div class="url-card">
+            <div class="u-head"><span class="u-dot" style="background:var(--accent)"></span>主机 / 域名（Host）：api.shop.com</div>
+            <p>定位“哪一台服务器”。开发测试时常见 <code class="ic">127.0.0.1</code> 或 <code class="ic">localhost</code>。</p>
+          </div>
+          <div class="url-card">
+            <div class="u-head"><span class="u-dot" style="background:var(--amber)"></span>端口（Port）：8443</div>
+            <p>同一台机器上区分不同程序的门牌号。HTTP 默认 <strong>80</strong>、HTTPS 默认 <strong>443</strong>，默认端口通常省略不写。</p>
+          </div>
+          <div class="url-card">
+            <div class="u-head"><span class="u-dot" style="background:var(--teal)"></span>路径（Path）：/books/42</div>
+            <p>定位服务器里的“哪一个资源”。这里的 <code class="ic">42</code> 就是常见的<strong>路径参数</strong>（第 42 号书）。</p>
+          </div>
+          <div class="url-card">
+            <div class="u-head"><span class="u-dot" style="background:var(--purple)"></span>查询参数（Query）：lang=zh&amp;detail=1</div>
+            <p>紧跟在 <code class="ic">?</code> 后面，用 <code class="ic">&amp;</code> 分隔键值对，用于<strong>筛选、分页、排序</strong>等附加条件。</p>
+          </div>
+          <div class="url-card">
+            <div class="u-head"><span class="u-dot" style="background:var(--rose)"></span>锚点（Fragment）：#reviews</div>
+            <p>告诉浏览器打开页面后滚动到哪个位置。<strong>注意：锚点永远不会发给服务器！</strong></p>
+          </div>
+        </div>
+      </div>
 
-<h2 id="s4">4. 一次响应长什么样</h2>
-<div class="aux brief"><span class="aux-tag">补充 · 本节要点</span><p>结构和请求对称：状态行 → 响应头 → 空行 → 响应体。</p></div>
-<p>结构和请求对称，也是三块：</p>
+      <h3>传数据的 3 个位置，别再傻傻分不清</h3>
+      <p>写接口时新手最容易迷糊：数据到底放路径、放问号后面，还是放请求体里？按职责分工就非常清晰：</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>参数位置</th>
+              <th>长什么样</th>
+              <th>核心职责</th>
+              <th>典型例子</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>路径参数（Path）</strong></td>
+              <td><code class="ic">/books/42</code></td>
+              <td>精准定位<strong>某一个资源</strong></td>
+              <td>查 ID 为 42 的书、删 ID 为 7 的用户</td>
+            </tr>
+            <tr>
+              <td><strong>查询参数（Query）</strong></td>
+              <td><code class="ic">?page=2&amp;sort=price</code></td>
+              <td>对资源做<strong>筛选、分页、排序</strong></td>
+              <td>搜关键字、第 2 页、按价格排序</td>
+            </tr>
+            <tr>
+              <td><strong>请求体（Body）</strong></td>
+              <td><code class="ic">{"title":"HTTP入门"}</code></td>
+              <td>提交<strong>一大段结构化数据</strong>或文件</td>
+              <td>注册表单、新建一本书、上传图片</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-<div class="codeblock" data-lang="text"><div class="cb-head"><span class="cb-lang">响应报文结构</span><span class="cb-hint">可横向滚动</span><button class="copy" type="button" aria-label="复制此代码块">复制</button></div><pre class="cb-pre ascii"><code>HTTP/1.1 200 OK              ← 状态行：版本 + 状态码 + 短语
-Content-Type: application/json
-Cache-Control: max-age=60    ← 响应头：这次返回的说明
-                             ← 空行
-{"id": 3, "title": "..."}    ← 响应体：真正的结果</code></pre></div>
+    <!-- ================================================================
+         03. 请求与响应报文解剖
+         ================================================================ -->
+    <section class="chapter" id="c3">
+      <div class="chapter-head">
+        <span class="chapter-num">03</span>
+        <div class="chapter-title-wrap">
+          <h2>一次请求与响应，真实长什么样？</h2>
+          <p>HTTP/1.1 的报文其实是纯文本！把“说明书（头）”和“内容（体）”分开，是它最聪明的设计。</p>
+        </div>
+      </div>
 
-<h3 id="s4-1">4.1 状态行：结果怎么样</h3>
-<p>形如：<code class="ic">协议版本 + 状态码 + 一句短语</code>。</p>
-<div class="callout"><span class="callout-tag">例 子</span><div class="callout-body"><p><code class="ic">HTTP/1.1 200 OK</code></p>
-</div></div>
-<p>状态码是给<strong>程序</strong>看的，那句短语是给<strong>人</strong>看的。程序只认数字。</p>
+      <p>不管是请求还是响应，结构都完全对称，固定由<strong>“首行 + 头部 + 空行 + 正文”</strong>四部分组成：</p>
 
-<h3 id="s4-2">4.2 响应头：这次返回的说明</h3>
-<p>常见的：</p>
-<ul>
-<li><code class="ic">Content-Type</code>：返回的正文是什么（<code class="ic">text/html</code> 网页、<code class="ic">application/json</code> 数据、图片等）。</li>
-<li><code class="ic">Content-Length</code>：正文长度。</li>
-<li><code class="ic">Set-Cookie</code>：服务器让浏览器存一张小纸条，下次请求自动带上。这是「记住你」的起点。</li>
-<li><code class="ic">Cache-Control</code> / <code class="ic">ETag</code> / <code class="ic">Last-Modified</code>：告诉浏览器「这内容能缓存多久」「内容变了没有」。有了它，刷新页面不用每次都重新下载，省带宽也更快。</li>
-<li><code class="ic">Location</code>：配合 3xx 状态码使用，意思是「你要的东西搬到这个新地址了」。</li>
-</ul>
+      <div class="packet-grid">
+        <!-- 请求报文 -->
+        <div class="packet">
+          <div class="packet-head">请求报文（Request）<span>客户端 → 服务器</span></div>
+          <div class="packet-sec p-line">
+            <span class="p-label">① 请求行 · 我要干什么</span>
+            <pre class="packet-code"><span class="pk-m">POST</span> /books HTTP/1.1</pre>
+            <div class="p-explain">格式：<code class="ic">方法 + 路径 + 协议版本</code>。路径决定找谁，方法决定做什么动作。</div>
+          </div>
+          <div class="packet-sec p-hdr">
+            <span class="p-label">② 请求头 · 补充说明书（键值对）</span>
+            <pre class="packet-code"><span class="pk-k">Host:</span> <span class="pk-v">127.0.0.1:8000</span>
+<span class="pk-k">Content-Type:</span> <span class="pk-v">application/json</span>
+<span class="pk-k">Authorization:</span> <span class="pk-v">Bearer eyJhbG...</span>
+<span class="pk-k">User-Agent:</span> <span class="pk-v">Chrome/130.0</span></pre>
+            <div class="p-explain">一行一个 <code class="ic">Key: Value</code>，给服务器和沿途代理看的元信息。</div>
+          </div>
+          <div class="p-blank">━━ 空行（CRLF）：头到此结束，下面开始是正文 ━━</div>
+          <div class="packet-sec p-body">
+            <span class="p-label">③ 请求体 · 真正要送过去的数据</span>
+            <pre class="packet-code"><span class="pk-j">{"title": "HTTP 指南", "price": 59}</span></pre>
+            <div class="p-explain">不是所有请求都有（GET 一般没有，POST/PUT 通常有）。</div>
+          </div>
+        </div>
 
-<h3 id="s4-3">4.3 响应体：真正的结果</h3>
-<p>网页的 HTML、接口的 JSON、一张图片的二进制。它和请求体一样，靠 Content-Type 说明格式，否则浏览器不知道该怎么解析——这就是为什么「返回一堆 JSON，但 Content-Type 写成 text/plain」时，前端会解析失败。</p>
-<div class="aux remember"><span class="aux-tag">补充 · 记住这一点</span><p>看到头，就想「说明书」；看到体，就想「真正的内容」。</p></div>
+        <!-- 响应报文 -->
+        <div class="packet">
+          <div class="packet-head">响应报文（Response）<span>服务器 → 客户端</span></div>
+          <div class="packet-sec p-line">
+            <span class="p-label">① 状态行 · 办得怎么样</span>
+            <pre class="packet-code">HTTP/1.1 <span class="pk-s">201 Created</span></pre>
+            <div class="p-explain">格式：<code class="ic">版本 + 状态码 + 简短说明</code>。程序只认数字，文字给人看。</div>
+          </div>
+          <div class="packet-sec p-hdr">
+            <span class="p-label">② 响应头 · 返回说明书（键值对）</span>
+            <pre class="packet-code"><span class="pk-k">Content-Type:</span> <span class="pk-v">application/json; charset=utf-8</span>
+<span class="pk-k">Content-Length:</span> <span class="pk-v">46</span>
+<span class="pk-k">Location:</span> <span class="pk-v">/books/108</span>
+<span class="pk-k">Cache-Control:</span> <span class="pk-v">no-store</span></pre>
+            <div class="p-explain">告诉浏览器怎么解析正文、能不能缓存、要不要存 Cookie。</div>
+          </div>
+          <div class="p-blank">━━ 空行（CRLF）：头到此结束，下面开始是正文 ━━</div>
+          <div class="packet-sec p-body">
+            <span class="p-label">③ 响应体 · 真正返回的结果</span>
+            <pre class="packet-code"><span class="pk-j">{"id": 108, "title": "HTTP 指南", "price": 59}</span></pre>
+            <div class="p-explain">可以是 JSON 数据、HTML 网页、图片或文件二进制流。</div>
+          </div>
+        </div>
+      </div>
 
-<h2 id="s5">5. 请求方法：为什么不止 GET 和 POST</h2>
-<div class="aux brief"><span class="aux-tag">补充 · 本节要点</span><p>方法的差别不在名字，而在语义：能不能缓存、能不能重试、会不会改数据。</p></div>
-<p>很多人以为「拿数据用 GET，提交用 POST」就够了。那为什么标准里还有 PUT、PATCH、DELETE、HEAD、OPTIONS？</p>
-<p>因为它们表达的是<strong>不同的语义</strong>，而语义带来实际好处：</p>
-<ul>
-<li><strong>GET</strong>：查看资源，不应改变服务器状态。</li>
-<li><strong>POST</strong>：新建资源 / 提交数据，通常每次执行都会产生新结果。</li>
-<li><strong>PUT</strong>：整体替换某个资源。同样的内容发两次，结果一样。</li>
-<li><strong>PATCH</strong>：局部修改某个资源。</li>
-<li><strong>DELETE</strong>：删除资源。</li>
-<li><strong>HEAD</strong>：只要响应头，不要正文。用来快速检查「这个文件在不在、有多大、变没变」，省流量。</li>
-<li><strong>OPTIONS</strong>：问服务器「这个资源支持哪些方法」。浏览器的跨域预检请求（CORS）用的就是它。</li>
-</ul>
-<p>这里有两个经常被提到的性质，理解了会觉得设计很合理：</p>
-<ul>
-<li><strong>安全（Safe）</strong>：GET、HEAD 这类不该改动数据。所以浏览器敢预加载、敢缓存、爬虫敢随便爬。如果 GET 也能删数据，整个互联网的缓存和预取机制就没法工作了。</li>
-<li><strong>幂等（Idempotent）</strong>：同一个请求做一次和做十次，服务器最终状态一样。GET、PUT、DELETE 是幂等的，POST 不是。所以网络抖动时，客户端可以放心重试 PUT / DELETE，但重试 POST 可能重复下单。</li>
-</ul>
-<div class="callout"><span class="callout-tag">一句话</span><div class="callout-body"><p>方法不是「换个名字」，而是给中间设备和调用方一个承诺：这个请求能不能缓存、能不能重试、会不会改数据。</p>
-</div></div>
+      <h3>为什么一定要有“空行”和“键值对头部”？</h3>
+      <ul>
+        <li><strong>为什么把“内容”和“说明书”分开？</strong> 请求一路要经过 CDN、防火墙、反向代理（Nginx）等中间设备。它们不想也不该拆开你的业务正文，只要扫一眼头部就能决定“能不能缓存”“该转给哪台机器”。</li>
+        <li><strong>为什么头部用自由键值对？</strong> 方便扩展。几十年来新增了无数能力（压缩、跨域、安全策略），只需加个新 Header；老设备不认识就自动忽略，不会崩溃。</li>
+        <li><strong>为什么中间必须空一行？</strong> 告诉接收方一个明确的物理边界：“上面全都是头，读到空行后，剩下的字节按 <code class="ic">Content-Length</code> 当成正文去读。”</li>
+      </ul>
 
-<h2 id="s6">6. 状态码：为什么用数字分类</h2>
-<div class="aux brief"><span class="aux-tag">补充 · 本节要点</span><p>先看第一位定大类，再记几个高频码；状态码必须准确，不能「什么都返回 200」。</p></div>
-<p>状态码是三位数字，第一位代表大类：</p>
-<div class="table-wrap"><table><thead><tr><th>范围</th><th>含义</th><th>通俗解释</th></tr></thead><tbody><tr><td>1xx</td><td>信息</td><td>还在处理，稍等</td></tr><tr><td>2xx</td><td>成功</td><td>办好了</td></tr><tr><td>3xx</td><td>重定向</td><td>不在这，去别处</td></tr><tr><td>4xx</td><td>客户端错误</td><td>你请求得不对</td></tr><tr><td>5xx</td><td>服务器错误</td><td>我这边出问题了</td></tr></tbody></table></div>
-<p>常见几个必须记住：</p>
-<ul>
-<li><strong>200 OK</strong>：成功，正文就是结果。</li>
-<li><strong>201 Created</strong>：创建成功，通常配合 Location 告诉你新资源在哪。</li>
-<li><strong>204 No Content</strong>：成功但没正文，删东西常用。</li>
-<li><strong>301 / 302</strong>：永久 / 临时跳转，浏览器会自动去新地址。</li>
-<li><strong>304 Not Modified</strong>：你没变，我用本地缓存，不重新下载。</li>
-<li><strong>400 Bad Request</strong>：请求格式有问题，服务器看不懂。</li>
-<li><strong>401 Unauthorized</strong>：没登录 / 凭证无效。</li>
-<li><strong>403 Forbidden</strong>：登录了，但没权限。</li>
-<li><strong>404 Not Found</strong>：这个地址没有东西。</li>
-<li><strong>405 Method Not Allowed</strong>：路径对，但方法不对（比如该用 POST，你用了 GET）。</li>
-<li><strong>422 Unprocessable Entity</strong>：格式对，但内容不合法（FastAPI 的参数校验失败最常见这个）。</li>
-<li><strong>500 Internal Server Error</strong>：服务器代码崩了。</li>
-<li><strong>502 / 503 / 504</strong>：网关后面那台服务挂了 / 暂时不可用 / 超时。</li>
-</ul>
-<p>为什么用「数字第一位分类」而不是一堆文字？因为程序要判断。客户端只要看第一位是 4 还是 5，就能决定「是我改请求」还是「等服务器恢复」。文字描述可以本地化、可以改，数字是稳定的接口。</p>
+      <h3>最常用的 Header 速查（背熟这几个就够日常 90% 场景）</h3>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>字段名</th>
+              <th>方向</th>
+              <th>干什么用的（人话版）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code class="ic">Host</code></td>
+              <td>请求头</td>
+              <td>我要访问哪个域名。一台服务器常挂着几十个网站，靠它分辨找谁（HTTP/1.1 必填）。</td>
+            </tr>
+            <tr>
+              <td><code class="ic">Content-Type</code></td>
+              <td>请求 / 响应</td>
+              <td><strong>正文是什么格式</strong>（如 <code class="ic">application/json</code>、<code class="ic">text/html</code>、<code class="ic">multipart/form-data</code>）。写错的话对方解析必定翻车！</td>
+            </tr>
+            <tr>
+              <td><code class="ic">Accept</code></td>
+              <td>请求头</td>
+              <td>客户端声明“我希望你给我返回什么格式”（比如优先要 JSON）。</td>
+            </tr>
+            <tr>
+              <td><code class="ic">Authorization</code></td>
+              <td>请求头</td>
+              <td>携带身份通行证，最常见 <code class="ic">Bearer &lt;token&gt;</code>。</td>
+            </tr>
+            <tr>
+              <td><code class="ic">Cookie</code> / <code class="ic">Set-Cookie</code></td>
+              <td>请求 / 响应</td>
+              <td>服务器用 <code class="ic">Set-Cookie</code> 下发小纸条，浏览器以后请求自动放进 <code class="ic">Cookie</code> 带回来。</td>
+            </tr>
+            <tr>
+              <td><code class="ic">Cache-Control</code> / <code class="ic">ETag</code></td>
+              <td>响应头</td>
+              <td>控制浏览器能不能把这份结果缓存在本地、以及怎么核对它过期没。</td>
+            </tr>
+            <tr>
+              <td><code class="ic">Location</code></td>
+              <td>响应头</td>
+              <td>配合 <code class="ic">301/302</code> 跳转用（“搬去这个新网址了”），或配合 <code class="ic">201</code> 指明新资源地址。</td>
+            </tr>
+            <tr>
+              <td><code class="ic">User-Agent</code></td>
+              <td>请求头</td>
+              <td>自报家门：是什么浏览器、手机型号还是爬虫脚本。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-<h2 id="s7">7. HTTP 和 FastAPI 接口是什么关系</h2>
-<div class="aux brief"><span class="aux-tag">补充 · 本节要点</span><p>框架不是另一套东西，它只是把「读请求、写响应」自动化了。</p></div>
-<p>这是最该打通的一层。</p>
-<p><strong>FastAPI 写的每一个接口，就是「某个方法 + 某个路径」的处理函数。</strong></p>
-<p>比如你写了一个 <code class="ic">@app.get("/book/{id}")</code>，翻译成 HTTP 的话就是：</p>
-<div class="callout"><span class="callout-tag">翻 译</span><div class="callout-body"><p>当有人用 <strong>GET</strong> 方法访问路径形如 <code class="ic">/book/3</code> 的地址时，由我来处理。</p>
-</div></div>
-<p>对应关系非常直接：</p>
-<div class="diff-row"><b>装饰器里的 get</b><span>HTTP 请求方法</span></div>
-<div class="diff-row"><b>"/book/{id}"</b><span>请求行里的路径；<code class="ic">{id}</code> 是占位符，实际值从路径里抠出来</span></div>
-<div class="diff-row"><b>函数的返回值</b><span>响应体</span></div>
-<div class="diff-row"><b>Content-Type: application/json</b><span>响应头（FastAPI 自动设置）</span></div>
-<div class="diff-row"><b>抛出的异常</b><span>FastAPI 自动转成 4xx 状态码和错误信息（比如参数不合法）</span></div>
-<p>换句话说，<strong>框架不是另一套东西，它只是帮你把「读懂 HTTP 请求」和「组织 HTTP 响应」这两件重复又容易出错的事自动化了</strong>。你只管写业务逻辑。</p>
-<p>FastAPI 帮你做的事，逐条对回 HTTP：</p>
-<ol>
-<li><strong>解析请求行</strong>：从方法 + 路径找到该调用哪个函数（路由匹配）。路径不匹配返回 404，方法不匹配返回 405。</li>
-<li><strong>解析请求头和请求体</strong>：把路径参数、查询参数、JSON 正文取出来，转成 Python 类型。</li>
-<li><strong>校验</strong>：类型不对、长度超限，直接返回 422，并说明哪个字段错了。这正是状态码意义所在——让调用方明确知道「是请求的问题」。</li>
-<li><strong>序列化响应</strong>：把返回的字典 / 对象转成 JSON，并写好 Content-Type 和状态码。</li>
-<li><strong>生成文档</strong>：根据这些信息自动产出接口说明（Swagger 页面），本质上就是把「这个接口吃什么、吐什么」整理成人类可读的形式。</li>
-</ol>
-<p>所以你在 FastAPI 里看到的 <code class="ic">Query</code>、<code class="ic">Path</code>、<code class="ic">Body</code>、<code class="ic">status_code</code>、<code class="ic">Header</code>、<code class="ic">Response</code>，都不是新概念，而是 HTTP 各部分的「编程入口」。</p>
-<div class="aux remember"><span class="aux-tag">补充 · 记住这一点</span><p>会写 FastAPI，等于会写 HTTP；反过来理解 HTTP，也就理解了框架在替你做什么。</p></div>
+    <!-- ================================================================
+         04. 请求方法与安全幂等
+         ================================================================ -->
+    <section class="chapter" id="c4">
+      <div class="chapter-head">
+        <span class="chapter-num">04</span>
+        <div class="chapter-title-wrap">
+          <h2>请求方法：为什么不止 GET 和 POST？</h2>
+          <p>方法不只是换个名字，而是给浏览器、代理和调用方的一份“行为承诺”。</p>
+        </div>
+      </div>
 
-<h2 id="s8">8. 用一个文字例子走完整流程</h2>
-<div class="aux brief"><span class="aux-tag">补充 · 本节要点</span><p>一条请求从浏览器到函数、再回到浏览器，全程都是 HTTP 那三块在传递。</p></div>
-<p>假设你在浏览器访问一个查书的接口。</p>
+      <p>同样访问 <code class="ic">/books/42</code> 这一个路径，前面换不同的方法，意思就完全不同——这就是 RESTful 风格的核心思路：<strong>路径表示“名词（资源）”，方法表示“动词（动作）”。</strong></p>
 
-<div class="flow">
-  <div class="flow-box"><b>浏览器</b><span>生成请求行 / 头 / 体</span></div>
-  <div class="flow-arrow">→</div>
-  <div class="flow-box"><b>路由匹配</b><span>方法 + 路径 → 函数</span></div>
-  <div class="flow-arrow">→</div>
-  <div class="flow-box"><b>解析校验</b><span>路径参数转类型，不合法返回 422</span></div>
-  <div class="flow-arrow">→</div>
-  <div class="flow-box"><b>业务处理</b><span>查数据，返回结果</span></div>
-  <div class="flow-arrow">→</div>
-  <div class="flow-box out"><b>序列化响应</b><span>状态码 + 头 + 正文</span></div>
-</div>
+      <div class="method-grid">
+        <div class="m-card">
+          <div class="m-top"><span class="m-badge m-get">GET</span><span class="m-role">查 · 获取资源</span></div>
+          <p>只读不改数据。参数放 URL 上，方便收藏、分享、缓存。<strong>不要给 GET 塞请求体</strong>，很多代理会直接丢弃。</p>
+          <div class="m-flags"><span class="m-flag yes">安全</span><span class="m-flag yes">幂等</span><span class="m-flag yes">可缓存</span></div>
+        </div>
 
-<h3 id="s8-1">8.1 第一步：浏览器发出请求（文字描述）</h3>
-<div class="callout"><span class="callout-tag">请 求</span><div class="callout-body"><p><strong>请求行</strong>：用 GET 方法访问 <code class="ic">/book/3</code>，HTTP/1.1。</p><p><strong>请求头</strong>：Host 是 <code class="ic">127.0.0.1:8000</code>；Accept 表示我期望 JSON；User-Agent 说明我是 Chrome；Cookie 里带上了之前登录的小纸条。</p><p><strong>请求体</strong>：没有（GET 不送内容）。</p>
-</div></div>
+        <div class="m-card">
+          <div class="m-top"><span class="m-badge m-post">POST</span><span class="m-role">增 · 提交 / 创建</span></div>
+          <p>把数据放在请求体里发给服务器，常见于新建记录、提交订单、登录。连点两次可能生成两笔订单。</p>
+          <div class="m-flags"><span class="m-flag">不安全</span><span class="m-flag">不幂等</span></div>
+        </div>
 
-<h3 id="s8-2">8.2 第二步：服务器处理</h3>
-<div class="callout"><span class="callout-tag">处 理</span><div class="callout-body"><p>框架先看路径 <code class="ic">/book/3</code> 有没有对应接口 → 有，是那个 <code class="ic">get_book</code> 函数。</p><p>再看方法是不是 GET → 是，匹配成功。</p><p>把路径里的 <code class="ic">3</code> 转成整数，传给函数。</p><p>函数查数据，返回结果。</p>
-</div></div>
+        <div class="m-card">
+          <div class="m-top"><span class="m-badge m-put">PUT</span><span class="m-role">改 · 整体替换</span></div>
+          <p>用你发的新对象<strong>完整覆盖</strong>旧资源。同一份完整数据发 1 次和发 10 次，最终结果一模一样。</p>
+          <div class="m-flags"><span class="m-flag">不安全</span><span class="m-flag yes">幂等</span></div>
+        </div>
 
-<h3 id="s8-3">8.3 第三步：服务器返回响应（文字描述）</h3>
-<div class="callout"><span class="callout-tag">响 应</span><div class="callout-body"><p><strong>状态行</strong>：HTTP/1.1 200 OK。</p><p><strong>响应头</strong>：Content-Type 是 <code class="ic">application/json</code>；Content-Length 说明正文长度；Cache-Control 说明能缓存多久。</p><p><strong>响应体</strong>：一段 JSON，比如书名、作者、简介。</p>
-</div></div>
+        <div class="m-card">
+          <div class="m-top"><span class="m-badge m-patch">PATCH</span><span class="m-role">改 · 局部更新</span></div>
+          <p>只传想改的那一两个字段（例如只改书的价格），不用把整条记录所有字段全传一遍。</p>
+          <div class="m-flags"><span class="m-flag">不安全</span><span class="m-flag">视实现而定</span></div>
+        </div>
 
-<h3 id="s8-4">8.4 如果出错会怎样</h3>
-<ul>
-<li>访问 <code class="ic">/book/abc</code>，而接口要求 id 是整数 → 返回 <strong>422</strong>，并说明 <code class="ic">id</code> 不是合法整数。</li>
-<li>访问 <code class="ic">/books/3</code>（路径写错）→ 返回 <strong>404</strong>。</li>
-<li>用 POST 访问 <code class="ic">/book/3</code>，但只定义了 GET → 返回 <strong>405</strong>。</li>
-<li>函数里代码报错 → 返回 <strong>500</strong>。</li>
-</ul>
-<p>你看，同一个路径，不同情况给出不同状态码，调用方（前端、爬虫、监控系统）就能做出不同反应。这就是为什么状态码必须准确，不能「什么都返回 200」。</p>
+        <div class="m-card">
+          <div class="m-top"><span class="m-badge m-delete">DELETE</span><span class="m-role">删 · 删除资源</span></div>
+          <p>删掉指定资源。删第 1 次它没了，再删第 2 次它还是没了——服务器的最终状态相同，所以也是幂等的。</p>
+          <div class="m-flags"><span class="m-flag">不安全</span><span class="m-flag yes">幂等</span></div>
+        </div>
 
-<h2 id="s9">9. 几个容易混淆的点</h2>
-<div class="aux brief"><span class="aux-tag">补充 · 本节要点</span><p>五个高频混淆点：参数位置、GET 的正文、Cookie 与 Token、200 的语义、HTTP 与加密。</p></div>
+        <div class="m-card">
+          <div class="m-top"><span class="m-badge m-other">HEAD / OPTIONS</span><span class="m-role">探测与预检</span></div>
+          <p><strong>HEAD</strong> 只要响应头不要正文（用来测文件多大、在不在）；<strong>OPTIONS</strong> 用来问服务器允许哪些方法（跨域预检用）。</p>
+          <div class="m-flags"><span class="m-flag yes">安全</span><span class="m-flag yes">幂等</span></div>
+        </div>
+      </div>
 
-<h3 id="s9-1">9.1 路径参数、查询参数、请求体，都是「请求」的一部分</h3>
-<ul>
-<li><strong>路径参数</strong>：长在路径里的，如 <code class="ic">/book/3</code> 的 <code class="ic">3</code>，用于「定位资源」。</li>
-<li><strong>查询参数</strong>：问号后面的键值对，如 <code class="ic">?skip=0&amp;limit=10</code>，用于「过滤、分页、排序」，不影响定位哪个资源。</li>
-<li><strong>请求体</strong>：正文，用于「提交一大坨数据」，比如新建一本书的全部字段。</li>
-</ul>
-<p>为什么分开放？因为它们的职责不同：定位用路径，筛选用查询串，提交用正文。分清楚，接口才好用、好缓存、好调试。</p>
+      <h3>彻底搞懂两个面试高频词：“安全”与“幂等”</h3>
+      <div class="callout teal">
+        <div class="callout-title">用网购一眼听懂</div>
+        <ul>
+          <li><strong>安全（Safe）＝ 只看不动，不会修改服务器数据。</strong><br>
+          例如浏览商品（GET）。正因为 GET 承诺“安全”，浏览器才敢预加载、搜索引擎爬虫才敢随便爬链接。如果你拿 GET 去写“删除账号”接口，爬虫爬一遍用户全没了！</li>
+          <li><strong>幂等（Idempotent）＝ 同一个请求发 1 次和发 10 次，服务器最终状态一样。</strong><br>
+          例如“把收货地址改成北京市朝阳区”（PUT）：发一次是朝阳区，网络卡了重发三次还是朝阳区。但“提交一笔订单”（POST）不幂等：重发三次就下了三单扣三次钱！所以网络超时重试机制只敢自动重试幂等请求。</li>
+        </ul>
+      </div>
+    </section>
 
-<h3 id="s9-2">9.2 GET 也能带查询参数，但不该带正文</h3>
-<p>GET 的语义是「取」，把参数放在 URL 里便于分享、收藏、缓存。正文在 GET 里没有明确语义，很多代理会直接丢掉，所以别依赖它。</p>
+    <!-- ================================================================
+         05. 状态码速查与辨析
+         ================================================================ -->
+    <section class="chapter" id="c5">
+      <div class="chapter-head">
+        <span class="chapter-num">05</span>
+        <div class="chapter-title-wrap">
+          <h2>状态码：三位数字背后的沟通语言</h2>
+          <p>先看第一位定大类，再熟记高频码；好接口要让状态码如实说话，别把所有错误都藏在 200 里。</p>
+        </div>
+      </div>
 
-<h3 id="s9-3">9.3 Cookie 是「浏览器替你自动出示」的，Token 是「每次自己出示」的</h3>
-<p>它们解决的是同一个难题：HTTP 本身没有记忆，服务器怎么知道「你还是刚才那个人」？</p>
-<ul>
-<li><strong>Cookie 像一张寄存的小纸条</strong>。服务器第一次回话时，顺手把写着标记的纸条塞给你（这就是响应里的 <code class="ic">Set-Cookie</code>），浏览器替你收好。之后你每次访问同一个网站，浏览器自动把纸条递过去，你完全不用操心。省事，但浏览器也不是乱给：纸条受域（<code class="ic">Domain</code>）和路径（<code class="ic">Path</code>）属性约束——默认只在写入它的那个站点出示；若当初写了 Domain，同一主域下的子域也会共享。别的网站来问，一律不给——这就是常说的跨域限制。</li>
-<li><strong>Token 像一张随身携带的通行证</strong>。服务器核对完身份，发给你一串字符。放在哪、什么时候带，由前端自己决定，通常是每次请求时亲手放进 <code class="ic">Authorization</code> 头里。浏览器不会自动帮你带，所以要多做一点保管和携带的事。</li>
-</ul>
-<p>为什么会有两种？因为「保管人」不同。Cookie 交给浏览器保管，适合浏览器和服务器本来就是一家人的传统网页；Token 交给应用自己保管，适合前后端分开部署、手机 App 也要调用同一套接口的场景——手机上没有浏览器的 Cookie 那套机制，但发请求时带一个头，谁都能做到。</p>
-<div class="aux"><span class="aux-tag">补充 · Session 是什么</span><p>Session 不是第三种票据，它更像服务器的「登记本」。纸条上可能只写一个编号，真正的登录信息记在服务器本子上，服务器拿编号去查。这样纸条被人看到也没关系，因为上面没有真实身份。Token 则分两种：一种是 JWT 这类自包含令牌，把身份信息（经过处理、看不出原样）直接写在证上，服务器验一下就知道真假，不必翻本子，所以更容易靠增加机器来扛流量；另一种是不透明的随机串，证上不含身份，服务器仍得拿它去查记录，用法就和 Session 差不多了。</p>
-</div>
+      <p>状态码由三位数字组成，<strong>只要看第一位数字，程序就能立刻决定怎么处理</strong>（成功？跳转？是请求写错了？还是服务器崩了？）：</p>
 
-<h3 id="s9-4">9.4 200 不代表业务成功</h3>
-<p>HTTP 状态码描述的是「这次通信」的结果，不是你的业务结果。比如查一个不存在的用户，接口可能返回 200 + <code class="ic">{"code": 1001, "msg": "用户不存在"}</code>。这是业务层自定义的错误码，和 HTTP 层是两回事。好的设计是：<strong>能用 HTTP 状态码表达的，就用 HTTP 状态码</strong>（比如资源不存在就用 404），别让所有错误都挤在 200 里。</p>
+      <div class="status-bands">
+        <div class="s-band sb-1"><strong>1xx</strong><span>信息提示<br>还在进行中</span></div>
+        <div class="s-band sb-2"><strong>2xx</strong><span>成功<br>事情办好了</span></div>
+        <div class="s-band sb-3"><strong>3xx</strong><span>重定向<br>去别处/用缓存</span></div>
+        <div class="s-band sb-4"><strong>4xx</strong><span>客户端错<br>你请求有问题</span></div>
+        <div class="s-band sb-5"><strong>5xx</strong><span>服务器错<br>我这边出故障</span></div>
+      </div>
 
-<h3 id="s9-5">9.5 HTTP 不负责「加密」</h3>
-<p>HTTP 本身是明文，谁都能在路上看。HTTPS 就是 HTTP + TLS 加密，协议内容完全一样，只是套了一层保险。所以「HTTP 协议」和「HTTPS」在报文结构上没区别。</p>
+      <h3>高频状态码速查表（可按大类点击筛选）</h3>
+      <div class="filter-bar" id="statusFilter" role="tablist" aria-label="按状态码大类筛选">
+        <button class="f-btn active" data-cat="all" type="button">全部高频</button>
+        <button class="f-btn" data-cat="2" type="button">2xx 成功</button>
+        <button class="f-btn" data-cat="3" type="button">3xx 跳转与缓存</button>
+        <button class="f-btn" data-cat="4" type="button">4xx 客户端错</button>
+        <button class="f-btn" data-cat="5" type="button">5xx 服务端错</button>
+      </div>
 
-<h2 id="s10">10. 把它记成一句话</h2>
-<div class="callout"><span class="callout-tag">总 结</span><div class="callout-body"><p><strong>HTTP 就是「客户端用某个方法、访问某个路径、带上一些说明和数据，问服务器要东西；服务器用状态码说明结果，用头说明格式，用正文给出内容」的一问一答。</strong></p><p>方法回答「做什么」，状态码回答「结果如何」，头回答「怎么理解这份内容」，正文回答「内容是什么」。</p>
-</div></div>
-<p>FastAPI 只是把这一问一答里重复的解析、校验、序列化工作替你做了，你写的每个路由函数，对应的是一个「方法 + 路径」的入口。</p>
-<div class="aux remember"><span class="aux-tag">补充 · 记住这一点</span><p>方法 → 做什么；状态码 → 结果如何；头 → 怎么理解；正文 → 内容是什么。</p></div>
+      <div class="table-wrap">
+        <table id="statusTable">
+          <thead>
+            <tr>
+              <th>状态码</th>
+              <th>英文短语</th>
+              <th>大白话含义与常见触发场景</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr data-cat="2"><td><span class="sc-pill sc-2">200</span></td><td>OK</td><td>请求成功，结果就在响应体里（最常见）。</td></tr>
+            <tr data-cat="2"><td><span class="sc-pill sc-2">201</span></td><td>Created</td><td>创建成功！常用于 POST 新建数据，顺带在 <code class="ic">Location</code> 返回新地址。</td></tr>
+            <tr data-cat="2"><td><span class="sc-pill sc-2">204</span></td><td>No Content</td><td>办成了，但不需要返回任何内容（常用于 DELETE 删除成功）。</td></tr>
+            <tr data-cat="3"><td><span class="sc-pill sc-3">301</span></td><td>Moved Permanently</td><td><strong>永久搬家</strong>：旧网址彻底废弃，浏览器和搜索引擎会记住新地址（如 HTTP 跳 HTTPS）。</td></tr>
+            <tr data-cat="3"><td><span class="sc-pill sc-3">302</span></td><td>Found</td><td><strong>临时跳转</strong>：这次先去新地址，下次还照常访问旧地址（如未登录临时跳去登录页）。</td></tr>
+            <tr data-cat="3"><td><span class="sc-pill sc-3">304</span></td><td>Not Modified</td><td><strong>内容没变</strong>：直接用你本地缓存吧，省得我重新发一遍正文！</td></tr>
+            <tr data-cat="4"><td><span class="sc-pill sc-4">400</span></td><td>Bad Request</td><td>请求语法或格式不对（比如 JSON 少了个大括号），服务器根本看不懂。</td></tr>
+            <tr data-cat="4"><td><span class="sc-pill sc-4">401</span></td><td>Unauthorized</td><td><strong>没认证 / 没登录</strong>：我不知道你是谁，请先登录或换有效 Token。</td></tr>
+            <tr data-cat="4"><td><span class="sc-pill sc-4">403</span></td><td>Forbidden</td><td><strong>已登录但没权限</strong>：我知道你是谁，但这个页面只有管理员能进，拒绝访问。</td></tr>
+            <tr data-cat="4"><td><span class="sc-pill sc-4">404</span></td><td>Not Found</td><td>找不到这个路径或这条资源（网址敲错了，或书的 ID 不存在）。</td></tr>
+            <tr data-cat="4"><td><span class="sc-pill sc-4">405</span></td><td>Method Not Allowed</td><td>路径是对的，但<strong>方法用错了</strong>（比如接口只接受 POST，你发了 GET）。</td></tr>
+            <tr data-cat="4"><td><span class="sc-pill sc-4">422</span></td><td>Unprocessable Entity</td><td>格式没问题，但<strong>参数值不合法</strong>（FastAPI 校验失败最常见：要整数你传了字母）。</td></tr>
+            <tr data-cat="4"><td><span class="sc-pill sc-4">429</span></td><td>Too Many Requests</td><td>请求太频繁，触发了限流（歇会儿再试）。</td></tr>
+            <tr data-cat="5"><td><span class="sc-pill sc-5">500</span></td><td>Internal Server Error</td><td>服务器代码里抛了未捕获异常（俗称“后端炸了”，看服务端日志排查）。</td></tr>
+            <tr data-cat="5"><td><span class="sc-pill sc-5">502</span></td><td>Bad Gateway</td><td>门口的网关（如 Nginx）活着，但后面干活的后端进程挂了或回了个乱码。</td></tr>
+            <tr data-cat="5"><td><span class="sc-pill sc-5">503</span></td><td>Service Unavailable</td><td>服务暂时不可用（常见于正在发布重启，或服务器过载扛不住了）。</td></tr>
+            <tr data-cat="5"><td><span class="sc-pill sc-5">504</span></td><td>Gateway Timeout</td><td>网关等后端响应等太久超时了（常见于慢 SQL 或外部接口卡死）。</td></tr>
+          </tbody>
+        </table>
+      </div>
 
-  </article>
-  <nav class="page-foot" aria-label="页尾导航">
-    <a href="../index.html">
-      <svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M4 5h16M4 12h16M4 19h10"/><path d="M18 16l3 3-3 3"/></svg>
-      返回资料目录
-    </a>
-    <a href="#top" id="footTop">↑ 回到顶部</a>
-    <em>自包含静态页，不依赖外网资源。</em>
-  </nav>
-</div>
+      <div class="callout amber">
+        <div class="callout-title">3 组最容易考混的状态码</div>
+        <ul>
+          <li><strong>401 vs 403：</strong>401 是“你还没出示身份证（未登录/凭证过期）”；403 是“看过身份证了，但你级别不够（无权限）”。</li>
+          <li><strong>400 vs 422：</strong>400 偏“请求根本解析不了（JSON 语法错）”；422 是“JSON 能解析，但字段值不合业务/校验规则（例如年龄填了 -5）”。</li>
+          <li><strong>502 vs 504：</strong>502 是后端直接断联/挂了；504 是后端还连着，但算得太慢超时没回话。</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         06. 核心机制：无状态、登录、缓存与跨域
+         ================================================================ -->
+    <section class="chapter" id="c6">
+      <div class="chapter-head">
+        <span class="chapter-num">06</span>
+        <div class="chapter-title-wrap">
+          <h2>HTTP 三大核心机制：登录、缓存与跨域</h2>
+          <p>真正写项目和面试时，80% 的问题都出在这三块。把底层原因想透，以后遇坑不慌。</p>
+        </div>
+      </div>
+
+      <h3 id="c6-1">6.1 为什么“无状态”？登录记忆（Cookie / Session / Token）怎么做？</h3>
+      <p><strong>HTTP 天生是“脸盲（无状态）”</strong>：你刚发完登录请求，下一秒再发“查看个人资料”请求，在 HTTP 眼里这是两个毫无关系的陌生人。</p>
+      <p>为什么故意设计成脸盲？因为<strong>容易扩容</strong>！双十一流量暴涨，运维直接加 100 台服务器，请求随机分给哪台都能直接处理，不用让 100 台机器互相背诵“谁刚才干了啥”。</p>
+      <p>那网站是怎么记住“你已登录”的？办法很朴素：<strong>每次请求都自己带上一张“凭证”</strong>。围绕这张凭证，衍生出三个常被混为一谈的概念：</p>
+
+      <div class="compare-grid">
+        <div class="c-card">
+          <span class="c-tag">浏览器自动保管</span>
+          <h4>Cookie（小纸条）</h4>
+          <p>登录成功后，服务器通过响应头 <code class="ic">Set-Cookie</code> 给浏览器发张小纸条。以后你再访问同站点，浏览器会<strong>自动</strong>塞进请求头 <code class="ic">Cookie</code> 里带回去。</p>
+          <div class="c-meta">特点：省事，但受域名/路径限制，且手机 App 原生环境不像浏览器那样天然依赖它。</div>
+        </div>
+
+        <div class="c-card teal">
+          <span class="c-tag">服务器登记本</span>
+          <h4>Session（会话记录）</h4>
+          <p>Session 不是发给客户端的纸条，而是<strong>服务器自己存的一本登记簿</strong>。Cookie 里只写一个随机编号（<code class="ic">session_id</code>），服务器拿编号翻本子查你是谁。</p>
+          <div class="c-meta">特点：安全、服务端可随时作废踢人；但多台服务器需要共享登记本（如存 Redis）。</div>
+        </div>
+
+        <div class="c-card purple">
+          <span class="c-tag">前端手动出示</span>
+          <h4>Token / JWT（通行证）</h4>
+          <p>登录成功后服务器签发一串加密/签名字符串（如 JWT），里面自带用户 ID 和过期时间。前端自己保存，每次请求主动放进 <code class="ic">Authorization: Bearer ...</code> 头里。</p>
+          <div class="c-meta">特点：服务器验签即可认人（免查本子），天然适合前后端分离、小程序与 App。</div>
+        </div>
+      </div>
+
+      <h3 id="c6-2">6.2 HTTP 缓存：为什么二次打开网页快如闪电？</h3>
+      <p>一个网页里往往有几十个 JS、CSS、图片文件。如果每次刷新都重新从服务器下载一遍，既浪费流量又慢。HTTP 设计了<strong>两级缓存</strong>：</p>
+
+      <div class="compare-grid">
+        <div class="c-card">
+          <span class="c-tag">第一关 · 强缓存</span>
+          <h4>直接用本地，连服务器都不问</h4>
+          <p>服务器在响应头写 <code class="ic">Cache-Control: max-age=3600</code>，意思是“未来 1 小时内这文件别来问我了，直接拿你电脑里的”。</p>
+          <div class="c-meta">效果：<strong>0 网络请求</strong>，状态码显示 <code class="ic">200 (from disk/memory cache)</code>，最快！</div>
+        </div>
+        <div class="c-card teal">
+          <span class="c-tag">第二关 · 协商缓存</span>
+          <h4>过期了，先问一句“变了没？”</h4>
+          <p>缓存过期后，浏览器把上次服务器给的文件指纹 <code class="ic">ETag</code> 放进请求头 <code class="ic">If-None-Match</code> 发过去核对。</p>
+          <div class="c-meta">若没变：服务器只回 <code class="ic">304 Not Modified</code>（不传正文，极省流量）；若变了：回 <code class="ic">200</code> 和新内容。</div>
+        </div>
+      </div>
+
+      <h3 id="c6-3">6.3 跨域（CORS）报错是怎么回事？</h3>
+      <p>写前后端分离项目时，几乎人人都会遇到红字报错：<code class="ic">blocked by CORS policy</code>。</p>
+      <p><strong>先记住真相：这不是服务器挂了，而是“浏览器为了保护用户安全”主动拦下的。</strong></p>
+      <ul>
+        <li><strong>什么是同源？</strong> 两个地址的 <strong>协议 + 域名 + 端口</strong> 必须三者完全一致才算同源。比如前端在 <code class="ic">http://localhost:5173</code>，后端在 <code class="ic">http://localhost:8000</code>——端口不同，就已经算跨域！</li>
+        <li><strong>为什么会多出一个 OPTIONS 请求？</strong> 当跨域请求带有自定义头（如 <code class="ic">Authorization</code>）或发送 JSON 时，浏览器会先偷偷发一个 <code class="ic">OPTIONS</code> <strong>预检请求</strong>，礼貌地问服务器：“请问允许 5173 端口来调用你吗？”</li>
+        <li><strong>怎么解决？</strong> 只需要后端在响应头里明确点头放行（如返回 <code class="ic">Access-Control-Allow-Origin</code>，在 FastAPI 中配置 <code class="ic">CORSMiddleware</code>），浏览器看到许可就会正常放行真实请求。</li>
+      </ul>
+    </section>
+
+    <!-- ================================================================
+         07. HTTP 交互解剖台
+         ================================================================ -->
+    <section class="chapter" id="c7">
+      <div class="chapter-head">
+        <span class="chapter-num">07</span>
+        <div class="chapter-title-wrap">
+          <h2>HTTP 交互解剖台（5 个真实场景演练）</h2>
+          <p>点下面任意场景，直接看真实的“请求报文 → 服务器处理步骤 → 响应报文”全过程。</p>
+        </div>
+      </div>
+
+      <div class="lab" id="httpLab">
+        <div class="lab-tabs" role="tablist" aria-label="选择 HTTP 场景">
+          <button class="lab-tab active" data-scene="get" type="button">查一本书 <span class="lt-code">GET 200</span></button>
+          <button class="lab-tab" data-scene="post" type="button">新建一本书 <span class="lt-code">POST 201</span></button>
+          <button class="lab-tab" data-scene="422" type="button">参数传错 <span class="lt-code">GET 422</span></button>
+          <button class="lab-tab" data-scene="401" type="button">未带登录凭证 <span class="lt-code">DELETE 401</span></button>
+          <button class="lab-tab" data-scene="304" type="button">命中协商缓存 <span class="lt-code">GET 304</span></button>
+        </div>
+
+        <div class="lab-desc" id="labDesc"></div>
+
+        <div class="lab-panes">
+          <div class="lab-pane">
+            <div class="lab-pane-head"><span>发出的 HTTP 请求报文</span><span id="labReqTag">Request</span></div>
+            <pre id="labReq"></pre>
+          </div>
+          <div class="lab-pane">
+            <div class="lab-pane-head"><span>返回的 HTTP 响应报文</span><span id="labResTag">Response</span></div>
+            <pre id="labRes"></pre>
+          </div>
+        </div>
+
+        <div class="lab-steps">
+          <h4>背后发生了什么（逐句翻译成大白话）</h4>
+          <ol id="labSteps"></ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================
+         08. HTTP 与后端框架（FastAPI）的对应关系
+         ================================================================ -->
+    <section class="chapter" id="c8">
+      <div class="chapter-head">
+        <span class="chapter-num">08</span>
+        <div class="chapter-title-wrap">
+          <h2>打通最后一公里：HTTP 与 FastAPI 代码的对应</h2>
+          <p>后端框架不是另一套玄学，它只是把“拆解 HTTP 请求”和“组装 HTTP 响应”自动化了。</p>
+        </div>
+      </div>
+
+      <p>不管你用 FastAPI、Flask、Django、Express 还是 Spring Boot，本质做的都是同一件事：<strong>根据「方法 + 路径」找到对应函数，把请求里的参数抠出来给你，再把你的返回值包装成 HTTP 响应发回去。</strong></p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>HTTP 协议里的部分</th>
+              <th>FastAPI 代码里的对应写法</th>
+              <th>框架替你省掉的苦力活</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>请求行：方法 + 路径</td>
+              <td><code class="ic">@app.post("/books/{book_id}")</code></td>
+              <td>自动路由匹配；路径不对回 404，方法不对回 405</td>
+            </tr>
+            <tr>
+              <td>URL 路径参数</td>
+              <td>函数参数 <code class="ic">book_id: int</code></td>
+              <td>自动从路径抠出字符串并转 <code class="ic">int</code>，转失败自动回 422</td>
+            </tr>
+            <tr>
+              <td>URL 查询参数</td>
+              <td>函数参数 <code class="ic">lang: str = "zh"</code></td>
+              <td>自动解析 <code class="ic">?lang=zh</code>，没传时自动给默认值</td>
+            </tr>
+            <tr>
+              <td>请求头（Header）</td>
+              <td><code class="ic">authorization: str | None = Header(default=None)</code></td>
+              <td>自动读取指定请求头（大小写不敏感）</td>
+            </tr>
+            <tr>
+              <td>请求体（JSON Body）</td>
+              <td>Pydantic 模型 <code class="ic">book: BookCreate</code></td>
+              <td>自动解析 JSON 并逐字段校验类型、必填项与范围</td>
+            </tr>
+            <tr>
+              <td>响应状态码 + 头 + 体</td>
+              <td><code class="ic">status_code=201</code> 与 <code class="ic">return {...}</code></td>
+              <td>自动把字典转成 JSON、补上 <code class="ic">Content-Type: application/json</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>一段带“对照注释”的完整代码（复习时一眼串起来）</h3>
+      <div class="codeblock">
+        <div class="cb-head">
+          <span class="cb-title">FastAPI 接口 ↔ HTTP 报文逐行对照示例</span>
+          <button class="copy-btn" type="button">复制</button>
+        </div>
+        <pre><code><span class="tok-kw">from</span> fastapi <span class="tok-kw">import</span> FastAPI, Header, HTTPException, Query
+<span class="tok-kw">from</span> pydantic <span class="tok-kw">import</span> BaseModel, Field
+
+app = FastAPI()
+
+<span class="tok-com"># 1. 定义请求体模型：对应 HTTP 的「请求体 JSON」</span>
+<span class="tok-com"># 为什么要先写模型？FastAPI 会拿它自动校验前端发来的 JSON：</span>
+<span class="tok-com"># 如果缺了 title、或 price 传了负数，框架直接拦下并返回 422，不会进入下面业务代码。</span>
+<span class="tok-kw">class</span> <span class="tok-fn">BookUpdate</span>(BaseModel):
+    title: str = Field(min_length=<span class="tok-num">1</span>)   <span class="tok-com"># 书名必填，且不能为空字符串</span>
+    price: float = Field(gt=<span class="tok-num">0</span>)         <span class="tok-com"># 价格必须大于 0（防脏数据入库）</span>
+
+<span class="tok-com"># 2. 路由装饰器：对应 HTTP 请求行的「方法 + 路径」</span>
+<span class="tok-com"># - 用 PUT 表示“整体更新某本书”，符合 HTTP 幂等语义</span>
+<span class="tok-com"># - status_code=200 显式声明成功时的状态码（如果是新建接口 POST，建议改成 201）</span>
+<span class="tok-dec">@app.put</span>(<span class="tok-str">"/books/{book_id}"</span>, status_code=<span class="tok-num">200</span>)
+<span class="tok-kw">def</span> <span class="tok-fn">update_book</span>(
+    book_id: int,                                       <span class="tok-com"># 路径参数：从 /books/42 抠出 42；若传 /books/abc 自动回 422</span>
+    payload: BookUpdate,                                <span class="tok-com"># 请求体：自动解析 JSON；前端必须带 Content-Type: application/json</span>
+    notify: bool = Query(default=<span class="tok-kw">False</span>),                <span class="tok-com"># 查询参数：对应 ?notify=true，没传则默认为 False</span>
+    authorization: str | <span class="tok-kw">None</span> = Header(default=<span class="tok-kw">None</span>),   <span class="tok-com"># 请求头：读取 Authorization；Header 匹配不区分大小写</span>
+):
+    <span class="tok-com"># 3. 模拟身份校验：未携带凭证时，必须抛 401（而不是返回 200 假装成功）</span>
+    <span class="tok-kw">if not</span> authorization:
+        <span class="tok-kw">raise</span> HTTPException(status_code=<span class="tok-num">401</span>, detail=<span class="tok-str">"请先登录并在请求头携带 Authorization"</span>)
+
+    <span class="tok-com"># 4. 模拟资源不存在：查不到这本书时抛 404，让调用方明确知道是资源不存在</span>
+    <span class="tok-kw">if</span> book_id == <span class="tok-num">999</span>:
+        <span class="tok-kw">raise</span> HTTPException(status_code=<span class="tok-num">404</span>, detail=<span class="tok-str">"找不到该书籍"</span>)
+
+    <span class="tok-com"># 5. 返回字典：对应 HTTP「响应体」</span>
+    <span class="tok-com"># 执行后会发生什么：FastAPI 自动把 dict 序列化为 JSON 字符串，</span>
+    <span class="tok-com"># 自动加上响应头 Content-Type: application/json，并连同状态码 200 一起发回客户端。</span>
+    <span class="tok-kw">return</span> {
+        <span class="tok-str">"id"</span>: book_id,
+        <span class="tok-str">"title"</span>: payload.title,
+        <span class="tok-str">"price"</span>: payload.price,
+        <span class="tok-str">"notified"</span>: notify,
+    }</code></pre>
+      </div>
+
+      <div class="takeaway">
+        <b>记住这一点：</b>学会 HTTP 之后，你换任何一门语言或框架（Go / Java / Node.js），看接口文档和源码都能秒懂，因为底层规矩全是一模一样的。
+      </div>
+    </section>
+
+    <!-- ================================================================
+         09. HTTPS、版本演进、避坑与复习自测
+         ================================================================ -->
+    <section class="chapter" id="c9">
+      <div class="chapter-head">
+        <span class="chapter-num">09</span>
+        <div class="chapter-title-wrap">
+          <h2>HTTPS、版本演进与复习自测</h2>
+          <p>补齐最后两块知识拼图，再花 2 分钟刷完 6 道自测题，巩固记忆。</p>
+        </div>
+      </div>
+
+      <h3>9.1 HTTP 与 HTTPS 的区别，以及 1.1 → 2 → 3 的演进</h3>
+      <p><strong>HTTPS 不是新协议，而是“HTTP 套上了一层 TLS 加密壳”。</strong> HTTP 本身像明信片，路过公共 Wi-Fi 或运营商时谁都能看一眼甚至篡改内容；套上 TLS 后就像装进了带防伪封条的密码信封，实现了<strong>防窃听、防篡改、防冒充（CA 证书验身份）</strong>。但拆开信封后，里面的 HTTP 请求行、头、体一字不差。</p>
+
+      <div class="compare-grid">
+        <div class="c-card">
+          <span class="c-tag">1997 · 经典主力</span>
+          <h4>HTTP/1.1</h4>
+          <p>引入<strong>持久连接（Keep-Alive）</strong>，不用每发一个请求都重新 TCP 握手；但同一条连接里请求仍需排队（前一个卡住，后面的全堵着，叫<strong>队头阻塞</strong>）。</p>
+        </div>
+        <div class="c-card teal">
+          <span class="c-tag">2015 · 现代主流</span>
+          <h4>HTTP/2</h4>
+          <p>改成二进制分帧传输，支持<strong>多路复用</strong>（一条 TCP 连接里同时并行收发多个请求/响应，互不挡路）与头部压缩，大幅提速。</p>
+        </div>
+        <div class="c-card purple">
+          <span class="c-tag">2022 · 新一代</span>
+          <h4>HTTP/3（基于 QUIC）</h4>
+          <p>彻底告别 TCP，底层改用 <strong>UDP + QUIC</strong>。解决 TCP 丢包时全连接卡顿的问题，手机在 Wi-Fi 与 5G 切换时也能无感不断线。</p>
+        </div>
+      </div>
+
+      <h3>9.2 五个高频踩坑点（考前/写接口前扫一眼）</h3>
+      <div class="pitfall-list">
+        <div class="pitfall">
+          <span class="pf-n">1</span>
+          <div>
+            <h4>GET 请求不要放请求体</h4>
+            <p>虽然规范没把话说死，但很多网关、CDN 和代理服务器会直接忽略甚至拒绝带 Body 的 GET 请求。查数据请老老实实用路径参数或查询参数。</p>
+          </div>
+        </div>
+        <div class="pitfall">
+          <span class="pf-n">2</span>
+          <div>
+            <h4>HTTP 200 不等于业务成功</h4>
+            <p>200 只代表“这次网络通信成功了”。有些老项目喜欢不管出什么错都返回 200 再在 JSON 里写 <code class="ic">{"code": 1001}</code>；现代 RESTful 实践推荐优先用准确的 HTTP 状态码（401/403/404/422）表达语义。</p>
+          </div>
+        </div>
+        <div class="pitfall">
+          <span class="pf-n">3</span>
+          <div>
+            <h4>Content-Type 必须和正文内容一致</h4>
+            <p>发的是 JSON 却忘了写 <code class="ic">Content-Type: application/json</code>（或误写成 <code class="ic">text/plain</code>），后端就不知道按 JSON 去解析，结果直接报错或拿到空数据。</p>
+          </div>
+        </div>
+        <div class="pitfall">
+          <span class="pf-n">4</span>
+          <div>
+            <h4>网址里的 #锚点 不会传给服务器</h4>
+            <p><code class="ic">https://site.com/doc#section2</code> 发到服务器时，请求行里只有 <code class="ic">/doc</code>。<code class="ic">#section2</code> 只在浏览器本地用来定位或给前端单页路由用。</p>
+          </div>
+        </div>
+        <div class="pitfall">
+          <span class="pf-n">5</span>
+          <div>
+            <h4>不要用 GET 做修改/删除操作</h4>
+            <p>GET 被约定为“安全方法”。浏览器预读、搜索引擎爬虫、甚至刷新重试都可能重复触发 GET，如果背后绑定了扣款或删库逻辑，后果不堪设想。</p>
+          </div>
+        </div>
+      </div>
+
+      <h3>9.3 复习自测 6 题（先在脑海里答，再点开核对）</h3>
+      <div class="quiz-wrap" id="quizWrap">
+        <div class="quiz-item">
+          <button class="quiz-q" type="button" aria-expanded="false">
+            <span>Q1. 请求报文里，请求头和请求体之间为什么要强制空一行？</span>
+            <span class="q-toggle">看答案 ▾</span>
+          </button>
+          <div class="quiz-a" hidden>
+            <p><strong>答案：作为物理分界线。</strong>因为请求头的数量不固定，接收方需要读到一个空行（CRLF）才能确定“所有头部已经结束了，后面紧跟的字节属于请求体正文”。</p>
+          </div>
+        </div>
+
+        <div class="quiz-item">
+          <button class="quiz-q" type="button" aria-expanded="false">
+            <span>Q2. 网络超时时，为什么客户端可以放心重试 PUT，却不敢随便重试 POST？</span>
+            <span class="q-toggle">看答案 ▾</span>
+          </button>
+          <div class="quiz-a" hidden>
+            <p><strong>答案：因为 PUT 是幂等的，而 POST 不是。</strong>PUT 表示整体替换，重复执行 3 次最终数据状态完全一样；POST 表示新建/提交，重复执行 3 次可能会下出 3 笔重复订单。</p>
+          </div>
+        </div>
+
+        <div class="quiz-item">
+          <button class="quiz-q" type="button" aria-expanded="false">
+            <span>Q3. 用户已经登录了，但尝试访问管理员后台接口被拦下，应该返回 401 还是 403？</span>
+            <span class="q-toggle">看答案 ▾</span>
+          </button>
+          <div class="quiz-a" hidden>
+            <p><strong>答案：返回 403 Forbidden。</strong>401 表示“还没登录或凭证无效（不知道你是谁）”；403 表示“已经认出你是谁了，但你没有权限访问这个资源”。</p>
+          </div>
+        </div>
+
+        <div class="quiz-item">
+          <button class="quiz-q" type="button" aria-expanded="false">
+            <span>Q4. 浏览器在 F12 Network 面板里看到某个请求返回了 304，这是报错了吗？</span>
+            <span class="q-toggle">看答案 ▾</span>
+          </button>
+          <div class="quiz-a" hidden>
+            <p><strong>答案：不是报错，是好事！</strong>304 Not Modified 表示触发了“协商缓存”——服务器核对过 <code class="ic">ETag</code> 后发现文件没更新，通知浏览器直接复用本地缓存，省去了重新下载正文的流量和时间。</p>
+          </div>
+        </div>
+
+        <div class="quiz-item">
+          <button class="quiz-q" type="button" aria-expanded="false">
+            <span>Q5. Cookie 和 Token（如 JWT）在“谁来保管、怎么携带”上有什么核心区别？</span>
+            <span class="q-toggle">看答案 ▾</span>
+          </button>
+          <div class="quiz-a" hidden>
+            <p><strong>答案：</strong>Cookie 由服务器通过 <code class="ic">Set-Cookie</code> 下发，<strong>浏览器自动保管并在每次同源请求时自动带上</strong>；Token 由前端代码自行保管，每次发请求时需要<strong>手动放进 <code class="ic">Authorization</code> 请求头</strong>，因此更适合前后端分离、小程序与手机 App。</p>
+          </div>
+        </div>
+
+        <div class="quiz-item">
+          <button class="quiz-q" type="button" aria-expanded="false">
+            <span>Q6. 用 POST 去访问一个只写了 @app.get("/books/{id}") 的 FastAPI 接口，会得到什么状态码？</span>
+            <span class="q-toggle">看答案 ▾</span>
+          </button>
+          <div class="quiz-a" hidden>
+            <p><strong>答案：405 Method Not Allowed。</strong>因为路径本身是存在的，只是请求方法不匹配；如果连路径都不存在，才会返回 404 Not Found。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 终极一句话总复习卡 -->
+      <div class="summary-card">
+        <h3>临走前，把整篇压缩成四根柱子</h3>
+        <p style="margin-bottom:4px;color:var(--text);">
+          <strong>HTTP 就是一个一问一答的纯文本约定：</strong>客户端用「方法 + 路径 + 头部 + 正文」提需求，服务器用「状态码 + 头部 + 正文」交结果。记住下面四个对应关系，你就彻底掌握了 HTTP 的骨架：
+        </p>
+        <div class="summary-pillars">
+          <div class="pillar"><b>方法（Method）</b><span>回答“要做什么动作”</span></div>
+          <div class="pillar"><b>路径与参数</b><span>回答“找哪个资源”</span></div>
+          <div class="pillar"><b>状态码（Status）</b><span>回答“办得怎么样”</span></div>
+          <div class="pillar"><b>头部与正文</b><span>“说明书”配“真内容”</span></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      <a class="btn" href="../index.html">← 返回资料目录</a>
+      <a class="btn" href="#top">↑ 回到顶部</a>
+      <em>纯静态无外链 · 手机流量秒开</em>
+    </footer>
+  </div>
 </main>
 
 <button id="toTop" type="button" aria-label="回到顶部">
@@ -603,123 +2166,350 @@ Cache-Control: max-age=60    ← 响应头：这次返回的说明
 </button>
 
 <script>
-(function(){
-  var root=document.documentElement, KEY='http-notes-theme';
-  var bar=document.getElementById('bar'), toTop=document.getElementById('toTop');
-  var sidebar=document.getElementById('sidebar'), body=document.body;
-  var heads=Array.prototype.slice.call(document.querySelectorAll('h2[id],h3[id]'));
-  var links={}; document.querySelectorAll('[data-target]').forEach(function(a){ links[a.dataset.target]=a; });
+(function () {
+  'use strict';
 
-  /* 主题 */
-  function applyTheme(t){
-    root.setAttribute('data-theme',t);
-    document.querySelectorAll('.theme-label').forEach(function(el){ el.textContent = t==='dark' ? '浅色模式' : '深色模式'; });
-    document.querySelectorAll('.theme-toggle').forEach(function(b){ b.setAttribute('aria-pressed', t==='dark'); });
+  var root = document.documentElement;
+  var THEME_KEY = 'reading-library-theme';
+  var progressBar = document.getElementById('progress-bar');
+  var toTop = document.getElementById('toTop');
+  var sidebar = document.getElementById('sidebar');
+  var body = document.body;
+
+  /* ==================== 1. 浅色 / 深色主题（与首页同步） ==================== */
+  function applyTheme(theme) {
+    root.setAttribute('data-theme', theme);
+    var isDark = theme === 'dark';
+    document.querySelectorAll('.theme-toggle').forEach(function (btn) {
+      btn.setAttribute('aria-pressed', isDark ? 'true' : 'false');
+    });
+    document.querySelectorAll('.theme-label').forEach(function (el) {
+      el.textContent = isDark ? '切换浅色模式' : '切换深色模式';
+    });
+    document.querySelectorAll('.theme-text').forEach(function (el) {
+      el.textContent = isDark ? '浅色' : '深色';
+    });
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', isDark ? '#111419' : '#f7f6f2');
   }
-  var stored=null; try{ stored=localStorage.getItem(KEY); }catch(e){}
-  if(!stored){ stored = root.getAttribute('data-theme') || 'light'; }
-  applyTheme(stored);
-  document.querySelectorAll('.theme-toggle').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var next = root.getAttribute('data-theme')==='dark' ? 'light' : 'dark';
+
+  applyTheme(root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+
+  document.querySelectorAll('.theme-toggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
       applyTheme(next);
-      try{ localStorage.setItem(KEY, next); }catch(e){}
+      try {
+        localStorage.setItem(THEME_KEY, next);
+        localStorage.setItem('http-notes-theme', next);
+      } catch (e) {}
     });
   });
 
-  /* 进度与回顶 */
-  var ticking=false;
-  function onScroll(){
-    if(ticking) return; ticking=true;
-    requestAnimationFrame(function(){
-      var h=document.documentElement, max=h.scrollHeight-window.innerHeight;
-      bar.style.width=(max>0? Math.min(100,(h.scrollTop/max)*100):0)+'%';
-      toTop.classList.toggle('show', h.scrollTop>420);
-      spy();
-      ticking=false;
-    });
+  /* ==================== 2. 移动端目录抽屉 ==================== */
+  var tocToggle = document.getElementById('tocToggle');
+  var backdrop = document.getElementById('backdrop');
+  function closeDrawer() { body.classList.remove('nav-open'); }
+  if (tocToggle) {
+    tocToggle.addEventListener('click', function () { body.classList.toggle('nav-open'); });
   }
-  window.addEventListener('scroll', onScroll, {passive:true});
-  window.addEventListener('resize', onScroll);
-  toTop.addEventListener('click', function(){ window.scrollTo({top:0,behavior:'smooth'}); });
+  if (backdrop) backdrop.addEventListener('click', closeDrawer);
+  document.querySelectorAll('#sidebar a').forEach(function (a) {
+    a.addEventListener('click', closeDrawer);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeDrawer();
+  });
 
-  /* 滚动高亮 */
-  var current=null;
-  function spy(){
-    if(!heads.length) return;
-    var y=window.scrollY+120, cur=heads[0];
-    for(var i=0;i<heads.length;i++){
-      if(heads[i].getBoundingClientRect().top+window.scrollY<=y) cur=heads[i]; else break;
-    }
-    if(current && current.id===cur.id) return;
-    current=cur;
-    Object.keys(links).forEach(function(k){
-      links[k].classList.remove('active','section-active');
-    });
-    var active=links[cur.id];
-    if(active){
-      active.classList.add('active');
-      if(cur.tagName==='H3'){
-        for(var j=heads.indexOf(cur)-1;j>=0;j--){
-          if(heads[j].tagName==='H2'){ if(links[heads[j].id]) links[heads[j].id].classList.add('section-active'); break; }
-        }
+  /* ==================== 3. 阅读进度、回顶与目录滚动高亮 ==================== */
+  var targets = Array.prototype.slice.call(document.querySelectorAll('.chapter[id], h3[id]'));
+  var linkMap = {};
+  document.querySelectorAll('#toc [data-target]').forEach(function (a) {
+    linkMap[a.getAttribute('data-target')] = a;
+  });
+
+  var currentId = null;
+  var ticking = false;
+
+  function updateSpy() {
+    var scrollY = window.scrollY || document.documentElement.scrollTop;
+    var maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+    var pct = maxScroll > 0 ? Math.min(100, (scrollY / maxScroll) * 100) : 0;
+    progressBar.style.width = pct + '%';
+    toTop.classList.toggle('show', scrollY > 420);
+
+    var threshold = scrollY + 130;
+    var activeEl = targets[0];
+    for (var i = 0; i < targets.length; i++) {
+      var top = targets[i].getBoundingClientRect().top + scrollY;
+      if (top <= threshold) {
+        activeEl = targets[i];
+      } else {
+        break;
       }
-      var r=active.getBoundingClientRect(), sr=sidebar.getBoundingClientRect();
-      if(r.top<sr.top+60 || r.bottom>sr.bottom-40){ active.scrollIntoView({block:'nearest'}); }
+    }
+    if (!activeEl || activeEl.id === currentId) return;
+    currentId = activeEl.id;
+
+    Object.keys(linkMap).forEach(function (id) {
+      linkMap[id].classList.remove('active');
+    });
+    if (linkMap[currentId]) {
+      linkMap[currentId].classList.add('active');
+      var rect = linkMap[currentId].getBoundingClientRect();
+      var sRect = sidebar.getBoundingClientRect();
+      if (rect.top < sRect.top + 60 || rect.bottom > sRect.bottom - 40) {
+        linkMap[currentId].scrollIntoView({ block: 'nearest' });
+      }
     }
   }
 
-  /* 目录抽屉 */
-  var tocToggle=document.getElementById('tocToggle');
-  function closeNav(){ body.classList.remove('nav-open'); }
-  if(tocToggle){ tocToggle.addEventListener('click', function(){ body.classList.toggle('nav-open'); }); }
-  document.getElementById('backdrop').addEventListener('click', closeNav);
-  document.querySelectorAll('#sidebar a').forEach(function(a){ a.addEventListener('click', closeNav); });
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeNav(); });
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function () {
+      updateSpy();
+      ticking = false;
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  toTop.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  updateSpy();
 
-  /* 复制 */
-  function copyText(text){
-    var ta=document.createElement('textarea');
-    ta.value=text; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='-1000px'; ta.style.opacity='0';
-    document.body.appendChild(ta); ta.select();
-    var ok=false;
-    try{ ok = document.execCommand('copy'); }catch(e){ ok=false; }
-    document.body.removeChild(ta);
-    if(ok) return Promise.resolve();
-    if(navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText){
+  /* ==================== 4. 状态码表格筛选 ==================== */
+  var filterBar = document.getElementById('statusFilter');
+  var statusRows = document.querySelectorAll('#statusTable tbody tr');
+  if (filterBar) {
+    filterBar.addEventListener('click', function (e) {
+      var btn = e.target.closest('.f-btn');
+      if (!btn) return;
+      var cat = btn.getAttribute('data-cat');
+      filterBar.querySelectorAll('.f-btn').forEach(function (b) {
+        b.classList.toggle('active', b === btn);
+      });
+      statusRows.forEach(function (row) {
+        var match = (cat === 'all') || (row.getAttribute('data-cat') === cat);
+        row.hidden = !match;
+      });
+    });
+  }
+
+  /* ==================== 5. 交互式 HTTP 解剖台 ==================== */
+  var scenes = {
+    get: {
+      desc: '场景 ①：用户在书城点开 ID 为 42 的书详情页，并要求返回中文简介。',
+      reqTag: 'GET · 无请求体',
+      resTag: '200 OK',
+      req:
+        'GET /books/42?lang=zh HTTP/1.1\n' +
+        'Host: api.shop.com\n' +
+        'Accept: application/json\n' +
+        'User-Agent: Chrome/130.0\n\n' +
+        '（空：GET 只拿数据，不带正文）',
+      res:
+        'HTTP/1.1 200 OK\n' +
+        'Content-Type: application/json; charset=utf-8\n' +
+        'Cache-Control: max-age=60\n' +
+        'ETag: "v1-book-42"\n\n' +
+        '{\n' +
+        '  "id": 42,\n' +
+        '  "title": "图解 HTTP",\n' +
+        '  "price": 59.0\n' +
+        '}',
+      steps: [
+        '浏览器发起 GET 请求：路径 /books/42 定位第 42 号书，查询参数 ?lang=zh 表示要中文。',
+        '服务器匹配到查书路由，把 42 转成整数去查库，顺利拿到数据。',
+        '服务器回 200 OK，用 Content-Type 告诉浏览器正文是 JSON，顺带给了一个 60 秒的缓存许可和指纹 ETag。'
+      ]
+    },
+    post: {
+      desc: '场景 ②：管理员在后台表单填好新书信息，点击“提交创建”。',
+      reqTag: 'POST · 带 JSON 正文',
+      resTag: '201 Created',
+      req:
+        'POST /books HTTP/1.1\n' +
+        'Host: api.shop.com\n' +
+        'Content-Type: application/json\n' +
+        'Authorization: Bearer eyJhbGciOi...\n\n' +
+        '{\n' +
+        '  "title": "网络是怎样连接的",\n' +
+        '  "price": 68.0\n' +
+        '}',
+      res:
+        'HTTP/1.1 201 Created\n' +
+        'Content-Type: application/json\n' +
+        'Location: /books/109\n\n' +
+        '{\n' +
+        '  "id": 109,\n' +
+        '  "title": "网络是怎样连接的",\n' +
+        '  "price": 68.0\n' +
+        '}',
+      steps: [
+        '浏览器把新书 JSON 放进请求体，并必须写上 Content-Type: application/json，同时在 Authorization 带上登录 Token。',
+        '服务器验完 Token、校验完字段，把新书写入数据库，生成新 ID = 109。',
+        '服务器返回 201 Created（语义比 200 更精准），并用 Location 响应头指明新书的访问路径 /books/109。'
+      ]
+    },
+    '422': {
+      desc: '场景 ③：前端手抖把书籍 ID 传成了字母 abc，而不是整数。',
+      reqTag: 'GET · 参数类型错',
+      resTag: '422 Unprocessable Entity',
+      req:
+        'GET /books/abc HTTP/1.1\n' +
+        'Host: api.shop.com\n' +
+        'Accept: application/json\n',
+      res:
+        'HTTP/1.1 422 Unprocessable Entity\n' +
+        'Content-Type: application/json\n\n' +
+        '{\n' +
+        '  "detail": [{\n' +
+        '    "loc": ["path", "book_id"],\n' +
+        '    "msg": "Input should be a valid integer"\n' +
+        '  }]\n' +
+        '}',
+      steps: [
+        '路径 /books/abc 匹配到了 /books/{book_id} 路由，说明地址本身没找错（所以不是 404）。',
+        '后端框架（如 FastAPI）尝试把 "abc" 转成 int 时失败，直接拦截请求，连你的业务函数都不会执行。',
+        '服务器返回 422（4xx 代表客户端请求有问题），并在 JSON 里精确指出是路径参数 book_id 类型不对。'
+      ]
+    },
+    '401': {
+      desc: '场景 ④：没登录（没带 Token）就想调用删除接口删掉 42 号书。',
+      reqTag: 'DELETE · 缺少凭证',
+      resTag: '401 Unauthorized',
+      req:
+        'DELETE /books/42 HTTP/1.1\n' +
+        'Host: api.shop.com\n' +
+        '（注意：没有 Authorization 或 Cookie）',
+      res:
+        'HTTP/1.1 401 Unauthorized\n' +
+        'Content-Type: application/json\n' +
+        'WWW-Authenticate: Bearer\n\n' +
+        '{\n' +
+        '  "detail": "Not authenticated"\n' +
+        '}',
+      steps: [
+        'HTTP 是无状态的，服务器检查请求头里既没有 Cookie 也没有 Authorization，完全不知道发请求的人是谁。',
+        '鉴权中间件直接拦截，返回 401 Unauthorized（未认证）。',
+        '前端代码捕获到 401 后，自动弹出登录框或跳转到登录页，引导用户先登录。'
+      ]
+    },
+    '304': {
+      desc: '场景 ⑤：之前缓存的 42 号书过期了，浏览器拿着上次的指纹 ETag 去问服务器“书改过没？”',
+      reqTag: 'GET · 带缓存指纹',
+      resTag: '304 Not Modified',
+      req:
+        'GET /books/42 HTTP/1.1\n' +
+        'Host: api.shop.com\n' +
+        'If-None-Match: "v1-book-42"\n',
+      res:
+        'HTTP/1.1 304 Not Modified\n' +
+        'ETag: "v1-book-42"\n' +
+        'Cache-Control: max-age=60\n\n' +
+        '（空：不重复传正文，直接用本地缓存！）',
+      steps: [
+        '浏览器把之前存下的指纹 "v1-book-42" 放进 If-None-Match 请求头发给服务器。',
+        '服务器拿当前最新数据的指纹一比对：一模一样，没改过！',
+        '服务器只回一个轻巧的 304 响应（不带响应体），浏览器立刻复用本地缓存，既快又省流量。'
+      ]
+    }
+  };
+
+  var labDesc = document.getElementById('labDesc');
+  var labReq = document.getElementById('labReq');
+  var labRes = document.getElementById('labRes');
+  var labReqTag = document.getElementById('labReqTag');
+  var labResTag = document.getElementById('labResTag');
+  var labSteps = document.getElementById('labSteps');
+  var labTabs = document.querySelectorAll('.lab-tab');
+
+  function renderScene(key) {
+    var s = scenes[key];
+    if (!s) return;
+    labDesc.textContent = s.desc;
+    labReq.textContent = s.req;
+    labRes.textContent = s.res;
+    labReqTag.textContent = s.reqTag;
+    labResTag.textContent = s.resTag;
+    labSteps.innerHTML = '';
+    s.steps.forEach(function (line) {
+      var li = document.createElement('li');
+      li.textContent = line;
+      labSteps.appendChild(li);
+    });
+    labTabs.forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-scene') === key);
+    });
+  }
+
+  labTabs.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      renderScene(btn.getAttribute('data-scene'));
+    });
+  });
+  renderScene('get');
+
+  /* ==================== 6. 自测题展开 / 收起 ==================== */
+  document.querySelectorAll('.quiz-q').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var item = btn.closest('.quiz-item');
+      var ans = item.querySelector('.quiz-a');
+      var toggle = btn.querySelector('.q-toggle');
+      var open = ans.hidden;
+      ans.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (toggle) toggle.textContent = open ? '收起 ▴' : '看答案 ▾';
+    });
+  });
+
+  /* ==================== 7. 代码块复制 & 打印 ==================== */
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
       return navigator.clipboard.writeText(text);
     }
-    return Promise.reject(new Error('copy failed'));
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        ok ? resolve() : reject(new Error('copy failed'));
+      } catch (err) {
+        document.body.removeChild(ta);
+        reject(err);
+      }
+    });
   }
-  document.querySelectorAll('.copy').forEach(function(btn){
-    btn.addEventListener('click', function(){
-      var pre=btn.closest('.codeblock').querySelector('pre');
-      copyText(pre.textContent).then(function(){
-        btn.classList.add('done'); btn.textContent='已复制';
-        setTimeout(function(){ btn.classList.remove('done'); btn.textContent='复制'; },2200);
-      }).catch(function(){
-        btn.textContent='复制失败'; setTimeout(function(){ btn.textContent='复制'; },2200);
+
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.closest('.codeblock').querySelector('pre');
+      copyText(pre.textContent).then(function () {
+        btn.classList.add('done');
+        btn.textContent = '已复制';
+        setTimeout(function () {
+          btn.classList.remove('done');
+          btn.textContent = '复制';
+        }, 2000);
+      }).catch(function () {
+        btn.textContent = '复制失败';
+        setTimeout(function () { btn.textContent = '复制'; }, 2000);
       });
     });
   });
 
-  /* 横向溢出提示 */
-  document.querySelectorAll('.codeblock pre').forEach(function(pre){
-    if(pre.scrollWidth > pre.clientWidth + 2){ pre.closest('.codeblock').classList.add('scrollable'); }
-  });
-
-  /* 打印 */
-  var printBtn=document.getElementById('printBtn');
-  if(printBtn){ printBtn.addEventListener('click', function(){ window.print(); }); }
-
-  /* 标题锚点 */
-  heads.forEach(function(h){
-    var a=document.createElement('a');
-    a.className='anchor-link'; a.href='#'+h.id; a.textContent='#'; a.setAttribute('aria-label','本节链接');
-    h.appendChild(a);
-  });
-
-  onScroll();
+  var printBtn = document.getElementById('printBtn');
+  if (printBtn) {
+    printBtn.addEventListener('click', function () { window.print(); });
+  }
 })();
 </script>
 </body>

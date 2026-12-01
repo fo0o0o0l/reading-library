@@ -1,0 +1,3025 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>MySQL 存储过程与存储函数学习笔记（4.2 + 4.3 全章图解）</title>
+  <script>(function(){try{var t=localStorage.getItem('reading-library-theme')||localStorage.getItem('mysql_sp_notes_theme_v1');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches){t='dark';}if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+  <style>
+    /* ======================== 双主题变量（浅色清爽 / One Dark 深色） ======================== */
+    :root {
+      --bg-page: #f6f7fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f3f6fc;
+      --bg-stage: #fbfcff;
+      --bg-code: #282c34;
+      --bg-code-head: #21252b;
+      --text-primary: #1f2430;
+      --text-secondary: #434c5e;
+      --text-muted: #6b7280;
+      --border-color: #e3e6ef;
+      --accent: #2f6fed;
+      --accent-soft: #e8f0ff;
+      --green: #15803d;
+      --green-soft: #e7f7ed;
+      --orange: #b45309;
+      --orange-soft: #fff4e5;
+      --red: #b42318;
+      --red-soft: #fdecec;
+      --purple: #6d28d9;
+      --purple-soft: #f1eafe;
+      --hero-bg: linear-gradient(135deg, #ffffff 0%, #f1f6ff 55%, #f6f0ff 100%);
+      --topbar-bg: rgba(246, 247, 251, 0.92);
+      --code-inline-bg: #eef1f8;
+      --node-bg: #ffffff;
+      --node-border: #dfe5f3;
+      --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.05);
+      --shadow-md: 0 8px 22px rgba(16, 24, 40, 0.09);
+      --radius: 14px;
+      --sidebar-width: 264px;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #21252b;
+      --bg-surface: #282c34;
+      --bg-subtle: #2c313a;
+      --bg-stage: #23272f;
+      --bg-code: #1b1f27;
+      --bg-code-head: #21252b;
+      --text-primary: #d7dae0;
+      --text-secondary: #abb2bf;
+      --text-muted: #7f848e;
+      --border-color: #3e4451;
+      --accent: #61afef;
+      --accent-soft: rgba(97, 175, 239, 0.14);
+      --green: #98c379;
+      --green-soft: rgba(152, 195, 121, 0.14);
+      --orange: #d19a66;
+      --orange-soft: rgba(209, 154, 102, 0.14);
+      --red: #e06c75;
+      --red-soft: rgba(224, 108, 117, 0.14);
+      --purple: #c678dd;
+      --purple-soft: rgba(198, 120, 221, 0.14);
+      --hero-bg: linear-gradient(135deg, #282c34 0%, #242b38 58%, #2b2638 100%);
+      --topbar-bg: rgba(33, 37, 43, 0.92);
+      --code-inline-bg: #323842;
+      --node-bg: #2c313a;
+      --node-border: #434a58;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.76;
+      font-size: 15px;
+      transition: background-color 0.22s, color 0.22s;
+    }
+
+    ::selection { background: var(--accent-soft); color: var(--accent); }
+
+    /* 顶部阅读进度条 */
+    #reading-progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--purple));
+      z-index: 1000;
+      transition: width 0.1s linear;
+    }
+
+    /* ======================== 通用排版组件 ======================== */
+    p { margin: 10px 0; color: var(--text-secondary); }
+    ul, ol { padding-left: 22px; margin: 10px 0 14px; color: var(--text-secondary); }
+    li { margin-bottom: 6px; }
+    strong, b { color: var(--text-primary); }
+    a { color: var(--accent); }
+
+    code {
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-inline-bg);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill.blue { background: var(--accent-soft); color: var(--accent); }
+    .pill.green { background: var(--green-soft); color: var(--green); }
+    .pill.orange { background: var(--orange-soft); color: var(--orange); }
+    .pill.red { background: var(--red-soft); color: var(--red); }
+    .pill.purple { background: var(--purple-soft); color: var(--purple); }
+
+    /* ======================== 返回阅读库入口 ======================== */
+    .lib-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .lib-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .lib-back:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .sidebar .lib-back { width: 100%; justify-content: center; font-size: 12.5px; }
+
+    /* ======================== 首页卡片入口视图 ======================== */
+    .home-main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: calc(24px + env(safe-area-inset-top)) 20px 72px;
+    }
+
+    .hero {
+      background: var(--hero-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "PROC";
+      position: absolute;
+      right: 28px; bottom: -10px;
+      font-size: 76px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--accent);
+      opacity: 0.07;
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero h1 { font-size: 27px; line-height: 1.3; margin: 4px 0 10px; color: var(--text-primary); }
+    .hero p { margin: 0; max-width: 760px; color: var(--text-secondary); font-size: 14.5px; }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .btn-primary, .btn-ghost {
+      border-radius: 9px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+    }
+    [data-theme="dark"] .btn-primary { color: #1b1f27; }
+    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    .btn-ghost {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+      gap: 16px;
+    }
+
+    .entry-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .entry-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--accent);
+    }
+
+    .entry-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .entry-num {
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+    }
+    [data-theme="dark"] .entry-num { color: #1b1f27; }
+
+    .entry-sec {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: Consolas, monospace;
+    }
+
+    .entry-card h3 {
+      margin: 0 0 6px;
+      font-size: 16.5px;
+      color: var(--text-primary);
+    }
+
+    .entry-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .entry-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .home-footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      padding: 28px 0 0;
+    }
+
+    /* ======================== 阅读页布局 ======================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 800;
+      background: var(--topbar-bg);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-color);
+      padding: calc(9px + env(safe-area-inset-top)) 16px 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .topbar-btn.accent { color: var(--accent); }
+
+    .topbar strong {
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar .spacer { flex: 1; }
+    .menu-toggle { display: none; }
+
+    .layout { display: flex; align-items: flex-start; }
+
+    .sidebar {
+      position: sticky;
+      top: 44px;
+      flex: 0 0 var(--sidebar-width);
+      width: var(--sidebar-width);
+      height: calc(100vh - 44px);
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .brand-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .brand h2 { font-size: 16px; color: var(--text-primary); margin-bottom: 2px; }
+    .brand p { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+    .nav-list {
+      list-style: none;
+      margin: 0; padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-list a {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.2px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+
+    .nav-list a:hover { background: var(--bg-subtle); color: var(--accent); }
+    .nav-list a.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+    .nav-num {
+      width: 21px; height: 21px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .nav-list a.active .nav-num { background: var(--accent); color: #ffffff; }
+    [data-theme="dark"] .nav-list a.active .nav-num { color: #1b1f27; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .mastery-box {
+      background: var(--bg-subtle);
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12.2px;
+    }
+
+    .mastery-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border-color);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.3s ease;
+    }
+
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 24px 30px 72px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .doc-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .doc-head .no {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+    [data-theme="dark"] .doc-head .no { color: #1b1f27; }
+
+    .doc-head h1 { font-size: 24px; color: var(--text-primary); }
+    .doc-sub { color: var(--text-muted); margin: 0 0 14px; font-size: 13.5px; }
+
+    /* 正文卡片节 */
+    .card-sec {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      margin-top: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-sec h2 {
+      font-size: 19px;
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+      flex-wrap: wrap;
+    }
+
+    .card-sec h2 .num {
+      min-width: 28px; height: 26px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    [data-theme="dark"] .card-sec h2 .num { color: #1b1f27; }
+
+    .card-sec h3 {
+      font-size: 16px;
+      color: var(--text-primary);
+      margin: 20px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-sec h3::before {
+      content: "";
+      display: inline-block;
+      width: 4px; height: 15px;
+      border-radius: 2px;
+      background: var(--orange);
+    }
+
+    /* 提示框 */
+    .callout {
+      padding: 13px 16px;
+      border-radius: 10px;
+      margin: 14px 0;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .callout.ok { border-left-color: var(--green); background: var(--green-soft); }
+    .callout.warn { border-left-color: var(--orange); background: var(--orange-soft); }
+    .callout.danger { border-left-color: var(--red); background: var(--red-soft); }
+    .callout.deep { border-left-color: var(--purple); background: var(--purple-soft); }
+    .callout-title {
+      font-weight: 700;
+      color: var(--text-primary);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* 栅格卡片 */
+    .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
+    .kv > div {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 13px 15px;
+      font-size: 13.8px;
+      color: var(--text-secondary);
+    }
+    .kv b { display: block; margin-bottom: 5px; font-size: 14.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+
+    .mini-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 15px 16px;
+    }
+    .mini-card h4 {
+      font-size: 15px;
+      color: var(--text-primary);
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-card p, .mini-card ul { font-size: 13.6px; margin-bottom: 0; }
+
+    /* 步骤与图解舞台（源自 02 架构） */
+    .step { display: grid; grid-template-columns: 40px 1fr; gap: 14px; margin: 16px 0; }
+    .step .idx {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step h4 { margin: 4px 0 6px; font-size: 15px; color: var(--text-primary); }
+    .step p { margin: 4px 0; font-size: 14px; }
+
+    .stage {
+      background: var(--bg-stage);
+      border: 1px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+    .stage-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 6px 0;
+    }
+    .node {
+      background: var(--node-bg);
+      border: 1px solid var(--node-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .node.primary { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .node.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); font-weight: 600; }
+    .node.warn { background: var(--orange-soft); border-color: var(--orange); color: var(--orange); font-weight: 600; }
+    .node.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); font-weight: 600; }
+    .node.purple { background: var(--purple-soft); border-color: var(--purple); color: var(--purple); font-weight: 600; }
+    .arrow { color: var(--text-muted); font-size: 16px; font-weight: 700; }
+
+    /* 嵌套作用域图 */
+    .scope-outer {
+      border: 2px solid var(--purple);
+      background: var(--purple-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .scope-mid {
+      border: 2px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-top: 10px;
+    }
+    .scope-inner {
+      border: 2px solid var(--green);
+      background: var(--green-soft);
+      border-radius: 9px;
+      padding: 12px 14px;
+      margin-top: 10px;
+    }
+    .scope-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .scope-desc { font-size: 12.8px; color: var(--text-secondary); margin-top: 4px; }
+
+    /* 表格 */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 14px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; text-align: left; }
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-weight: 700;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* One Dark 代码块（浅/深主题始终保持高对比 One Dark） */
+    .code-block {
+      background: var(--bg-code);
+      color: #abb2bf;
+      border: 1px solid #3b4048;
+      border-radius: 10px;
+      margin: 13px 0 16px;
+      overflow: hidden;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      background: var(--bg-code-head);
+      border-bottom: 1px solid #3b4048;
+      font-size: 12px;
+      color: #8b919d;
+    }
+    .code-head .src { color: #98c379; font-weight: 600; }
+    .copy-btn {
+      background: #323842;
+      border: none;
+      color: #abb2bf;
+      padding: 3px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.15s;
+    }
+    .copy-btn:hover { background: #61afef; color: #1b1f27; }
+    .copy-btn.done { background: #98c379; color: #1b1f27; }
+
+    pre {
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 13.2px;
+      line-height: 1.66;
+    }
+    pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+
+    /* One Dark 语法高亮 */
+    .kw { color: #c678dd; font-weight: 600; }
+    .str { color: #98c379; }
+    .num { color: #d19a66; }
+    .fn { color: #61afef; }
+    .type { color: #e5c07b; }
+    .var { color: #e06c75; }
+    .cmt { color: #5c6370; font-style: italic; }
+
+    /* 报错条（还原 PDF 红色报错条风格） */
+    .err-bar {
+      background: var(--red-soft);
+      border: 1px solid var(--red);
+      color: var(--red);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-family: Consolas, monospace;
+      font-size: 12.8px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+
+    /* ======================== 互动实验室（源自 01 架构升级） ======================== */
+    .lab-box {
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px;
+      background: var(--bg-subtle);
+      margin: 16px 0;
+    }
+    .lab-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lab-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0 14px;
+    }
+    .lab-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 12.8px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .lab-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .lab-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    [data-theme="dark"] .lab-btn.active { color: #1b1f27; }
+    .lab-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .lab-input {
+      width: 96px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: Consolas, monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .lab-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 15px;
+    }
+
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .param-slot {
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 11px 12px;
+      text-align: center;
+      background: var(--bg-subtle);
+    }
+    .param-slot.in-box { border-color: var(--accent); background: var(--accent-soft); }
+    .param-slot.proc-box { border-color: var(--purple); background: var(--purple-soft); }
+    .param-slot.out-box { border-color: var(--green); background: var(--green-soft); }
+    .param-slot .k { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .param-slot .v { font-family: Consolas, monospace; font-size: 14px; font-weight: 800; color: var(--text-primary); }
+
+    /* 游标单步实验室 */
+    .cursor-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .cursor-table-box {
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--bg-subtle);
+    }
+    .cursor-table-head {
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+    }
+    .cursor-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 1fr;
+      padding: 6px 11px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      transition: background 0.15s;
+    }
+    .cursor-row:last-child { border-bottom: none; }
+    .cursor-row.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .cursor-row.done { opacity: 0.65; }
+    .cursor-row.eof {
+      background: var(--red-soft);
+      color: var(--red);
+      font-weight: 700;
+    }
+    .cursor-row.eof-ok {
+      background: var(--green-soft);
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* 避坑卡片 & 自测卡片 */
+    .pitfall-card {
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background: var(--bg-subtle);
+    }
+    .pitfall-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .pitfall-title { font-weight: 700; font-size: 14.8px; color: var(--text-primary); }
+    .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+    .bad-box, .good-box {
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+      color: var(--text-primary);
+    }
+    .bad-box { background: var(--red-soft); border: 1px solid rgba(224, 108, 117, 0.35); }
+    .good-box { background: var(--green-soft); border: 1px solid rgba(152, 195, 121, 0.35); }
+    .pitfall-note { font-size: 13.5px; margin: 0; }
+
+    .quiz-item {
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 15px 17px;
+      margin-bottom: 12px;
+      background: var(--bg-subtle);
+    }
+    .quiz-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .quiz-q { font-weight: 700; color: var(--text-primary); font-size: 14.6px; }
+    .quiz-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .quiz-actions { margin-top: 10px; }
+    .toggle-ans-btn {
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .toggle-ans-btn:hover { background: var(--accent); color: #ffffff; }
+    [data-theme="dark"] .toggle-ans-btn:hover { color: #1b1f27; }
+
+    .quiz-ans {
+      display: none;
+      margin-top: 11px;
+      padding-top: 11px;
+      border-top: 1px dashed var(--border-color);
+      font-size: 13.8px;
+      color: var(--text-secondary);
+    }
+    .quiz-ans.open { display: block; }
+
+    /* 上一篇 / 下一篇 */
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .pager a {
+      flex: 1;
+      display: block;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .pager a:hover { border-color: var(--accent); color: var(--accent); }
+    .pager a.next { text-align: right; }
+    .pager .lbl { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 400; margin-bottom: 2px; }
+
+    footer.page-footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      margin-top: 28px;
+    }
+
+    /* ======================== 响应式 & 打印 ======================== */
+    @media (max-width: 920px) {
+      .sidebar {
+        position: fixed;
+        left: 0; top: 44px;
+        z-index: 900;
+        transform: translateX(-100%);
+        transition: transform 0.22s ease;
+        box-shadow: var(--shadow-md);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .menu-toggle { display: inline-block; }
+      .content { padding: 18px 14px 60px; }
+      .card-sec { padding: 18px 16px; }
+      .grid-2, .grid-3, .compare-row, .param-grid, .cursor-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .home-main { padding: calc(16px + env(safe-area-inset-top)) 14px 54px; }
+      .hero { padding: 22px 18px; }
+      .hero h1 { font-size: 22px; }
+      .cards { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      .sidebar, .topbar, .lib-bar, #reading-progress, .copy-btn, .lab-controls, .pager { display: none !important; }
+      .content { padding: 0; max-width: 100%; }
+      .quiz-ans { display: block !important; }
+      .card-sec { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="reading-progress"></div>
+
+  <!-- ==================== 首页：卡片总览入口（源自 02 架构） ==================== -->
+  <div id="view-home">
+    <div class="home-main">
+      <div class="lib-bar">
+        <a class="lib-back" href="../index.html">← 返回阅读库</a>
+      </div>
+      <header class="hero">
+        <div class="hero-top">
+          <div class="hero-tags">
+            <span class="tag">2.进阶 · 第 4.2 ~ 4.3 章</span>
+            <span class="tag">存储过程 + 存储函数全覆盖</span>
+            <span class="tag">双视图 + 双主题 + 双互动实验室</span>
+          </div>
+          <button class="btn-ghost" data-theme-toggle>🌙 切换深色模式</button>
+        </div>
+        <h1>MySQL 存储过程与存储函数学习笔记</h1>
+        <p>
+          按讲义 <strong>4.2 存储过程</strong> 与 <strong>4.3 存储函数</strong> 的完整脉络拆分为 <strong>8 个模块</strong>：从「封装与基本语法 → 三类变量 → if/case 分支 → IN/OUT/INOUT 参数 → 三种循环 → 游标与条件处理程序 → 存储函数与 1418 报错 → 避坑与自测」，融合图解步骤、讲解型注释、交互模拟与掌握度打卡。
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary" data-doc="01">从第 01 章开始学习 →</button>
+          <button class="btn-ghost" data-doc="08">直达速查表 &amp; 课后自测</button>
+        </div>
+      </header>
+
+      <div class="cards">
+        <div class="entry-card" data-doc="01">
+          <div class="entry-top">
+            <span class="entry-num">01</span>
+            <span class="entry-sec">4.2.1 ~ 4.2.2</span>
+          </div>
+          <h3>存储过程简介与基本语法</h3>
+          <p>什么是存储过程、三大核心优势，以及创建、调用、查看、删除四套语法与命令行 delimiter 结束符避坑。</p>
+          <div class="entry-tags">
+            <span class="pill blue">CREATE / CALL</span>
+            <span class="pill orange">delimiter</span>
+            <span class="pill green">p1 示例</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="02">
+          <div class="entry-top">
+            <span class="entry-num">02</span>
+            <span class="entry-sec">4.2.3</span>
+          </div>
+          <h3>三类变量全景</h3>
+          <p>系统变量（GLOBAL/SESSION）、用户定义变量（@var）与局部变量（DECLARE）的作用域、声明、赋值与生命周期对比。</p>
+          <div class="entry-tags">
+            <span class="pill purple">@@系统变量</span>
+            <span class="pill blue">@用户变量</span>
+            <span class="pill green">DECLARE 局部</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="03">
+          <div class="entry-top">
+            <span class="entry-num">03</span>
+            <span class="entry-sec">4.2.4 &amp; 4.2.6</span>
+          </div>
+          <h3>条件分支：if 与 case</h3>
+          <p>掌握 if/elseif/else 分数评级与 case 两种写法（等值匹配 vs 条件表达式）判断月份季度，理清适用场景。</p>
+          <div class="entry-tags">
+            <span class="pill blue">IF / ELSEIF</span>
+            <span class="pill purple">CASE 两种语法</span>
+            <span class="pill green">p3 / p6</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="04">
+          <div class="entry-top">
+            <span class="entry-num">04</span>
+            <span class="entry-sec">4.2.5</span>
+          </div>
+          <h3>参数机制：IN / OUT / INOUT</h3>
+          <p>打破写死数据的限制：三种参数的数据流向、用 @用户变量接返回值、200 分制转百分制，附互动模拟器。</p>
+          <div class="entry-tags">
+            <span class="pill blue">IN / OUT / INOUT</span>
+            <span class="pill orange">🧪 参数模拟器</span>
+            <span class="pill green">p4 / p5</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="05">
+          <div class="entry-top">
+            <span class="entry-num">05</span>
+            <span class="entry-sec">4.2.7 ~ 4.2.9</span>
+          </div>
+          <h3>三种循环：while、repeat 与 loop</h3>
+          <p>用同一道「1 到 n 累加 / 偶数累加」横向对比 while、repeat、loop，吃透 leave 与 iterate 的跳转与防死循环细节。</p>
+          <div class="entry-tags">
+            <span class="pill blue">WHILE / REPEAT</span>
+            <span class="pill purple">LEAVE / ITERATE</span>
+            <span class="pill green">p7 ~ p10</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="06">
+          <div class="entry-top">
+            <span class="entry-num">06</span>
+            <span class="entry-sec">4.2.10 ~ 4.2.11</span>
+          </div>
+          <h3>游标与条件处理程序</h3>
+          <p>逐行遍历结果集的四步曲，拆解 02000 报错根源，用 EXIT HANDLER / NOT FOUND 优雅收尾，附单步调试模拟器。</p>
+          <div class="entry-tags">
+            <span class="pill purple">CURSOR 四步</span>
+            <span class="pill red">02000 报错</span>
+            <span class="pill orange">🧪 单步模拟器</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="07">
+          <div class="entry-top">
+            <span class="entry-num">07</span>
+            <span class="entry-sec">4.3</span>
+          </div>
+          <h3>存储函数（Stored Function）</h3>
+          <p>带返回值的“特殊存储过程”：语法与 IN 参数限制、characteristic 特性、MySQL 8.0 的 1418 报错及 fun1 实战。</p>
+          <div class="entry-tags">
+            <span class="pill blue">RETURNS / RETURN</span>
+            <span class="pill red">1418 报错</span>
+            <span class="pill green">fun1 示例</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="08">
+          <div class="entry-top">
+            <span class="entry-num">08</span>
+            <span class="entry-sec">总结与自测</span>
+          </div>
+          <h3>速查表、避坑指南与课后自测</h3>
+          <p>9 个高频踩坑对比、4.2~4.3 语法一页速查表，以及 9 道分层自测题（进度自动保存至本地）。</p>
+          <div class="entry-tags">
+            <span class="pill red">9 大避坑</span>
+            <span class="pill blue">语法速查</span>
+            <span class="pill green">自测打卡</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-footer">
+        参考来源：MySQL 进阶篇 4.2 存储过程 &amp; 4.3 存储函数讲义（p1 ~ p12、fun1 全案例） · 离线单文件 HTML · 按 <code>Ctrl + P</code> 可导出 PDF
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 阅读页：侧边栏 + 分章正文 + 进度打卡 ==================== -->
+  <div id="view-reader" hidden>
+    <div class="topbar">
+      <a class="topbar-btn accent" href="../index.html">← 阅读库</a>
+      <button class="topbar-btn accent" data-home>全部章节</button>
+      <strong id="mobileTitle">存储过程与存储函数笔记</strong>
+      <span class="spacer"></span>
+      <button class="topbar-btn" id="viewModeBtn" onclick="toggleAllMode()">切换单页长文</button>
+      <button class="topbar-btn" data-theme-toggle>🌙 深色</button>
+      <button class="topbar-btn menu-toggle" id="menuToggle">目录</button>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        <a class="lib-back" href="../index.html">← 返回阅读库</a>
+        <div class="brand">
+          <span class="brand-badge">4.2 + 4.3 · 全 8 章</span>
+          <h2>存储过程与函数笔记</h2>
+          <p>图解机制 · 实战 SQL · 互动实验</p>
+        </div>
+
+        <ul class="nav-list" id="navList">
+          <li><a href="#doc-01" data-doc="01"><span class="nav-num">01</span>简介与基本语法</a></li>
+          <li><a href="#doc-02" data-doc="02"><span class="nav-num">02</span>三类变量全景</a></li>
+          <li><a href="#doc-03" data-doc="03"><span class="nav-num">03</span>条件分支：if 与 case</a></li>
+          <li><a href="#doc-04" data-doc="04"><span class="nav-num">04</span>参数：IN / OUT / INOUT</a></li>
+          <li><a href="#doc-05" data-doc="05"><span class="nav-num">05</span>循环：while / repeat / loop</a></li>
+          <li><a href="#doc-06" data-doc="06"><span class="nav-num">06</span>游标与条件处理程序</a></li>
+          <li><a href="#doc-07" data-doc="07"><span class="nav-num">07</span>存储函数（4.3）</a></li>
+          <li><a href="#doc-08" data-doc="08"><span class="nav-num">08</span>避坑、速查与自测</a></li>
+        </ul>
+
+        <div class="sidebar-footer">
+          <div class="mastery-box">
+            <div class="mastery-header">
+              <span>自测掌握进度</span>
+              <span id="mastery-text">0 / 9</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="mastery-fill"></div>
+            </div>
+          </div>
+          <button class="topbar-btn" style="width:100%;" data-theme-toggle>🌙 切换深色模式</button>
+        </div>
+      </aside>
+
+      <main class="content" id="contentArea">
+
+        <!-- ==================== 第 01 章 ==================== -->
+        <article class="doc" data-doc="01" id="anchor-01" hidden>
+          <div class="doc-head"><span class="no">01</span><h1>存储过程简介与基本语法</h1></div>
+          <p class="doc-sub">对应讲义：4.2.1 介绍 &amp; 4.2.2 基本语法　·　目标：理解为什么要封装 SQL，掌握建、调、查、删四套命令</p>
+
+          <section class="card-sec">
+            <h2><span class="num">1.1</span>什么是存储过程（4.2.1）</h2>
+            <p>
+              <strong>存储过程（Stored Procedure）</strong>是<strong>事先经过编译并存储在数据库中的一段 SQL 语句的集合</strong>。
+              思想上很简单：就是<strong>数据库 SQL 语言层面的代码封装与重用</strong>（类似编程语言里的“函数/方法”）。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">核心价值对比：普通多条 SQL 逐条发送 vs 封装为存储过程一次调用</div>
+              <div class="flow">
+                <div class="node">应用服务器</div>
+                <div class="arrow">── SQL① ──▶</div>
+                <div class="node bad">MySQL</div>
+                <div class="arrow">── SQL② ──▶</div>
+                <div class="node bad">MySQL</div>
+                <div class="arrow">── SQL③ ──▶</div>
+                <div class="node bad">多次网络往返</div>
+              </div>
+              <div class="flow" style="margin-top:10px;">
+                <div class="node primary">应用服务器：CALL p1()</div>
+                <div class="arrow">═════ 1 次网络交互 ═════▶</div>
+                <div class="node ok">MySQL 内部执行已编译的 P1（SQL①+②+③）</div>
+              </div>
+            </div>
+
+            <h3>三大核心特点</h3>
+            <div class="kv">
+              <div><b>① 封装与复用</b>把某一业务的多条 SQL 封装在存储过程里，后续需要时直接 <code>CALL</code> 调用即可，不必重复拼接。</div>
+              <div><b>② 可收参、可返回</b>既可以通过参数把外部数据传进去（<code>IN</code>），也能把计算结果带出来（<code>OUT / INOUT</code>）。</div>
+              <div><b>③ 减少网络交互，提升效率</b>涉及多条 SQL 的业务只需一次网络请求，减少数据库与应用服务器之间的数据传输。</div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">1.2</span>基本语法：建、调、查、删（4.2.2）</h2>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:14%;">操作</th>
+                    <th>标准语法</th>
+                    <th style="width:28%;">说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>1. 创建</strong></td>
+                    <td><code>CREATE PROCEDURE 名称 ([参数列表]) BEGIN -- SQL语句 END;</code></td>
+                    <td>过程体写在 <code>BEGIN ... END</code> 之间，每条内部 SQL 以分号结束</td>
+                  </tr>
+                  <tr>
+                    <td><strong>2. 调用</strong></td>
+                    <td><code>CALL 名称 ([参数]);</code></td>
+                    <td>即使没有参数，括号 <code>()</code> 也要写</td>
+                  </tr>
+                  <tr>
+                    <td><strong>3. 查看</strong></td>
+                    <td><code>SELECT * FROM INFORMATION_SCHEMA.ROUTINES WHERE ROUTINE_SCHEMA = '库名';</code><br><code>SHOW CREATE PROCEDURE 存储过程名称;</code></td>
+                    <td>前者查某库所有存储过程及状态；后者查单个过程的具体定义 SQL</td>
+                  </tr>
+                  <tr>
+                    <td><strong>4. 删除</strong></td>
+                    <td><code>DROP PROCEDURE [IF EXISTS] 存储过程名称;</code></td>
+                    <td>加上 <code>IF EXISTS</code> 可防止删除不存在的过程时报错</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ 命令行建存储过程必踩坑：<code>DELIMITER</code> 结束符</span>
+              MySQL 命令行客户端默认把分号 <code>;</code> 当作整条语句的结束标志。创建存储过程时，过程体内部有多条带 <code>;</code> 的 SQL，不改结束符会被半路截断报错！<br>
+              <strong>解决：</strong>先用 <code>delimiter $$</code> 把结束符临时改成 <code>$$</code>，创建完后再用 <code>delimiter ;</code> 改回分号。（DataGrip / Navicat 等图形化工具会自动帮你处理，但在 <code>mysql</code> 命令行里必须手写。）
+            </div>
+
+            <h3>演示示例：第一个存储过程 <code>p1</code></h3>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.2 基本语法（p1）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 先切换到实际使用的数据库</span>
+<span class="kw">use</span> itheima;
+
+<span class="cmt">-- 1. 创建存储过程 p1：把统计学生总数的 SQL 封装起来，以后不用重复写</span>
+<span class="cmt">-- 注意：即使没有参数，p1 后面的括号 () 也不能省略；begin...end 用来包裹过程体</span>
+<span class="kw">create procedure</span> <span class="fn">p1</span>()
+<span class="kw">begin</span>
+    <span class="kw">select</span> <span class="fn">count</span>(*) <span class="kw">from</span> student;
+<span class="kw">end</span>;
+
+<span class="cmt">-- 2. 调用存储过程：必须用 call 关键字触发执行（会直接输出 student 表总行数）</span>
+<span class="kw">call</span> <span class="fn">p1</span>();
+
+<span class="cmt">-- 3. 查看指定数据库下的所有存储过程及状态信息</span>
+<span class="cmt">-- information_schema.ROUTINES 是 MySQL 系统自带元数据表，ROUTINE_SCHEMA 指定库名</span>
+<span class="kw">select</span> * <span class="kw">from</span> information_schema.ROUTINES <span class="kw">where</span> ROUTINE_SCHEMA = <span class="str">'itheima'</span>;
+
+<span class="cmt">-- 查看单个存储过程的完整创建语句（类比 show create table，常用于复查源码）</span>
+<span class="kw">show create procedure</span> <span class="fn">p1</span>;
+
+<span class="cmt">-- 4. 删除存储过程：加上 if exists 可防止过程不存在时报错（演示完可按需清理）</span>
+<span class="kw">drop procedure if exists</span> <span class="fn">p1</span>;</code></pre>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">命令行完整写法补充（含 delimiter）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ① 先把命令行结束符临时改成 $$（告诉终端：遇到 ; 先别急着提交，等到 $$ 再整体执行）</span>
+<span class="kw">delimiter</span> $$
+<span class="kw">create procedure</span> <span class="fn">p1</span>()
+<span class="kw">begin</span>
+    <span class="kw">select</span> <span class="fn">count</span>(*) <span class="kw">from</span> student;  <span class="cmt">-- ② 这里的 ; 只表示内部 SQL 结束，不会提前截断建表语句</span>
+<span class="kw">end</span> $$                             <span class="cmt">-- ③ 遇到 $$，整段 create procedure 才一次性提交给 MySQL</span>
+<span class="cmt">-- ④ 创建完毕立刻改回分号 ;，否则后面写普通 SQL 敲分号都不会执行</span>
+<span class="kw">delimiter</span> ;</code></pre>
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 02 章 ==================== -->
+        <article class="doc" data-doc="02" id="anchor-02" hidden>
+          <div class="doc-head"><span class="no">02</span><h1>三类变量全景：系统、用户、局部</h1></div>
+          <p class="doc-sub">对应讲义：4.2.3 变量（4.2.3.1 ~ 4.2.3.3）　·　目标：一眼分清 @@、@ 和 DECLARE 的作用域与用法</p>
+
+          <section class="card-sec">
+            <h2><span class="num">2.1</span>先看全局：三类变量的作用域嵌套与总对比</h2>
+            <p>MySQL 中变量严格分为三类：<strong>系统变量</strong>（服务器提供）、<strong>用户定义变量</strong>（会话级临时用）、<strong>局部变量</strong>（过程体内部用）。</p>
+
+            <div class="stage">
+              <div class="stage-title">作用域由大到小嵌套关系</div>
+              <div class="scope-outer">
+                <div class="scope-label"><span class="pill purple">全局作用域</span> 系统变量 GLOBAL（<code>@@global.xxx</code>）</div>
+                <div class="scope-desc">针对所有会话生效（服务重启后失效，永久生效需写入 <code>/etc/my.cnf</code>）</div>
+                <div class="scope-mid">
+                  <div class="scope-label"><span class="pill blue">当前连接（会话）作用域</span> 系统变量 SESSION（<code>@@session.xxx</code>） &amp; 用户定义变量（<code>@var</code>）</div>
+                  <div class="scope-desc">只在当前连接窗口有效，换一个连接窗口读不到；用户变量无需提前声明</div>
+                  <div class="scope-inner">
+                    <div class="scope-label"><span class="pill green">过程块作用域</span> 局部变量（无 <code>@</code> 前缀，必须 <code>DECLARE</code>）</div>
+                    <div class="scope-desc">仅在声明它的 <code>BEGIN ... END</code> 块内有效，离开块即销毁</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>类型</th>
+                    <th>前缀标识</th>
+                    <th>是否需声明</th>
+                    <th>作用域</th>
+                    <th>典型用途</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>系统变量</strong></td>
+                    <td><code>@@global.</code> / <code>@@session.</code></td>
+                    <td>服务器内置</td>
+                    <td>全局 / 当前会话</td>
+                    <td>查看或修改 MySQL 配置（如 <code>autocommit</code>）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>用户定义变量</strong></td>
+                    <td>单个 <code>@</code>（如 <code>@myname</code>）</td>
+                    <td><span class="pill green">不需要</span></td>
+                    <td>当前连接</td>
+                    <td>会话内暂存值、接收存储过程 <code>OUT / INOUT</code> 返回值</td>
+                  </tr>
+                  <tr>
+                    <td><strong>局部变量</strong></td>
+                    <td><strong>无前缀</strong>（如 <code>stu_count</code>）</td>
+                    <td><span class="pill red">必须 DECLARE</span></td>
+                    <td>所在 <code>BEGIN...END</code></td>
+                    <td>存储过程内部计数、中间计算、游标接收变量</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.2</span>系统变量（4.2.3.1）</h2>
+            <p>系统变量由 MySQL 服务器提供，不是用户自己定义的，分为 <strong>GLOBAL（全局）</strong> 和 <strong>SESSION（会话，默认）</strong> 两个级别。</p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.3.1 查看与设置系统变量</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 1. 查看系统变量</span>
+<span class="kw">show session variables</span>;                <span class="cmt">-- 查看当前会话的全部系统变量（数量很多，平时一般配合 like 筛）</span>
+<span class="kw">show session variables like</span> <span class="str">'auto%'</span>;   <span class="cmt">-- 模糊匹配当前会话里 auto 开头的变量（重点看 autocommit 自动提交）</span>
+<span class="kw">show global variables like</span> <span class="str">'auto%'</span>;    <span class="cmt">-- 模糊匹配全局级别里 auto 开头的变量，方便和 session 做对比</span>
+
+<span class="cmt">-- 精确查看某一个系统变量的值：双 @@ 专门用来取系统变量，不写 session/global 默认是 session</span>
+<span class="kw">select</span> <span class="var">@@global.autocommit</span>;            <span class="cmt">-- 全局自动提交开关（1=开启，0=关闭）</span>
+<span class="kw">select</span> <span class="var">@@session.autocommit</span>;           <span class="cmt">-- 当前会话自动提交开关</span>
+
+<span class="cmt">-- 2. 设置系统变量并验证效果（课程里用 autocommit 来演示 session 与 global 的区别）</span>
+<span class="cmt">-- ① 先演示会话级：设为 0 时 insert 不会自动落盘，必须手动 commit；设为 1 时则自动提交</span>
+<span class="kw">set session</span> autocommit = <span class="num">1</span>;            <span class="cmt">-- 只改当前窗口的自动提交为开启（1）</span>
+<span class="kw">insert into</span> course(id, name) <span class="kw">values</span> (<span class="num">6</span>, <span class="str">'ES'</span>);  <span class="cmt">-- 验证用：因为上面开了自动提交，无需手动 commit 数据就直接入表</span>
+
+<span class="cmt">-- ② 再演示全局级：修改全局默认值（注意：只影响“之后新开的连接”，当前窗口的 session 值不会立刻变）</span>
+<span class="kw">set global</span> autocommit = <span class="num">0</span>;
+<span class="kw">select</span> <span class="var">@@global.autocommit</span>;            <span class="cmt">-- 查出来变成 0；练习完建议改回 set global autocommit = 1，避免后续建表/插入都要手动 commit</span></code></pre>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ 三个必记细节</span>
+              1. 省略 <code>SESSION / GLOBAL</code> 时，<strong>默认是 <code>SESSION</code></strong>（仅对当前会话有效，换个窗口不生效）。<br>
+              2. <code>SET GLOBAL</code> 修改的全局参数针对新会话生效，但 <strong>MySQL 服务重启后会恢复默认</strong>。<br>
+              3. 想让全局参数永久生效，必须配置在配置文件 <code>/etc/my.cnf</code>（Windows 为 <code>my.ini</code>）中。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.3</span>用户定义变量（4.2.3.2）</h2>
+            <p>用户按需自定义，<strong>不用提前声明</strong>，用的时候直接写 <code>@变量名</code> 即可，作用域为当前连接。</p>
+
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4>方式一：<code>SET</code> 赋值 <span class="pill blue">= 或 := 都行</span></h4>
+                <p><code>SET @var_name = expr [, @v2 = expr];</code><br><code>SET @var_name := expr;</code></p>
+              </div>
+              <div class="mini-card">
+                <h4>方式二：<code>SELECT</code> 赋值 <span class="pill orange">必须 := 或 INTO</span></h4>
+                <p><code>SELECT @var_name := expr;</code><br><code>SELECT 字段名 INTO @var_name FROM 表名;</code></p>
+              </div>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.3.2 用户定义变量示例</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 1. 赋值（用户变量不用提前声明，直接 @变量名 赋值即创建，作用域为当前连接）</span>
+<span class="kw">set</span> <span class="var">@myname</span> = <span class="str">'itcast'</span>;                            <span class="cmt">-- 方式一：SET 支持用 = 赋值</span>
+<span class="kw">set</span> <span class="var">@myage</span> := <span class="num">10</span>;                                  <span class="cmt">-- 方式一：SET 也支持 :=（推荐统一用 :=，避免和比较符混淆）</span>
+<span class="kw">set</span> <span class="var">@mygender</span> := <span class="str">'男'</span>, <span class="var">@myhobby</span> := <span class="str">'java'</span>;         <span class="cmt">-- 一条 SET 可用逗号同时给多个用户变量赋值</span>
+
+<span class="kw">select</span> <span class="var">@mycolor</span> := <span class="str">'red'</span>;                          <span class="cmt">-- 方式二：在 SELECT 里赋值必须用 :=（写 = 会变成比较是否相等！）</span>
+<span class="kw">select</span> <span class="fn">count</span>(*) <span class="kw">into</span> <span class="var">@mycount</span> <span class="kw">from</span> tb_user;        <span class="cmt">-- 方式二：把查表结果（单行单列）直接存进 @mycount，实战很常用</span>
+
+<span class="cmt">-- 2. 使用：在同一连接下随时用 SELECT 读取变量值</span>
+<span class="kw">select</span> <span class="var">@myname</span>, <span class="var">@myage</span>, <span class="var">@mygender</span>, <span class="var">@myhobby</span>;
+<span class="kw">select</span> <span class="var">@mycolor</span>, <span class="var">@mycount</span>;
+
+<span class="cmt">-- 3. 特性验证：故意查一个从未定义过的 @abc</span>
+<span class="cmt">-- 不会报错，而是直接返回 NULL（所以敲变量名拼错字母时很隐蔽，排查要小心）</span>
+<span class="kw">select</span> <span class="var">@abc</span>;</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.4</span>局部变量（4.2.3.3）</h2>
+            <p>
+              在局部生效的变量，访问之前<strong>必须使用 <code>DECLARE</code> 声明</strong>，变量类型就是数据库字段类型（<code>INT</code>、<code>BIGINT</code>、<code>CHAR</code>、<code>VARCHAR</code>、<code>DATE</code>、<code>TIME</code> 等）。作用域仅限声明它的 <code>BEGIN ... END</code> 块内。
+            </p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.3.3 局部变量示例（p2）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 语法：DECLARE 变量名 变量类型 [DEFAULT 默认值];</span>
+<span class="cmt">-- 赋值：SET 变量名 = 值; | SET 变量名 := 值; | SELECT 字段名 INTO 变量名 FROM 表名 ...;</span>
+
+<span class="kw">create procedure</span> <span class="fn">p2</span>()
+<span class="kw">begin</span>
+    <span class="cmt">-- ① 局部变量不带 @，必须在 begin 最前面先 declare 声明类型；default 0 防止初始为 NULL</span>
+    <span class="kw">declare</span> stu_count <span class="type">int</span> <span class="kw">default</span> <span class="num">0</span>;
+    <span class="cmt">-- ② 把查询出的单行统计结果赋给局部变量 stu_count（注意：into 只能接单行结果）</span>
+    <span class="kw">select</span> <span class="fn">count</span>(*) <span class="kw">into</span> stu_count <span class="kw">from</span> student;
+    <span class="cmt">-- ③ 把变量值查询展示出来；出了这个 end 块后 stu_count 就会销毁，外面访问不到</span>
+    <span class="kw">select</span> stu_count;
+<span class="kw">end</span>;
+
+<span class="kw">call</span> <span class="fn">p2</span>();</code></pre>
+            </div>
+
+            <div class="callout ok">
+              <span class="callout-title">✅ 记忆口诀</span>
+              <strong>系统双 <code>@@</code> 管配置，用户单 <code>@</code> 跨语句，局部无 <code>@</code> 须 <code>DECLARE</code>，只在 <code>BEGIN...END</code> 里活。</strong>
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 03 章 ==================== -->
+        <article class="doc" data-doc="03" id="anchor-03" hidden>
+          <div class="doc-head"><span class="no">03</span><h1>条件分支：if 与 case</h1></div>
+          <p class="doc-sub">对应讲义：4.2.4 if &amp; 4.2.6 case　·　目标：熟练编写多分支条件判断，区分 case 两种写法</p>
+
+          <section class="card-sec">
+            <h2><span class="num">3.1</span>if 条件判断（4.2.4）</h2>
+            <p><code>IF</code> 结构支持零个或多个 <code>ELSEIF</code>，以及可选的 <code>ELSE</code>，最后必须以 <code>END IF;</code> 收尾（注意中间有空格，结尾有分号）。</p>
+
+            <div class="stage">
+              <div class="stage-title">if 多分支判断路径（以分数等级为例）</div>
+              <div class="flow">
+                <div class="node primary">score >= 85 ?</div>
+                <div class="arrow">── 是 ─▶</div>
+                <div class="node ok">'优秀'</div>
+              </div>
+              <div class="flow">
+                <div class="node">否 → score >= 60 ?</div>
+                <div class="arrow">── 是 ─▶</div>
+                <div class="node warn">'及格'</div>
+              </div>
+              <div class="flow">
+                <div class="node">否 → ELSE</div>
+                <div class="arrow">────▶</div>
+                <div class="node bad">'不及格'</div>
+              </div>
+            </div>
+
+            <h3>语法与案例：分数等级判定（<code>p3</code>）</h3>
+            <p>需求：根据定义的 <code>score</code> 变量判定等级——<code>&gt;= 85</code> 优秀，<code>60 ~ 84</code> 及格，<code>&lt; 60</code> 不及格。</p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.4 if 语法与 p3 案例</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 语法模板：
+-- IF 条件1 THEN ...
+-- ELSEIF 条件2 THEN ...   -- 可选，可写多个（注意 elseif 连写，中间无空格）
+-- ELSE ...                -- 可选
+-- END IF;                 -- 结束标记（end 和 if 中间有空格，别漏分号）</span>
+
+<span class="kw">create procedure</span> <span class="fn">p3</span>()
+<span class="kw">begin</span>
+    <span class="cmt">-- 还没学参数，这里先把测试分数写死为 58（故意给个低于 60 的数，用来测试 else 分支）</span>
+    <span class="kw">declare</span> score <span class="type">int</span> <span class="kw">default</span> <span class="num">58</span>;
+    <span class="cmt">-- 声明结果变量，用来存判断出的等级文字（未设 default 时初始为 NULL）</span>
+    <span class="kw">declare</span> result <span class="type">varchar</span>(<span class="num">10</span>);
+
+    <span class="cmt">-- 从高分段往低分段判断：命中一个分支后，后面的分支不再执行</span>
+    <span class="kw">if</span> score &gt;= <span class="num">85</span> <span class="kw">then</span>
+        <span class="kw">set</span> result := <span class="str">'优秀'</span>;
+    <span class="kw">elseif</span> score &gt;= <span class="num">60</span> <span class="kw">then</span>   <span class="cmt">-- 能走到这里说明上面 &gt;=85 不成立，所以隐含了 60 &lt;= score &lt; 85</span>
+        <span class="kw">set</span> result := <span class="str">'及格'</span>;
+    <span class="kw">else</span>                      <span class="cmt">-- 兜底分支：score &lt; 60 走这里</span>
+        <span class="kw">set</span> result := <span class="str">'不及格'</span>;
+    <span class="kw">end if</span>;
+
+    <span class="cmt">-- 目前只能通过 select 打印结果，还无法作为返回值带给外部（下一章 p4 用 out 参数解决）</span>
+    <span class="kw">select</span> result;
+<span class="kw">end</span>;
+
+<span class="kw">call</span> <span class="fn">p3</span>(); <span class="cmt">-- 输出：'不及格'</span></code></pre>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">💡 发现 <code>p3</code> 的局限了吗？</span>
+              ① <code>score</code> 是在过程体里写死的（58），调用者没法动态传分；<br>
+              ② 结果只是 <code>select result</code> 打印了一下，没法当作返回值给外部 SQL 继续使用。<br>
+              这两个痛点正是下一章 <strong>04 · 参数（IN / OUT / INOUT）</strong> 要解决的问题！
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">3.2</span>case 条件分支（4.2.6）</h2>
+            <p>存储过程中的 <code>CASE</code> 语句和基础篇 <code>SELECT</code> 里的 <code>CASE</code> 表达式很像，区别在于它后面接的是<strong>可执行语句列表</strong>，并以 <code>END CASE;</code> 结束。它有两种语法格式：</p>
+
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4>语法 1：等值匹配 <span class="pill blue">枚举值判断</span></h4>
+<pre style="padding:10px; background:var(--bg-code); color:#abb2bf; border-radius:8px; margin-top:8px; font-size:12.5px;"><code><span class="kw">CASE</span> case_value
+  <span class="kw">WHEN</span> val1 <span class="kw">THEN</span> stmt_list1
+  <span class="kw">WHEN</span> val2 <span class="kw">THEN</span> stmt_list2
+  <span class="kw">ELSE</span> stmt_list
+<span class="kw">END CASE</span>;</code></pre>
+                <p style="margin-top:8px;">适合判断某个变量等于固定几个离散值（如状态码 0/1/2）。</p>
+              </div>
+
+              <div class="mini-card">
+                <h4>语法 2：条件表达式 <span class="pill purple">区间/复杂条件</span></h4>
+<pre style="padding:10px; background:var(--bg-code); color:#abb2bf; border-radius:8px; margin-top:8px; font-size:12.5px;"><code><span class="kw">CASE</span>
+  <span class="kw">WHEN</span> condition1 <span class="kw">THEN</span> stmt_list1
+  <span class="kw">WHEN</span> condition2 <span class="kw">THEN</span> stmt_list2
+  <span class="kw">ELSE</span> stmt_list
+<span class="kw">END CASE</span>;</code></pre>
+                <p style="margin-top:8px;"><code>CASE</code> 后不写变量，每个 <code>WHEN</code> 写完整布尔条件，可用 <code>and</code> / <code>or</code> 连接。</p>
+              </div>
+            </div>
+
+            <h3>案例：根据传入月份判断所属季度（<code>p6</code>）</h3>
+            <p>需求：1-3 月第一季度、4-6 月第二季度、7-9 月第三季度、10-12 月第四季度，其余返回非法参数。</p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.6 case 语法 2 示例（p6）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 接收调用者传入的月份（in 表示输入参数）</span>
+<span class="kw">create procedure</span> <span class="fn">p6</span>(<span class="kw">in</span> month <span class="type">int</span>)
+<span class="kw">begin</span>
+    <span class="kw">declare</span> result <span class="type">varchar</span>(<span class="num">10</span>);
+    <span class="cmt">-- 注意：这里 case 后面没有写 month！因为每个 when 要判断的是“范围区间”，必须用语法 2</span>
+    <span class="kw">case</span>
+        <span class="kw">when</span> month &gt;= <span class="num">1</span> <span class="kw">and</span> month &lt;= <span class="num">3</span> <span class="kw">then</span>    <span class="cmt">-- 多个条件之间用 and 或 or 连接</span>
+            <span class="kw">set</span> result := <span class="str">'第一季度'</span>;
+        <span class="kw">when</span> month &gt;= <span class="num">4</span> <span class="kw">and</span> month &lt;= <span class="num">6</span> <span class="kw">then</span>
+            <span class="kw">set</span> result := <span class="str">'第二季度'</span>;
+        <span class="kw">when</span> month &gt;= <span class="num">7</span> <span class="kw">and</span> month &lt;= <span class="num">9</span> <span class="kw">then</span>
+            <span class="kw">set</span> result := <span class="str">'第三季度'</span>;
+        <span class="kw">when</span> month &gt;= <span class="num">10</span> <span class="kw">and</span> month &lt;= <span class="num">12</span> <span class="kw">then</span>
+            <span class="kw">set</span> result := <span class="str">'第四季度'</span>;
+        <span class="kw">else</span>                                    <span class="cmt">-- 必须写 else 兜底！否则传 16 这种非法值时会直接报错</span>
+            <span class="kw">set</span> result := <span class="str">'非法参数'</span>;
+    <span class="kw">end case</span>;                                   <span class="cmt">-- 过程里的 case 结尾是 end case;（和 select 里的 end 区分）</span>
+    <span class="cmt">-- concat 把提示文字、传入的月份和判定结果拼成一句完整的话展示</span>
+    <span class="kw">select</span> <span class="fn">concat</span>(<span class="str">'您输入的月份为:'</span>, month, <span class="str">', 所属的季度为:'</span>, result);
+<span class="kw">end</span>;
+
+<span class="cmt">-- 故意传入超出 1~12 的月份 16，验证 else 兜底分支能正常捕获</span>
+<span class="kw">call</span> <span class="fn">p6</span>(<span class="num">16</span>); <span class="cmt">-- 输出：您输入的月份为:16, 所属的季度为:非法参数</span></code></pre>
+            </div>
+
+            <div class="callout">
+              <span class="callout-title">📌 避坑提示：<code>CASE</code> 语句漏写 <code>ELSE</code> 会报错！</span>
+              在存储过程的 <code>CASE</code> <strong>流程控制语句</strong>中，如果所有 <code>WHEN</code> 都不匹配且没写 <code>ELSE</code>，MySQL 会直接抛出错误 <code>Case not found for CASE statement</code>（这与 <code>SELECT</code> 里的 <code>CASE</code> 表达式返回 <code>NULL</code> 不同）。所以养成习惯始终补上 <code>ELSE</code> 兜底。
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 04 章 ==================== -->
+        <article class="doc" data-doc="04" id="anchor-04" hidden>
+          <div class="doc-head"><span class="no">04</span><h1>参数机制：IN / OUT / INOUT</h1></div>
+          <p class="doc-sub">对应讲义：4.2.5 参数　·　目标：彻底掌握三种参数方向，解决 p3 无法传参与返回的问题</p>
+
+          <section class="card-sec">
+            <h2><span class="num">4.1</span>三种参数类型与数据流向</h2>
+            <p>语法：<code>CREATE PROCEDURE 存储过程名称 ([ IN/OUT/INOUT 参数名 参数类型 ]) BEGIN ... END;</code></p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:14%;">类型</th>
+                    <th>含义</th>
+                    <th style="width:28%;">调用实参要求</th>
+                    <th style="width:14%;">备注</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><code>IN</code></td>
+                    <td>输入参数，调用时把值传进存储过程</td>
+                    <td>常量、表达式或 <code>@变量</code> 均可</td>
+                    <td><span class="pill blue">默认</span></td>
+                  </tr>
+                  <tr>
+                    <td><code>OUT</code></td>
+                    <td>输出参数，用来接收存储过程内部算出的返回值</td>
+                    <td><strong>必须是变量</strong>（如 <code>@result</code>），不能传常量</td>
+                    <td>内部初始为 <code>NULL</code></td>
+                  </tr>
+                  <tr>
+                    <td><code>INOUT</code></td>
+                    <td>既当输入又当输出，传入初值、内部修改后带出</td>
+                    <td><strong>必须是变量</strong>（如 <code>@score</code>），调用前先赋值</td>
+                    <td>双向读写</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="stage">
+              <div class="stage-title">三种参数的数据流向图解</div>
+              <div class="flow">
+                <span class="pill blue" style="min-width:66px;text-align:center;">IN</span>
+                <div class="node">调用方（18）</div>
+                <div class="arrow">─── 传入 ──▶</div>
+                <div class="node primary">存储过程内部使用</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <span class="pill green" style="min-width:66px;text-align:center;">OUT</span>
+                <div class="node">调用方（@result）</div>
+                <div class="arrow">◀── 写回 ───</div>
+                <div class="node ok">存储过程赋值输出</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <span class="pill purple" style="min-width:66px;text-align:center;">INOUT</span>
+                <div class="node">调用方（@score=198）</div>
+                <div class="arrow">◀═ 传入并写回 ═▶</div>
+                <div class="node purple">内部读取并改写为 99</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.2</span>两个经典案例：<code>p4</code> 与 <code>p5</code></h2>
+
+            <h3>案例一（<code>p4</code>）：<code>IN</code> 传入分数 + <code>OUT</code> 返回等级</h3>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.5 案例一（p4：IN + OUT）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 升级自 p3：score 改为 IN 输入参数，result 改为 OUT 输出参数（所以过程体里不用再 declare result，也不用 select result）</span>
+<span class="kw">create procedure</span> <span class="fn">p4</span>(<span class="kw">in</span> score <span class="type">int</span>, <span class="kw">out</span> result <span class="type">varchar</span>(<span class="num">10</span>))
+<span class="kw">begin</span>
+    <span class="kw">if</span> score &gt;= <span class="num">85</span> <span class="kw">then</span>
+        <span class="kw">set</span> result := <span class="str">'优秀'</span>;      <span class="cmt">-- 直接给 OUT 参数赋值，执行完会自动带回给调用方</span>
+    <span class="kw">elseif</span> score &gt;= <span class="num">60</span> <span class="kw">then</span>
+        <span class="kw">set</span> result := <span class="str">'及格'</span>;
+    <span class="kw">else</span>
+        <span class="kw">set</span> result := <span class="str">'不及格'</span>;
+    <span class="kw">end if</span>;
+<span class="kw">end</span>;
+
+<span class="cmt">-- 调用：第 1 个参数传具体分数 18；第 2 个 OUT 参数必须传一个“容器变量”（用户变量 @result 无需提前声明）</span>
+<span class="kw">call</span> <span class="fn">p4</span>(<span class="num">18</span>, <span class="var">@result</span>);
+<span class="cmt">-- 取出返回值：此时 @result 已经被 p4 写入了结果，外部可以随时查看或继续拿去用</span>
+<span class="kw">select</span> <span class="var">@result</span>; <span class="cmt">-- 结果：'不及格'</span></code></pre>
+            </div>
+
+            <h3>案例二（<code>p5</code>）：<code>INOUT</code> 把 200 分制换算成百分制</h3>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.5 案例二（p5：INOUT）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- inout 表示 score 既负责把值带进来，也负责把算完的新值带出去</span>
+<span class="cmt">-- 用 double 是因为乘以 0.5 可能出现小数（例如 199 * 0.5 = 99.5）</span>
+<span class="kw">create procedure</span> <span class="fn">p5</span>(<span class="kw">inout</span> score <span class="type">double</span>)
+<span class="kw">begin</span>
+    <span class="kw">set</span> score := score * <span class="num">0.5</span>; <span class="cmt">-- 读出传入的值乘 0.5，再原地写回 score</span>
+<span class="kw">end</span>;
+
+<span class="cmt">-- 注意：和 p4 的 OUT 不同，INOUT 调用前必须先给 @score 赋初值！否则传进去的是 NULL，算完还是 NULL</span>
+<span class="kw">set</span> <span class="var">@score</span> = <span class="num">198</span>;
+<span class="kw">call</span> <span class="fn">p5</span>(<span class="var">@score</span>);              <span class="cmt">-- 不能直接写 call p5(198)，因为常量没法接收写回的新值</span>
+<span class="kw">select</span> <span class="var">@score</span>;                <span class="cmt">-- 结果：99（原变量 @score 已被原地更新）</span></code></pre>
+            </div>
+
+            <!-- 互动实验室 1：参数传递模拟器 -->
+            <div class="lab-box">
+              <div class="lab-title">🧪 互动实验室 1：<code>IN / OUT / INOUT</code> 参数传递模拟器</div>
+              <p style="font-size:13.5px; margin:0 0 8px;">切换存储过程或修改输入数值，实时观察调用前、过程体内部、调用后变量的值如何流转：</p>
+              <div class="lab-controls">
+                <button class="lab-btn active" id="pLabBtn4" onclick="setParamMode('p4')">p4(in score, out result)</button>
+                <button class="lab-btn" id="pLabBtn5" onclick="setParamMode('p5')">p5(inout score)</button>
+                <span style="font-size:13px; color:var(--text-secondary); margin-left:6px;">输入分数：</span>
+                <input class="lab-input" type="number" id="pLabVal" value="92" oninput="renderParamLab()" />
+                <button class="lab-btn" onclick="quickScore(18)">试试 18</button>
+                <button class="lab-btn" onclick="quickScore(72)">试试 72</button>
+                <button class="lab-btn" onclick="quickScore(198)">试试 198</button>
+              </div>
+              <div class="lab-panel">
+                <div style="font-family:Consolas,monospace; font-size:13.2px; font-weight:700; color:var(--accent);" id="pLabCall"></div>
+                <div class="param-grid" id="pLabSlots"></div>
+                <div style="font-size:13.5px; color:var(--text-secondary);" id="pLabDesc"></div>
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 05 章 ==================== -->
+        <article class="doc" data-doc="05" id="anchor-05" hidden>
+          <div class="doc-head"><span class="no">05</span><h1>三种循环：while、repeat 与 loop</h1></div>
+          <p class="doc-sub">对应讲义：4.2.7 while · 4.2.8 repeat · 4.2.9 loop　·　目标：对比三者差异，吃透 LEAVE 与 ITERATE</p>
+
+          <section class="card-sec">
+            <h2><span class="num">5.1</span>横向对比：三种循环到底差在哪？</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>循环结构</th>
+                    <th>判断时机</th>
+                    <th>最少执行次数</th>
+                    <th>条件含义</th>
+                    <th>核心关键字</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong><code>WHILE</code></strong></td>
+                    <td><strong>先判断，再执行</strong></td>
+                    <td>0 次</td>
+                    <td>条件为 <code>TRUE</code> 时<strong>继续</strong>循环</td>
+                    <td><code>WHILE ... DO ... END WHILE;</code></td>
+                  </tr>
+                  <tr>
+                    <td><strong><code>REPEAT</code></strong></td>
+                    <td><strong>先执行，再判断</strong></td>
+                    <td>1 次</td>
+                    <td><code>UNTIL</code> 条件为 <code>TRUE</code> 时<strong>退出</strong>循环</td>
+                    <td><code>REPEAT ... UNTIL 条件 END REPEAT;</code></td>
+                  </tr>
+                  <tr>
+                    <td><strong><code>LOOP</code></strong></td>
+                    <td>无内置条件（默认死循环）</td>
+                    <td>1 次（进循环后自控）</td>
+                    <td>靠内部 <code>IF + LEAVE</code> 手动退出</td>
+                    <td><code>label: LOOP ... LEAVE / ITERATE ... END LOOP label;</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="stage">
+              <div class="stage-title">同一道题「1 累加到 n」在三种循环里的控制节奏</div>
+              <div class="flow">
+                <span class="pill blue" style="min-width:68px;text-align:center;">WHILE</span>
+                <div class="node primary">n &gt; 0 ?</div><div class="arrow">─ 真 ─▶</div>
+                <div class="node">total += n; n -= 1</div><div class="arrow">─▶</div>
+                <div class="node">回到判断</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <span class="pill orange" style="min-width:68px;text-align:center;">REPEAT</span>
+                <div class="node">total += n; n -= 1</div><div class="arrow">─▶</div>
+                <div class="node warn">UNTIL n &lt;= 0 ?</div><div class="arrow">─ 真 ─▶</div>
+                <div class="node ok">退出循环</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <span class="pill purple" style="min-width:68px;text-align:center;">LOOP</span>
+                <div class="node">进入 sum:loop</div><div class="arrow">─▶</div>
+                <div class="node bad">if n &lt;= 0 then leave sum</div><div class="arrow">─▶</div>
+                <div class="node">逻辑 / iterate sum</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.2</span>while 循环（4.2.7 · <code>p7</code>）</h2>
+            <p>有条件的循环控制语句：先判定条件，满足（<code>true</code>）才执行循环体，否则直接跳过。</p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.7 while 案例：1 累加到 n（p7）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 思路：直接拿输入参数 n 从 n 倒着加到 1（100+99+...+1），省去再多声明一个计数器变量 i</span>
+<span class="kw">create procedure</span> <span class="fn">p7</span>(<span class="kw">in</span> n <span class="type">int</span>)
+<span class="kw">begin</span>
+    <span class="cmt">-- 必须写 default 0！如果不赋初值，total 默认为 NULL，后面 NULL + n 永远都是 NULL</span>
+    <span class="kw">declare</span> total <span class="type">int</span> <span class="kw">default</span> <span class="num">0</span>;
+    <span class="kw">while</span> n &gt; <span class="num">0</span> <span class="kw">do</span>               <span class="cmt">-- 先判断：n &gt; 0 才进循环（传 0 或负数时循环 0 次，直接返回 0）</span>
+        <span class="kw">set</span> total := total + n;  <span class="cmt">-- 把当前的 n 累加到 total</span>
+        <span class="kw">set</span> n := n - <span class="num">1</span>;          <span class="cmt">-- 每次减 1 逼近结束条件，忘写这句会死循环</span>
+    <span class="kw">end while</span>;
+    <span class="kw">select</span> total;
+<span class="kw">end</span>;
+
+<span class="kw">call</span> <span class="fn">p7</span>(<span class="num">100</span>); <span class="cmt">-- 结果：5050</span></code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.3</span>repeat 循环（4.2.8 · <code>p8</code>）</h2>
+            <p>先执行一次循环体，再判定 <code>UNTIL</code> 条件：<strong>满足就退出，不满足就继续</strong>。</p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.8 repeat 案例：1 累加到 n（p8）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="kw">create procedure</span> <span class="fn">p8</span>(<span class="kw">in</span> n <span class="type">int</span>)
+<span class="kw">begin</span>
+    <span class="kw">declare</span> total <span class="type">int</span> <span class="kw">default</span> <span class="num">0</span>;
+    <span class="kw">repeat</span>                       <span class="cmt">-- 不做前置判断，先执行一次循环体</span>
+        <span class="kw">set</span> total := total + n;
+        <span class="kw">set</span> n := n - <span class="num">1</span>;
+    <span class="kw">until</span> n &lt;= <span class="num">0</span>                 <span class="cmt">-- 退出条件（和 while 的继续条件相反！）且这里【千万别加分号】</span>
+    <span class="kw">end repeat</span>;                  <span class="cmt">-- 当 n 减到 &lt;= 0 时退出循环</span>
+    <span class="kw">select</span> total;
+<span class="kw">end</span>;
+
+<span class="kw">call</span> <span class="fn">p8</span>(<span class="num">10</span>);  <span class="cmt">-- 先用小数验证：1+2+...+10 = 55</span>
+<span class="kw">call</span> <span class="fn">p8</span>(<span class="num">100</span>); <span class="cmt">-- 结果：5050（若传 -5 则会先加一次 -5 再退出，这是 repeat 与 while 的差异）</span></code></pre>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ 两个容易写错的细节</span>
+              1. <code>until n &lt;= 0</code> 后面<strong>千万不要加分号</strong>！分号写在 <code>end repeat;</code> 后面。<br>
+              2. 因为「先执行、后判断」，如果调用 <code>call p8(-5);</code>，会先把 -5 加进 total 再退出，而 <code>p7(-5)</code> 结果为 0。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.4</span>loop 循环与 LEAVE / ITERATE（4.2.9 · <code>p9</code> / <code>p10</code>）</h2>
+            <p><code>LOOP</code> 本身没有退出条件，通常要起一个自定义的循环标签（如 <code>sum:</code>），配合两个关键字精准控制：</p>
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4><code>LEAVE label;</code> <span class="pill red">相当于 break</span></h4>
+                <p>直接跳出指定标记的循环体，终止整个循环。</p>
+              </div>
+              <div class="mini-card">
+                <h4><code>ITERATE label;</code> <span class="pill blue">相当于 continue</span></h4>
+                <p>跳过当前循环剩下的语句，立刻回到标签处开始下一次循环。</p>
+              </div>
+            </div>
+
+            <h3>案例一（<code>p9</code>）：用 <code>loop + leave</code> 计算 1 累加到 n</h3>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.9 案例一（p9）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="kw">create procedure</span> <span class="fn">p9</span>(<span class="kw">in</span> n <span class="type">int</span>)
+<span class="kw">begin</span>
+    <span class="kw">declare</span> total <span class="type">int</span> <span class="kw">default</span> <span class="num">0</span>;
+    <span class="cmt">-- sum 是自定义循环标签（不是关键字，起啥名都行），用来给 leave/iterate 指明操作哪个循环</span>
+    sum:<span class="kw">loop</span>
+        <span class="kw">if</span> n &lt;= <span class="num">0</span> <span class="kw">then</span>           <span class="cmt">-- 把退出判断放在最前面，防止传入 0 或负数时多算一次</span>
+            <span class="kw">leave</span> sum;           <span class="cmt">-- 相当于 break，直接跳出名为 sum 的循环</span>
+        <span class="kw">end if</span>;
+        <span class="kw">set</span> total := total + n;  <span class="cmt">-- 还没减到 0，继续累加</span>
+        <span class="kw">set</span> n := n - <span class="num">1</span>;
+    <span class="kw">end loop</span> sum;                <span class="cmt">-- 结束标签要和开头的 sum 保持一致</span>
+    <span class="kw">select</span> total;
+<span class="kw">end</span>;
+
+<span class="kw">call</span> <span class="fn">p9</span>(<span class="num">100</span>); <span class="cmt">-- 结果：5050</span></code></pre>
+            </div>
+
+            <h3>案例二（<code>p10</code>）：用 <code>loop + leave + iterate</code> 计算 1 到 n 的偶数和</h3>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.9 案例二（p10）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="kw">create procedure</span> <span class="fn">p10</span>(<span class="kw">in</span> n <span class="type">int</span>)
+<span class="kw">begin</span>
+    <span class="kw">declare</span> total <span class="type">int</span> <span class="kw">default</span> <span class="num">0</span>;
+    sum:<span class="kw">loop</span>
+        <span class="cmt">-- ① 先判退出：n 减到 0 及以下就立刻结束循环</span>
+        <span class="kw">if</span> n &lt;= <span class="num">0</span> <span class="kw">then</span>
+            <span class="kw">leave</span> sum;
+        <span class="kw">end if</span>;
+        <span class="cmt">-- ② 再判奇偶：只累加偶数，遇到奇数（对 2 取余为 1）就跳过本轮</span>
+        <span class="kw">if</span> n % <span class="num">2</span> = <span class="num">1</span> <span class="kw">then</span>
+            <span class="kw">set</span> n := n - <span class="num">1</span>;      <span class="cmt">-- 【极关键】跳过前必须先减 1！因为下面 iterate 会跳过底部的减 1，不写就死循环</span>
+            <span class="kw">iterate</span> sum;         <span class="cmt">-- 相当于 continue：跳过下面的累加，直接带着新 n 回到 sum:loop 开头</span>
+        <span class="kw">end if</span>;
+        <span class="cmt">-- ③ 能走到这里的 n 一定是偶数，累加后继续减 1</span>
+        <span class="kw">set</span> total := total + n;
+        <span class="kw">set</span> n := n - <span class="num">1</span>;
+    <span class="kw">end loop</span> sum;
+    <span class="kw">select</span> total;
+<span class="kw">end</span>;
+
+<span class="kw">call</span> <span class="fn">p10</span>(<span class="num">100</span>); <span class="cmt">-- 结果：2+4+6+...+100 = 2550</span></code></pre>
+            </div>
+
+            <div class="callout danger">
+              <span class="callout-title">🚨 经典死循环大坑</span>
+              在 <code>p10</code> 的 <code>if n % 2 = 1</code> 分支里，<strong>必须在 <code>iterate sum;</code> 之前执行 <code>set n := n - 1;</code></strong>！如果忘了这句，一旦遇到奇数（比如 99），<code>iterate</code> 直接跳回循环开头，<code>n</code> 永远停在 99，存储过程会卡死成死循环。
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 06 章 ==================== -->
+        <article class="doc" data-doc="06" id="anchor-06" hidden>
+          <div class="doc-head"><span class="no">06</span><h1>游标与条件处理程序（CURSOR + HANDLER）</h1></div>
+          <p class="doc-sub">对应讲义：4.2.10 游标 &amp; 4.2.11 条件处理程序　·　目标：逐行遍历结果集，并用 Handler 优雅处理结束信号</p>
+
+          <section class="card-sec">
+            <h2><span class="num">6.1</span>游标（CURSOR）四步生命周期（4.2.10）</h2>
+            <p>
+              前面的 <code>select ... into 变量</code> 一次只能接收<strong>单行单列（或单行多列）</strong>；如果查询返回了<strong>多行结果集</strong>，就需要用<strong>游标（CURSOR）</strong>把结果集存起来，再逐行抓取处理。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">游标标准四步曲</div>
+              <div class="flow">
+                <div class="node primary">① DECLARE 声明游标</div>
+                <div class="arrow">→</div>
+                <div class="node">② OPEN 打开游标</div>
+                <div class="arrow">→</div>
+                <div class="node ok">③ FETCH 循环抓一行</div>
+                <div class="arrow">→</div>
+                <div class="node warn">④ CLOSE 关闭游标</div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th style="width:18%;">步骤</th><th>语法</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>A. 声明游标</strong></td><td><code>DECLARE 游标名称 CURSOR FOR 查询语句;</code></td></tr>
+                  <tr><td><strong>B. 打开游标</strong></td><td><code>OPEN 游标名称;</code></td></tr>
+                  <tr><td><strong>C. 获取记录</strong></td><td><code>FETCH 游标名称 INTO 变量 [, 变量];</code></td></tr>
+                  <tr><td><strong>D. 关闭游标</strong></td><td><code>CLOSE 游标名称;</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>反面演示：不加退出条件的游标案例（<code>p11</code> 初始版）</h3>
+            <p>需求：根据传入参数 <code>uage</code>，查询 <code>tb_user</code> 中所有 <code>age &lt;= uage</code> 的用户姓名（<code>name</code>）和专业（<code>profession</code>），插入新建的表 <code>tb_user_pro(id, name, profession)</code> 中。</p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.10 未配 Handler 的版本（会报错）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="kw">create procedure</span> <span class="fn">p11</span>(<span class="kw">in</span> uage <span class="type">int</span>)
+<span class="kw">begin</span>
+    <span class="cmt">-- ① 先声明局部变量：用来临时接住游标每次 fetch 出来的那一行数据（顺序和下面 select 字段对应）</span>
+    <span class="cmt">-- 注意铁律：普通局部变量必须写在游标 declare 之前，否则建过程直接报错！</span>
+    <span class="kw">declare</span> uname <span class="type">varchar</span>(<span class="num">100</span>);
+    <span class="kw">declare</span> upro <span class="type">varchar</span>(<span class="num">100</span>);
+
+    <span class="cmt">-- ② 声明游标：绑定一条查询语句（注意：这里只是“定义”，还没真正执行查询）</span>
+    <span class="kw">declare</span> u_cursor <span class="kw">cursor for select</span> name, profession <span class="kw">from</span> tb_user <span class="kw">where</span> age &lt;= uage;
+
+    <span class="cmt">-- ③ 准备目标表：先 drop 再 create，确保每次重复调用 p11 时都是一张干净的新表</span>
+    <span class="kw">drop table if exists</span> tb_user_pro;
+    <span class="kw">create table if not exists</span> tb_user_pro(
+        id <span class="type">int</span> <span class="kw">primary key auto_increment</span>,
+        name <span class="type">varchar</span>(<span class="num">100</span>),
+        profession <span class="type">varchar</span>(<span class="num">100</span>)
+    );
+
+    <span class="cmt">-- ④ 打开游标：此时才真正执行上面的 select，把结果集准备好，指针停在第 1 行之前</span>
+    <span class="kw">open</span> u_cursor;
+    <span class="cmt">-- ⑤ 循环抓数据：因为事先不知道结果集有几行，这里先写 while true 死循环</span>
+    <span class="kw">while true do</span>
+        <span class="cmt">-- 每次往下挪一行，把该行的 name、profession 分别装进 uname、upro</span>
+        <span class="kw">fetch</span> u_cursor <span class="kw">into</span> uname, upro;
+        <span class="cmt">-- id 是自增主键，传 null 让数据库自动生成 1, 2, 3...</span>
+        <span class="kw">insert into</span> tb_user_pro <span class="kw">values</span> (<span class="kw">null</span>, uname, upro);
+    <span class="kw">end while</span>;
+    <span class="cmt">-- ⑥ 关闭游标释放资源（但在当前版本里，上面 fetch 读空会直接报错中断，根本走不到这里！）</span>
+    <span class="kw">close</span> u_cursor;
+<span class="kw">end</span>;
+
+<span class="cmt">-- 调用测试：会把 age&lt;=30 的数据插进 tb_user_pro，但最后会抛出 [02000][1329] 报错</span>
+<span class="kw">call</span> <span class="fn">p11</span>(<span class="num">30</span>);</code></pre>
+            </div>
+
+            <div class="err-bar">
+              [02000][1329] No data - zero rows fetched, selected, or processed
+            </div>
+            <p>
+              <strong>现象拆解：</strong>虽然 <code>tb_user_pro</code> 里的数据其实都已经插进去了，但由于 <code>while true do</code> 没有退出条件，当结果集全部读完、再多执行一次 <code>fetch</code> 时，MySQL 抛出状态码 <code>02000</code> 并直接中止程序——既报错又走不到最后的 <code>close u_cursor;</code>。这就需要<strong>条件处理程序（Handler）</strong>来兜底！
+            </p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.2</span>条件处理程序 Handler（4.2.11）</h2>
+            <p><strong>条件处理程序（Handler）</strong>用来定义在流程控制结构执行过程中遇到问题（特定状态码或异常）时的处理步骤。</p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · Handler 语法模板</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 读法：当遇到 [condition_value] 情况时，先执行 [statement]，再按 [handler_action] 决定继续还是退出</span>
+<span class="kw">DECLARE</span> handler_action <span class="kw">HANDLER FOR</span> condition_value [, condition_value] ... statement;
+<span class="cmt">--      ↑ CONTINUE(继续) / EXIT(退出)      ↑ 状态码或简写(如 NOT FOUND)        ↑ 触发时要干的事(如 close 游标)</span></code></pre>
+            </div>
+
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4><code>handler_action</code> 动作 <span class="pill blue">二选一</span></h4>
+                <ul>
+                  <li><strong><code>CONTINUE</code></strong>：执行完处理语句后，<strong>继续</strong>执行当前程序。</li>
+                  <li><strong><code>EXIT</code></strong>：执行完处理语句后，<strong>终止</strong>执行当前 <code>BEGIN...END</code> 块。</li>
+                </ul>
+              </div>
+              <div class="mini-card">
+                <h4><code>condition_value</code> 条件 <span class="pill purple">四选一</span></h4>
+                <ul>
+                  <li><code>SQLSTATE '状态码'</code>：精确匹配状态码，如 <code>'02000'</code></li>
+                  <li><code>SQLWARNING</code>：所有 <code>01</code> 开头状态码的简写</li>
+                  <li><code>NOT FOUND</code>：所有 <code>02</code> 开头状态码的简写（游标最常用）</li>
+                  <li><code>SQLEXCEPTION</code>：除上述两类外所有其他错误的简写</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="callout danger">
+              <span class="callout-title">📏 铁律：BEGIN 块内三种 DECLARE 的声明顺序绝不能乱！</span>
+              MySQL 强制要求声明顺序为：<strong>① 局部变量（<code>DECLARE 变量</code>） → ② 游标（<code>DECLARE ... CURSOR</code>） → ③ 条件处理程序（<code>DECLARE ... HANDLER</code>）</strong>，然后才能写普通 SQL 语句。颠倒顺序建过程时会直接报语法错误！
+            </div>
+
+            <h3>两种修复写法对比：<code>SQLSTATE '02000'</code> vs <code>NOT FOUND</code></h3>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.11 方式 A（p11：指定具体状态码 '02000'）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- MySQL 不支持 create or replace procedure，重建同名 p11 前必须先 drop 掉旧的</span>
+<span class="kw">drop procedure if exists</span> <span class="fn">p11</span>;
+<span class="kw">create procedure</span> <span class="fn">p11</span>(<span class="kw">in</span> uage <span class="type">int</span>)
+<span class="kw">begin</span>
+    <span class="cmt">-- 【顺序 1】声明局部变量</span>
+    <span class="kw">declare</span> uname <span class="type">varchar</span>(<span class="num">100</span>);
+    <span class="kw">declare</span> upro <span class="type">varchar</span>(<span class="num">100</span>);
+    <span class="cmt">-- 【顺序 2】声明游标</span>
+    <span class="kw">declare</span> u_cursor <span class="kw">cursor for select</span> name, profession <span class="kw">from</span> tb_user <span class="kw">where</span> age &lt;= uage;
+    <span class="cmt">-- 【顺序 3】声明条件处理程序（必须写在游标后面！）</span>
+    <span class="cmt">-- 含义：当后面 fetch 读不到数据抛出状态码 '02000' 时，立刻关闭游标 u_cursor 并 EXIT 退出整个过程</span>
+    <span class="kw">declare exit handler for sqlstate</span> <span class="str">'02000'</span> <span class="kw">close</span> u_cursor;
+
+    <span class="kw">drop table if exists</span> tb_user_pro;
+    <span class="kw">create table if not exists</span> tb_user_pro(
+        id <span class="type">int</span> <span class="kw">primary key auto_increment</span>,
+        name <span class="type">varchar</span>(<span class="num">100</span>),
+        profession <span class="type">varchar</span>(<span class="num">100</span>)
+    );
+
+    <span class="kw">open</span> u_cursor;
+    <span class="kw">while true do</span>
+        <span class="cmt">-- 最后一行取完后的下一次 fetch 会触发 '02000'：此时直接跳去执行 handler 并退出，不会再多插一条重复数据！</span>
+        <span class="kw">fetch</span> u_cursor <span class="kw">into</span> uname, upro;
+        <span class="kw">insert into</span> tb_user_pro <span class="kw">values</span> (<span class="kw">null</span>, uname, upro);
+    <span class="kw">end while</span>;
+    <span class="cmt">-- 兜底关闭写法（实际上 while true 是通过上面的 exit handler 关闭并退出的）</span>
+    <span class="kw">close</span> u_cursor;
+<span class="kw">end</span>;
+
+<span class="kw">call</span> <span class="fn">p11</span>(<span class="num">30</span>);                 <span class="cmt">-- 这次不会再报错，静默成功</span>
+<span class="kw">select</span> * <span class="kw">from</span> tb_user_pro;    <span class="cmt">-- 查看新表，确认 age &lt;= 30 的数据全部写入成功</span></code></pre>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.2.11 方式 B（p12：使用简写 NOT FOUND，推荐）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 和 p11 逻辑完全一样，唯一区别：把难记的 sqlstate '02000' 换成了语义清晰的简写 not found</span>
+<span class="kw">create procedure</span> <span class="fn">p12</span>(<span class="kw">in</span> uage <span class="type">int</span>)
+<span class="kw">begin</span>
+    <span class="kw">declare</span> uname <span class="type">varchar</span>(<span class="num">100</span>);
+    <span class="kw">declare</span> upro <span class="type">varchar</span>(<span class="num">100</span>);
+    <span class="kw">declare</span> u_cursor <span class="kw">cursor for select</span> name, profession <span class="kw">from</span> tb_user <span class="kw">where</span> age &lt;= uage;
+    <span class="cmt">-- NOT FOUND = 所有 02 开头状态码（包含 02000）的简写，日常开发直接背这句就够了</span>
+    <span class="kw">declare exit handler for not found close</span> u_cursor;
+
+    <span class="kw">drop table if exists</span> tb_user_pro;
+    <span class="kw">create table if not exists</span> tb_user_pro(
+        id <span class="type">int</span> <span class="kw">primary key auto_increment</span>,
+        name <span class="type">varchar</span>(<span class="num">100</span>),
+        profession <span class="type">varchar</span>(<span class="num">100</span>)
+    );
+
+    <span class="kw">open</span> u_cursor;
+    <span class="kw">while true do</span>
+        <span class="kw">fetch</span> u_cursor <span class="kw">into</span> uname, upro;
+        <span class="kw">insert into</span> tb_user_pro <span class="kw">values</span> (<span class="kw">null</span>, uname, upro);
+    <span class="kw">end while</span>;
+    <span class="kw">close</span> u_cursor;
+<span class="kw">end</span>;
+
+<span class="kw">call</span> <span class="fn">p12</span>(<span class="num">30</span>);
+<span class="kw">select</span> * <span class="kw">from</span> tb_user_pro;    <span class="cmt">-- 验证结果表数据</span></code></pre>
+            </div>
+
+            <!-- 互动实验室 2：游标 + Handler 单步执行模拟器 -->
+            <div class="lab-box">
+              <div class="lab-title">🧪 互动实验室 2：游标 + Handler 单步执行模拟器</div>
+              <p style="font-size:13.5px; margin:0 0 8px;">点击「执行下一步」，逐行观察游标指针移动、<code>tb_user_pro</code> 写入，以及读到末尾触发 <code>SQLSTATE 02000</code> 时的两种结局：</p>
+              <div class="lab-controls">
+                <button class="lab-btn active" id="cModeWith" onclick="setCursorMode(true)">✅ 有 EXIT HANDLER (p12)</button>
+                <button class="lab-btn" id="cModeWithout" onclick="setCursorMode(false)">❌ 无 Handler (原始 p11)</button>
+                <button class="btn-primary" id="cStepBtn" onclick="stepCursor()">▶ 执行下一步</button>
+                <button class="lab-btn" onclick="resetCursor()">↺ 重置</button>
+              </div>
+              <div class="lab-panel">
+                <div style="font-family:Consolas,monospace; font-size:13px; font-weight:700; color:var(--accent);" id="cStatusLine"></div>
+                <div class="cursor-grid">
+                  <div class="cursor-table-box">
+                    <div class="cursor-table-head"><span>u_cursor 结果集（age &lt;= 30 节选）</span><span id="cPtrBadge">未打开</span></div>
+                    <div id="cSourceRows"></div>
+                  </div>
+                  <div class="cursor-table-box">
+                    <div class="cursor-table-head"><span>新表 tb_user_pro（已写入）</span><span id="cTargetCount">0 行</span></div>
+                    <div id="cTargetRows"></div>
+                  </div>
+                </div>
+                <div id="cLog" style="margin-top:11px; font-size:13.4px; color:var(--text-secondary);"></div>
+              </div>
+            </div>
+
+            <div class="callout">
+              <span class="callout-title">🔗 讲义附带官方参考文档</span>
+              • Handler 声明语法：<a href="https://dev.mysql.com/doc/refman/8.0/en/declare-handler.html" target="_blank" rel="noopener">https://dev.mysql.com/doc/refman/8.0/en/declare-handler.html</a><br>
+              • MySQL 错误码与 SQLSTATE 对照表：<a href="https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html" target="_blank" rel="noopener">https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html</a>
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 07 章：存储函数（4.3） ==================== -->
+        <article class="doc" data-doc="07" id="anchor-07" hidden>
+          <div class="doc-head"><span class="no">07</span><h1>存储函数（Stored Function）</h1></div>
+          <p class="doc-sub">对应讲义：4.3 存储函数　·　目标：掌握存储函数语法与 characteristic 特性，避开 MySQL 8.0 的 1418 报错</p>
+
+          <section class="card-sec">
+            <h2><span class="num">7.1</span>什么是存储函数 &amp; 与存储过程的区别</h2>
+            <p>
+              一句话定义：<strong>存储函数就是「有返回值的存储过程」</strong>，并且<strong>存储函数的参数只能是 <code>IN</code> 类型的</strong>（不能写 <code>OUT</code> / <code>INOUT</code>，定义时直接写 <code>参数名 参数类型</code> 即可，连 <code>IN</code> 关键字都不用写）。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">调用方式直觉对比：存储过程 vs 存储函数</div>
+              <div class="flow">
+                <span class="pill blue" style="min-width:74px;text-align:center;">存储过程</span>
+                <div class="node">CALL p7(50);</div>
+                <div class="arrow">→</div>
+                <div class="node">独立调用，靠 <code>OUT</code> 参数或内部 <code>SELECT</code> 带出数据</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <span class="pill purple" style="min-width:74px;text-align:center;">存储函数</span>
+                <div class="node primary">SELECT fun1(50);</div>
+                <div class="arrow">→</div>
+                <div class="node ok">像内置函数 <code>count() / concat()</code> 一样直接嵌入 SQL 中返回单值</div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:18%;">对比维度</th>
+                    <th>存储过程（Procedure）</th>
+                    <th>存储函数（Function）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>创建关键字</strong></td>
+                    <td><code>CREATE PROCEDURE</code></td>
+                    <td><code>CREATE FUNCTION</code></td>
+                  </tr>
+                  <tr>
+                    <td><strong>参数方向</strong></td>
+                    <td>支持 <code>IN</code>、<code>OUT</code>、<code>INOUT</code></td>
+                    <td><strong>只能是 <code>IN</code></strong>（且声明时不写 <code>IN</code> 关键字）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>返回值</strong></td>
+                    <td>无强制返回值（可 0 个、1 个或多个 <code>OUT</code>）</td>
+                    <td><strong>必须有且只有 1 个返回值</strong>（头部 <code>RETURNS 类型</code> + 体内 <code>RETURN 值;</code>）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>调用方式</strong></td>
+                    <td><code>CALL 名称(实参);</code></td>
+                    <td><code>SELECT 名称(实参);</code>（也可直接用在 <code>WHERE</code>、<code>ORDER BY</code> 表达式里）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>MySQL 8.0 特性声明</strong></td>
+                    <td>不强制写 <code>characteristic</code></td>
+                    <td>开启 binlog 时<strong>必须声明</strong> <code>DETERMINISTIC / NO SQL / READS SQL DATA</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout ok">
+              <span class="callout-title">💡 为什么实际业务里存储函数用得比存储过程少？</span>
+              存储函数能做的事情，存储过程配合 <code>OUT</code> 参数几乎全部能替代；而且存储函数限制更多（只能返回单个值、不能直接返回结果集、开启 binlog 还要声明特性）。但它胜在<strong>可以直接嵌进 <code>SELECT</code> 语句中当作自定义函数使用</strong>，理解它与存储过程的差异即可。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.2</span>语法、characteristic 特性与 1418 报错坑</h2>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.3 存储函数语法模板</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ① 参数列表只能传输入值，直接写 “参数名 类型”，不能写 IN / OUT / INOUT</span>
+<span class="kw">CREATE FUNCTION</span> 存储函数名称 ([ 参数列表 ])
+<span class="cmt">-- ② RETURNS（带 s！）声明返回值类型；characteristic 在 MySQL 8.0 开启 binlog 时必填</span>
+<span class="kw">RETURNS</span> <span class="type">type</span> [characteristic ...]
+<span class="kw">BEGIN</span>
+    <span class="cmt">-- SQL 语句 / 流程控制逻辑</span>
+    <span class="kw">RETURN</span> ...;   <span class="cmt">-- ③ RETURN（不带 s！）真正把结果返回出去，类型须与上面 RETURNS 匹配</span>
+<span class="kw">END</span>;</code></pre>
+            </div>
+
+            <h3><code>characteristic</code> 三种常用特性说明</h3>
+            <div class="kv">
+              <div><b><code>DETERMINISTIC</code>（确定性）</b>相同的输入参数<strong>总是产生相同的结果</strong>（例如纯数学计算：传入 50 永远返回 1275）。</div>
+              <div><b><code>NO SQL</code>（无 SQL）</b>函数体中<strong>不包含任何查询/写入表的 SQL 语句</strong>，只做变量运算或逻辑判断。</div>
+              <div><b><code>READS SQL DATA</code>（只读 SQL）</b>函数体中包含<strong>读取数据</strong>的语句（如 <code>SELECT ... FROM 表</code>），但不包含写入（增删改）数据的语句。</div>
+            </div>
+
+            <h3>MySQL 8.0 必踩坑：不写 <code>characteristic</code> 直接报错 1418</h3>
+            <p>
+              在 <strong>MySQL 8.0</strong> 版本中，二进制日志 <code>binlog</code> 默认是开启的（用于主从复制和数据恢复）。一旦开启了 <code>binlog</code>，MySQL 为了保证主库和从库执行函数的结果一致，强制要求定义存储函数时至少指定上述三个特性之一，否则直接报如下错误：
+            </p>
+            <div class="err-bar">
+              [HY000][1418] This function has none of DETERMINISTIC, NO SQL, or READS SQL DATA in its declaration and binary logging is enabled (you *might* want to use the less safe log_bin_trust_function_creators variable)
+            </div>
+            <div class="callout warn">
+              <span class="callout-title">📌 看懂报错与讲义小细节</span>
+              1. <strong>推荐解法：</strong>直接在 <code>RETURNS 类型</code> 后面补上对应特性（如 <code>deterministic</code> 或 <code>reads sql data</code>），安全又规范。<br>
+              2. <strong>临时放行（不推荐生产用）：</strong>报错括号里提到的 <code>set global log_bin_trust_function_creators = 1;</code> 也能跳过检查，但重启失效且有主从数据不一致风险。<br>
+              3. <strong>小提醒：</strong>讲义第 17 页文字里有一处小笔误把“定义存储函数”写成了“定义存储过程”，但下面截出的真实报错明确写的是 <code>This function...</code>——这个 1418 限制<strong>只针对存储函数</strong>，存储过程不受影响。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.3</span>实战案例：计算 1 累加到 n（<code>fun1</code>）</h2>
+            <p>
+              需求与第 05 章的 <code>p7</code> 完全一样（1 累加到 <code>n</code>），正好拿来横向对比「存储过程 <code>p7</code>」和「存储函数 <code>fun1</code>」的写法差别：
+            </p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 4.3 案例（fun1：1 累加到 n）+ 查看/删除补全</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 对比第 05 章的存储过程 p7：这里把 create procedure 换成 create function</span>
+<span class="cmt">-- 注意 1：参数直接写 (n int)，不能写 in/out/inout（函数参数默认且只能是输入参数）</span>
+<span class="kw">create function</span> <span class="fn">fun1</span>(n <span class="type">int</span>)
+<span class="cmt">-- 注意 2：returns（带 s）声明返回 int；因为同样输入 n 必然得到同样的和，加上 deterministic 避免 MySQL 8.0 报 1418 错误</span>
+<span class="kw">returns</span> <span class="type">int</span> <span class="kw">deterministic</span>
+<span class="kw">begin</span>
+    <span class="cmt">-- 同样必须设 default 0，防止 total 初始为 NULL 导致累加全变 NULL</span>
+    <span class="kw">declare</span> total <span class="type">int</span> <span class="kw">default</span> <span class="num">0</span>;
+    <span class="kw">while</span> n &gt; <span class="num">0</span> <span class="kw">do</span>
+        <span class="kw">set</span> total := total + n;
+        <span class="kw">set</span> n := n - <span class="num">1</span>;
+    <span class="kw">end while</span>;
+    <span class="cmt">-- 注意 3：p7 里是 select total 打印；存储函数必须用 return（不带 s）把计算结果返回给调用方</span>
+    <span class="kw">return</span> total;
+<span class="kw">end</span>;
+
+<span class="cmt">-- 调用存储函数：不用 call，而是像系统内置函数一样直接放在 select 里调用</span>
+<span class="kw">select</span> <span class="fn">fun1</span>(<span class="num">50</span>);                                  <span class="cmt">-- 输出：1275（1+2+...+50）</span>
+<span class="kw">select</span> <span class="fn">fun1</span>(<span class="num">100</span>);                                 <span class="cmt">-- 输出：5050</span>
+
+<span class="cmt">-- 【补充复习】查看与删除存储函数（语法和存储过程几乎对称，把 procedure 换成 function）</span>
+<span class="kw">show create function</span> <span class="fn">fun1</span>;                        <span class="cmt">-- 查看 fun1 的创建源码</span>
+<span class="kw">select</span> * <span class="kw">from</span> information_schema.ROUTINES
+<span class="kw">where</span> ROUTINE_SCHEMA = <span class="fn">database</span>()                 <span class="cmt">-- database() 动态取当前所在库名，不用写死库名</span>
+  <span class="kw">and</span> ROUTINE_TYPE = <span class="str">'FUNCTION'</span>;                  <span class="cmt">-- 只筛选存储函数（过程为 'PROCEDURE'）</span>
+<span class="kw">drop function if exists</span> <span class="fn">fun1</span>;                     <span class="cmt">-- 删除存储函数（需要重建修改逻辑前先删掉）</span></code></pre>
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 08 章 ==================== -->
+        <article class="doc" data-doc="08" id="anchor-08" hidden>
+          <div class="doc-head"><span class="no">08</span><h1>避坑指南、语法速查与课后自测</h1></div>
+          <p class="doc-sub">对应讲义：4.2 ~ 4.3 全章复盘　·　目标：避开 9 大高频错误，一页速查 + 9 题打卡检验掌握度</p>
+
+          <section class="card-sec">
+            <h2><span class="num">8.1</span>存储过程与存储函数 9 大高频避坑卡片</h2>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">1. 命令行建存储过程忘了改结束符 <code>delimiter</code></span><span class="pill red">最高频</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ 直接粘贴 create procedure ... begin select ...; end;</div>
+                <div class="good-box">✅ 先 delimiter $$ → 结尾 end $$ → 再 delimiter ;</div>
+              </div>
+              <p class="pitfall-note">命令行见分号就提交，不换结束符会在第一条内部 SQL 处直接报语法错误。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">2. <code>SELECT</code> 里用 <code>=</code> 给用户变量赋值</span><span class="pill red">易错</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ select @a = 10;  -- 这是“判断是否等于10”，返回 NULL/0/1</div>
+                <div class="good-box">✅ select @a := 10; 或 set @a := 10;</div>
+              </div>
+              <p class="pitfall-note">养成习惯：赋值一律用 <code>:=</code>，不管是 <code>SET</code> 还是 <code>SELECT</code> 都不会踩坑。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">3. <code>DECLARE</code> 声明顺序写乱</span><span class="pill red">必报错</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ 先 declare cursor / handler，再 declare 局部变量</div>
+                <div class="good-box">✅ 严格按：局部变量 → 游标 → Handler → 普通 SQL</div>
+              </div>
+              <p class="pitfall-note">三类 <code>DECLARE</code> 必须全部写在 <code>BEGIN</code> 最前面，且顺序不可互换。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">4. <code>OUT / INOUT</code> 参数调用时直接传常量</span><span class="pill orange">常见</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ call p4(88, '优秀');  /  call p5(198);</div>
+                <div class="good-box">✅ call p4(88, @res);  /  set @s=198; call p5(@s);</div>
+              </div>
+              <p class="pitfall-note">输出型参数必须有可写回的容器，只能传用户变量（<code>@var</code>）或外层局部变量。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">5. <code>REPEAT ... UNTIL</code> 的条件后面多加了分号</span><span class="pill orange">语法坑</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ repeat ... until n &lt;= 0; end repeat;</div>
+                <div class="good-box">✅ repeat ... until n &lt;= 0 end repeat;</div>
+              </div>
+              <p class="pitfall-note"><code>UNTIL 条件</code> 是 <code>REPEAT</code> 结构的组成部分，后面不写分号。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">6. <code>LOOP + ITERATE</code> 跳过前忘了更新循环变量</span><span class="pill red">死循环</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ if n%2 = 1 then iterate sum; end if;</div>
+                <div class="good-box">✅ if n%2 = 1 then set n := n - 1; iterate sum; end if;</div>
+              </div>
+              <p class="pitfall-note">直接 <code>iterate</code> 会跳过底部的递减语句，导致 <code>n</code> 永远不变、陷入死循环。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">7. 游标循环没配 Handler，触发 <code>02000</code> 中断</span><span class="pill orange">高频</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ while true do fetch ...; end while;（未声明 Handler）</div>
+                <div class="good-box">✅ declare exit handler for not found close u_cursor;</div>
+              </div>
+              <p class="pitfall-note">游标读空后再 <code>FETCH</code> 会抛 <code>SQLSTATE '02000'</code>，必须用 <code>NOT FOUND</code> 处理并关闭游标。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">8. 以为 <code>SET GLOBAL</code> 重启后还生效</span><span class="pill blue">运维常识</span></div>
+              <div class="compare-row">
+                <div class="bad-box">⚠️ 只执行 set global autocommit = 0;</div>
+                <div class="good-box">✅ 持久化修改需写入 /etc/my.cnf 配置文件</div>
+              </div>
+              <p class="pitfall-note"><code>SET GLOBAL</code> 只改内存中的运行时配置，MySQL 服务重启后即失效。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">9. MySQL 8.0 创建存储函数漏写 <code>characteristic</code>（报错 1418）</span><span class="pill red">8.0 必踩</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ create function fun1(n int) returns int begin ... end;</div>
+                <div class="good-box">✅ create function fun1(n int) returns int deterministic begin ... end;</div>
+              </div>
+              <p class="pitfall-note">MySQL 8.0 默认开启 binlog，创建存储函数必须指定 <code>DETERMINISTIC</code>、<code>NO SQL</code> 或 <code>READS SQL DATA</code> 之一；另外注意头部是 <code>RETURNS</code>（有 s），过程体内是 <code>RETURN</code>（无 s）。</p>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">8.2</span>4.2 ~ 4.3 存储过程与存储函数一页语法速查表</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th style="width:20%;">主题</th><th>核心语法速查</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>创建 / 调用 / 删除</td><td><code>CREATE PROCEDURE p([IN|OUT|INOUT x 类型]) BEGIN ... END;</code> · <code>CALL p(...);</code> · <code>DROP PROCEDURE IF EXISTS p;</code></td></tr>
+                  <tr><td>查看存储过程</td><td><code>SELECT * FROM INFORMATION_SCHEMA.ROUTINES WHERE ROUTINE_SCHEMA='库名';</code> · <code>SHOW CREATE PROCEDURE p;</code></td></tr>
+                  <tr><td>系统变量</td><td><code>SHOW [SESSION|GLOBAL] VARIABLES [LIKE '...'];</code> · <code>SELECT @@[session|global].变量;</code> · <code>SET [SESSION|GLOBAL] 变量=值;</code></td></tr>
+                  <tr><td>用户定义变量</td><td><code>SET @v := 表达式;</code> · <code>SELECT @v := 表达式;</code> · <code>SELECT 列 INTO @v FROM 表;</code> · <code>SELECT @v;</code></td></tr>
+                  <tr><td>局部变量</td><td><code>DECLARE v 类型 [DEFAULT 值];</code> · <code>SET v := 值;</code> · <code>SELECT 列 INTO v FROM 表;</code></td></tr>
+                  <tr><td>IF / CASE</td><td><code>IF c1 THEN ... ELSEIF c2 THEN ... ELSE ... END IF;</code> · <code>CASE [val] WHEN ... THEN ... ELSE ... END CASE;</code></td></tr>
+                  <tr><td>WHILE / REPEAT / LOOP</td><td><code>WHILE c DO ... END WHILE;</code> · <code>REPEAT ... UNTIL c END REPEAT;</code> · <code>lbl:LOOP ... LEAVE/ITERATE lbl; ... END LOOP lbl;</code></td></tr>
+                  <tr><td>游标四步</td><td><code>DECLARE cur CURSOR FOR select...;</code> → <code>OPEN cur;</code> → <code>FETCH cur INTO v1,v2;</code> → <code>CLOSE cur;</code></td></tr>
+                  <tr><td>条件处理程序</td><td><code>DECLARE CONTINUE|EXIT HANDLER FOR SQLSTATE '02000'|NOT FOUND|SQLWARNING|SQLEXCEPTION stmt;</code></td></tr>
+                  <tr><td>存储函数（4.3）</td><td><code>CREATE FUNCTION f(x 类型) RETURNS 类型 DETERMINISTIC|NO SQL|READS SQL DATA BEGIN ... RETURN 值; END;</code> · <code>SELECT f(实参);</code> · <code>DROP FUNCTION IF EXISTS f;</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">8.3</span>课后自测与掌握度打卡</h2>
+            <p>点击「查看解析」核对答案，勾选「已掌握」会实时更新侧边栏掌握度，并保存到浏览器本地。</p>
+
+            <div class="quiz-item" data-qid="sp_q1">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q1：在 MySQL 命令行中创建存储过程时，为什么要使用 <code>delimiter</code>？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                命令行默认把分号 <code>;</code> 当作整条 SQL 的结束符，而存储过程内部有多条以 <code>;</code> 结尾的语句。如果不先用 <code>delimiter $$</code> 更换结束符，命令行遇到过程体里的第一个分号就会提前提交并报错；创建完毕后再用 <code>delimiter ;</code> 改回即可。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="sp_q2">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q2：系统变量、用户定义变量、局部变量在“声明方式”和“作用域”上有什么区别？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                • <strong>系统变量（<code>@@</code>）：</strong>MySQL 内置，分 <code>GLOBAL</code>（所有会话，重启失效）和 <code>SESSION</code>（默认，当前会话）。<br>
+                • <strong>用户定义变量（<code>@</code>）：</strong>无需声明，未赋值直接读返回 <code>NULL</code>，作用域为当前连接。<br>
+                • <strong>局部变量（无前缀）：</strong>必须先 <code>DECLARE</code> 声明类型，作用域仅在声明它的 <code>BEGIN...END</code> 块内。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="sp_q3">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q3：为什么在 <code>SELECT</code> 语句中给用户变量赋值必须用 <code>:=</code>，而不能用 <code>=</code>？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                在 <code>SET</code> 语句里 <code>=</code> 和 <code>:=</code> 都是赋值；但在 <code>SELECT</code> 语句里 <code>=</code> 会被解析为<strong>相等比较运算符</strong>（返回 0/1/NULL），不会修改变量值。所以 <code>SELECT @a := 10;</code> 必须写 <code>:=</code>，平时也建议统一使用 <code>:=</code>。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="sp_q4">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q4：存储过程参数 <code>IN</code>、<code>OUT</code>、<code>INOUT</code> 分别代表什么？调用 <code>p4(in score, out result)</code> 时第二个参数能直接传字符串吗？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                <code>IN</code> 只输入（默认），<code>OUT</code> 只输出（返回值），<code>INOUT</code> 既输入又输出。<code>OUT</code> 参数在调用时<strong>不能传常量/字符串</strong>，必须传入一个变量（如 <code>call p4(88, @result);</code>）用来接收返回结果。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="sp_q5">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">进阶</span> Q5：<code>WHILE</code> 和 <code>REPEAT</code> 的执行机制有什么核心区别？传入 <code>n = 0</code> 给 <code>p7</code>（while）和 <code>p8</code>（repeat）结果一样吗？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                <code>WHILE</code> 是<strong>先判断、满足继续</strong>；<code>REPEAT</code> 是<strong>先执行一次、满足 UNTIL 退出</strong>。传入 <code>n = 0</code> 时两者碰巧都输出 <code>0</code>（因为 0+0=0），但如果传入 <code>n = -5</code>，<code>p7</code> 直接不进循环输出 <code>0</code>，而 <code>p8</code> 会先执行一次 <code>total = 0 + (-5)</code>，输出 <code>-5</code>！
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="sp_q6">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">进阶</span> Q6：在 <code>p10</code>（求 1~n 偶数和）里，如果把奇数分支写成 <code>if n%2 = 1 then iterate sum; end if;</code> 会发生什么？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                会发生<strong>死循环</strong>！因为 <code>iterate sum;</code> 会直接跳过循环体后面的 <code>set n := n - 1;</code>，导致下一次进入循环时 <code>n</code> 仍是同一个奇数，无限循环下去。必须在 <code>iterate</code> 之前先把 <code>n</code> 减 1。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="sp_q7">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">进阶</span> Q7：为什么游标案例 <code>p11</code> 在不加 Handler 时，数据已经插进新表却还是报错 <code>[02000][1329]</code>？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                <code>while true do</code> 没有退出条件。所有符合条件的行都在前面的循环里正常 <code>FETCH</code> 并 <code>INSERT</code> 进了 <code>tb_user_pro</code>，但结果集读空后又多执行了一次 <code>FETCH</code>，抓不到数据就抛出状态码 <code>02000</code>（No data），导致程序异常终止且未正常关闭游标。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="sp_q8">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">进阶</span> Q8：<code>DECLARE EXIT HANDLER FOR NOT FOUND CLOSE u_cursor;</code> 中，<code>NOT FOUND</code> 对应什么？三种 <code>DECLARE</code> 的先后顺序是什么？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                • <code>NOT FOUND</code> 是所有以 <strong><code>02</code> 开头</strong>的 SQLSTATE 状态码（如 <code>02000</code>）的简写；触发后先执行 <code>CLOSE u_cursor;</code> 再 <code>EXIT</code> 退出当前块。<br>
+                • 声明顺序必须严格遵守：<strong>① 局部变量 → ② 游标 → ③ 条件处理程序（Handler）</strong>。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="sp_q9">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">进阶</span> Q9：存储函数和存储过程的核心区别是什么？为什么在 MySQL 8.0 里建存储函数不加 <code>deterministic</code> 等特性会报 <code>1418</code> 错误？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                • <strong>核心区别：</strong>存储函数<strong>必须有返回值</strong>（头部 <code>RETURNS</code> + 体内 <code>RETURN</code>）、参数<strong>只能是 <code>IN</code> 类型</strong>（且不写 <code>IN</code>），用 <code>SELECT fun1(50);</code> 调用；存储过程用 <code>CALL</code> 调用，支持 <code>IN / OUT / INOUT</code>。<br>
+                • <strong>1418 原因：</strong>MySQL 8.0 默认开启二进制日志 <code>binlog</code>，为了防止主从复制时函数产生不确定结果，强制要求声明 <code>DETERMINISTIC</code>、<code>NO SQL</code> 或 <code>READS SQL DATA</code> 特性之一。
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <div class="pager" id="pager"></div>
+        <footer class="page-footer">
+          MySQL 存储过程与存储函数学习笔记（参考 4.2 ~ 4.3 讲义） · 离线单文件 HTML · 按 <code>Ctrl + P</code> 可导出 PDF
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* ======================== 1. 路由、分章 / 单页双模式 ======================== */
+      const home = document.getElementById("view-home");
+      const reader = document.getElementById("view-reader");
+      const docs = Array.from(document.querySelectorAll(".doc"));
+      const navLinks = Array.from(document.querySelectorAll("#navList a"));
+      const mobileTitle = document.getElementById("mobileTitle");
+      const sidebar = document.getElementById("sidebar");
+      const pager = document.getElementById("pager");
+      const progress = document.getElementById("reading-progress");
+      const viewModeBtn = document.getElementById("viewModeBtn");
+
+      const titles = {
+        "01": "简介与基本语法",
+        "02": "三类变量全景",
+        "03": "条件分支：if 与 case",
+        "04": "参数机制：IN / OUT / INOUT",
+        "05": "三种循环：while / repeat / loop",
+        "06": "游标与条件处理程序",
+        "07": "存储函数（4.3）",
+        "08": "避坑、速查与课后自测"
+      };
+      const order = ["01", "02", "03", "04", "05", "06", "07", "08"];
+
+      let allInOneMode = false;
+      let currentDocId = "01";
+
+      function buildPager(id) {
+        if (allInOneMode) {
+          pager.innerHTML = "";
+          return;
+        }
+        const i = order.indexOf(id);
+        const prev = i > 0 ? order[i - 1] : null;
+        const next = i > -1 && i < order.length - 1 ? order[i + 1] : null;
+        let html = "";
+        html += prev
+          ? `<a class="prev" href="#doc-${prev}" data-doc="${prev}"><span class="lbl">上一章</span>← ${prev} ${titles[prev]}</a>`
+          : `<a class="prev" href="#home" data-home><span class="lbl">返回</span>← 全部章节首页</a>`;
+        html += next
+          ? `<a class="next" href="#doc-${next}" data-doc="${next}"><span class="lbl">下一章</span>${next} ${titles[next]} →</a>`
+          : `<a class="next" href="#home" data-home><span class="lbl">学完了</span>返回首页 →</a>`;
+        pager.innerHTML = html;
+      }
+
+      function highlightNav(id) {
+        navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("data-doc") === id));
+      }
+
+      function showDoc(id) {
+        if (!titles[id]) return;
+        currentDocId = id;
+        home.hidden = true;
+        reader.hidden = false;
+
+        if (allInOneMode) {
+          docs.forEach(d => (d.hidden = false));
+          mobileTitle.textContent = "存储过程与函数 · 单页全文模式";
+          document.title = "MySQL 存储过程与存储函数学习笔记（全文）";
+          highlightNav(id);
+          buildPager(id);
+          const target = document.getElementById("anchor-" + id);
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          docs.forEach(d => (d.hidden = d.getAttribute("data-doc") !== id));
+          highlightNav(id);
+          mobileTitle.textContent = id + " " + titles[id];
+          document.title = titles[id] + " · 存储过程与函数笔记";
+          buildPager(id);
+          window.scrollTo(0, 0);
+          progress.style.width = "0%";
+        }
+        sidebar.classList.remove("open");
+      }
+
+      function showHome() {
+        home.hidden = false;
+        reader.hidden = true;
+        docs.forEach(d => (d.hidden = true));
+        navLinks.forEach(a => a.classList.remove("active"));
+        document.title = "MySQL 存储过程与存储函数学习笔记（4.2 + 4.3 全章图解）";
+        window.scrollTo(0, 0);
+        progress.style.width = "0%";
+      }
+
+      window.toggleAllMode = function () {
+        allInOneMode = !allInOneMode;
+        viewModeBtn.textContent = allInOneMode ? "切回分章阅读" : "切换单页长文";
+        showDoc(currentDocId);
+      };
+
+      document.addEventListener("click", function (e) {
+        const docTrigger = e.target.closest("a[data-doc], .entry-card[data-doc], button[data-doc]");
+        if (docTrigger) {
+          e.preventDefault();
+          const id = docTrigger.getAttribute("data-doc");
+          if (location.hash !== "#doc-" + id) location.hash = "doc-" + id;
+          showDoc(id);
+          return;
+        }
+        if (e.target.closest("[data-home]")) {
+          e.preventDefault();
+          if (location.hash !== "#home") location.hash = "home";
+          showHome();
+          return;
+        }
+        if (e.target.closest("[data-theme-toggle]")) {
+          toggleTheme();
+        }
+      });
+
+      function route() {
+        const hash = location.hash.replace("#", "");
+        if (hash.startsWith("doc-") && titles[hash.slice(4)]) {
+          showDoc(hash.slice(4));
+        } else {
+          showHome();
+        }
+      }
+      window.addEventListener("hashchange", route);
+
+      /* ======================== 2. 双主题切换（与首页 reading-library-theme 同步） ======================== */
+      const THEME_KEY = "reading-library-theme";
+      const LEGACY_THEME_KEY = "mysql_sp_notes_theme_v1";
+
+      function applyTheme(theme) {
+        if (theme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
+            btn.textContent = btn.classList.contains("topbar-btn") && !btn.style.width ? "☀️ 浅色" : "☀️ 切换浅色模式";
+          });
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
+            btn.textContent = btn.classList.contains("topbar-btn") && !btn.style.width ? "🌙 深色" : "🌙 切换深色模式";
+          });
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const next = isDark ? "light" : "dark";
+        applyTheme(next);
+        try {
+          localStorage.setItem(THEME_KEY, next);
+          localStorage.setItem(LEGACY_THEME_KEY, next);
+        } catch (e) {}
+      }
+
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+
+      /* ======================== 3. 代码块一键复制 ======================== */
+      document.querySelectorAll(".copy-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+          const code = btn.closest(".code-block").querySelector("pre").innerText;
+          const ok = () => {
+            btn.textContent = "已复制 ✓";
+            btn.classList.add("done");
+            setTimeout(() => { btn.textContent = "复制"; btn.classList.remove("done"); }, 1500);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(ok, ok);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (err) {}
+            document.body.removeChild(ta);
+            ok();
+          }
+        });
+      });
+
+      /* ======================== 4. 移动端目录与滚动进度 ======================== */
+      document.getElementById("menuToggle").addEventListener("click", () => {
+        sidebar.classList.toggle("open");
+      });
+      document.addEventListener("click", e => {
+        if (window.innerWidth <= 920 && !sidebar.contains(e.target) && !e.target.closest("#menuToggle")) {
+          sidebar.classList.remove("open");
+        }
+      });
+
+      window.addEventListener("scroll", () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+        progress.style.width = pct + "%";
+
+        if (allInOneMode && !reader.hidden) {
+          let activeId = order[0];
+          docs.forEach(d => {
+            if (d.getBoundingClientRect().top <= 130) activeId = d.getAttribute("data-doc");
+          });
+          highlightNav(activeId);
+        }
+      }, { passive: true });
+
+      /* ======================== 5. 互动实验室 1：参数传递模拟器 ======================== */
+      let paramMode = "p4";
+
+      window.setParamMode = function (mode) {
+        paramMode = mode;
+        document.getElementById("pLabBtn4").classList.toggle("active", mode === "p4");
+        document.getElementById("pLabBtn5").classList.toggle("active", mode === "p5");
+        const input = document.getElementById("pLabVal");
+        if (mode === "p5" && Number(input.value) <= 100) input.value = 198;
+        if (mode === "p4" && Number(input.value) > 100) input.value = 92;
+        renderParamLab();
+      };
+
+      window.quickScore = function (val) {
+        document.getElementById("pLabVal").value = val;
+        if (val > 100 && paramMode === "p4") {
+          setParamMode("p5");
+          document.getElementById("pLabVal").value = val;
+        }
+        renderParamLab();
+      };
+
+      window.renderParamLab = function () {
+        const raw = Number(document.getElementById("pLabVal").value);
+        const val = Number.isNaN(raw) ? 0 : raw;
+        const callEl = document.getElementById("pLabCall");
+        const slotsEl = document.getElementById("pLabSlots");
+        const descEl = document.getElementById("pLabDesc");
+
+        if (paramMode === "p4") {
+          const grade = val >= 85 ? "优秀" : val >= 60 ? "及格" : "不及格";
+          callEl.textContent = `CALL p4(${val}, @result);   →   SELECT @result;`;
+          slotsEl.innerHTML = `
+            <div class="param-slot in-box">
+              <div class="k">调用前（传入 IN）</div>
+              <div class="v">score = ${val}<br>@result = NULL</div>
+            </div>
+            <div class="param-slot proc-box">
+              <div class="k">p4 过程体内部判断</div>
+              <div class="v">${val >= 85 ? "score >= 85 ✓" : val >= 60 ? "score >= 60 ✓" : "else 分支 ✓"}<br>result := '${grade}'</div>
+            </div>
+            <div class="param-slot out-box">
+              <div class="k">调用后（写回 OUT）</div>
+              <div class="v">@result = '${grade}'</div>
+            </div>
+          `;
+          descEl.innerHTML = `<strong>说明：</strong>第 1 个参数 <code>score</code> 是 <code>IN</code>，直接传字面量 <code>${val}</code>；第 2 个参数 <code>result</code> 是 <code>OUT</code>，必须传用户变量 <code>@result</code> 来接收写回的 <code>'${grade}'</code>。`;
+        } else {
+          const half = +(val * 0.5).toFixed(2);
+          callEl.textContent = `SET @score = ${val};   CALL p5(@score);   SELECT @score;`;
+          slotsEl.innerHTML = `
+            <div class="param-slot in-box">
+              <div class="k">调用前（先赋值 @score）</div>
+              <div class="v">@score = ${val}</div>
+            </div>
+            <div class="param-slot proc-box">
+              <div class="k">p5 内部读写 INOUT</div>
+              <div class="v">score := ${val} * 0.5<br>= ${half}</div>
+            </div>
+            <div class="param-slot out-box">
+              <div class="k">调用后（原地更新）</div>
+              <div class="v">@score = ${half}</div>
+            </div>
+          `;
+          descEl.innerHTML = `<strong>说明：</strong><code>INOUT</code> 参数 <code>score</code> 既是输入也是输出，调用前必须先 <code>SET @score = ${val}</code>，过程体内部修改后会直接覆盖原用户变量 <code>@score</code> 为 <code>${half}</code>。`;
+        }
+      };
+
+      /* ======================== 6. 互动实验室 2：游标 + Handler 单步模拟器 ======================== */
+      const sampleRows = [
+        { name: "吕布", pro: "软件工程" },
+        { name: "赵云", pro: "英语" },
+        { name: "花木兰", pro: "软件工程" },
+        { name: "大乔", pro: "舞蹈" }
+      ];
+
+      let cWithHandler = true;
+      let cStep = 0; // 0: 未开始, 1: OPEN, 2..5: FETCH 第1..4行并INSERT, 6: FETCH 空触发02000
+
+      window.setCursorMode = function (withH) {
+        cWithHandler = withH;
+        document.getElementById("cModeWith").classList.toggle("active", withH);
+        document.getElementById("cModeWithout").classList.toggle("active", !withH);
+        resetCursor();
+      };
+
+      window.resetCursor = function () {
+        cStep = 0;
+        renderCursorLab();
+      };
+
+      window.stepCursor = function () {
+        if (cStep < sampleRows.length + 2) {
+          cStep++;
+          renderCursorLab();
+        }
+      };
+
+      function renderCursorLab() {
+        const statusEl = document.getElementById("cStatusLine");
+        const ptrBadge = document.getElementById("cPtrBadge");
+        const srcEl = document.getElementById("cSourceRows");
+        const dstEl = document.getElementById("cTargetRows");
+        const dstCount = document.getElementById("cTargetCount");
+        const logEl = document.getElementById("cLog");
+        const stepBtn = document.getElementById("cStepBtn");
+
+        const fetchedCount = Math.max(0, Math.min(sampleRows.length, cStep - 1));
+        const isEof = cStep === sampleRows.length + 2;
+
+        if (cStep === 0) {
+          statusEl.textContent = "等待调用：CALL " + (cWithHandler ? "p12(30);" : "p11(30);");
+          ptrBadge.textContent = "未打开";
+          logEl.innerHTML = "点击「执行下一步」从 <code>OPEN u_cursor;</code> 开始单步跟踪。";
+          stepBtn.disabled = false;
+        } else if (cStep === 1) {
+          statusEl.textContent = "步骤 1：OPEN u_cursor;（创建 tb_user_pro 并打开游标，指针位于首行之前）";
+          ptrBadge.textContent = "已打开（准备就绪）";
+          logEl.innerHTML = "结果集已加载完毕，准备进入 <code>while true do</code> 循环。";
+          stepBtn.disabled = false;
+        } else if (!isEof) {
+          const row = sampleRows[fetchedCount - 1];
+          statusEl.textContent = `步骤 ${cStep}：FETCH → uname='${row.name}', upro='${row.pro}' → INSERT INTO tb_user_pro`;
+          ptrBadge.textContent = `指向第 ${fetchedCount} / ${sampleRows.length} 行`;
+          logEl.innerHTML = `成功抓取第 <strong>${fetchedCount}</strong> 行并写入 <code>tb_user_pro</code>，循环继续！`;
+          stepBtn.disabled = false;
+        } else {
+          if (cWithHandler) {
+            statusEl.textContent = `步骤 ${cStep}：再次 FETCH → 触发 SQLSTATE '02000' (NOT FOUND) → Handler 接管！`;
+            ptrBadge.textContent = "已关闭（正常退出）";
+            logEl.innerHTML = `<span class="pill green">✅ 优雅结束</span> <code>DECLARE EXIT HANDLER FOR NOT FOUND CLOSE u_cursor;</code> 捕获了 <code>02000</code>，自动关闭游标并正常退出存储过程，<strong>无报错</strong>！`;
+          } else {
+            statusEl.textContent = `步骤 ${cStep}：再次 FETCH → 抛出 [02000][1329] No data 异常！`;
+            ptrBadge.textContent = "异常中断（未关闭）";
+            logEl.innerHTML = `<span class="pill red">❌ 报错终止</span> 没有任何 Handler 捕获 <code>02000</code>！虽然 4 行数据已插入，但数据库直接报错并中止执行，无法走到 <code>CLOSE u_cursor;</code>。`;
+          }
+          stepBtn.disabled = true;
+        }
+
+        let srcHtml = sampleRows.map((r, idx) => {
+          const rowNo = idx + 1;
+          let cls = "cursor-row";
+          let marker = rowNo;
+          if (cStep >= 2 && !isEof && rowNo === fetchedCount) {
+            cls += " active";
+            marker = "▶";
+          } else if (rowNo < fetchedCount || isEof) {
+            cls += " done";
+            marker = "✓";
+          }
+          return `<div class="${cls}"><span>${marker}</span><span>${r.name}</span><span>${r.pro}</span></div>`;
+        }).join("");
+
+        if (isEof) {
+          srcHtml += `<div class="cursor-row ${cWithHandler ? "eof-ok" : "eof"}"><span>EOF</span><span>无更多行</span><span>${cWithHandler ? "NOT FOUND → CLOSE" : "Error 1329!"}</span></div>`;
+        }
+        srcEl.innerHTML = srcHtml;
+
+        dstCount.textContent = `${fetchedCount} 行`;
+        if (fetchedCount === 0) {
+          dstEl.innerHTML = `<div class="cursor-row"><span>—</span><span style="color:var(--text-muted);">暂无数据</span><span></span></div>`;
+        } else {
+          dstEl.innerHTML = sampleRows.slice(0, fetchedCount).map((r, idx) =>
+            `<div class="cursor-row"><span>${idx + 1}</span><span>${r.name}</span><span>${r.pro}</span></div>`
+          ).join("");
+        }
+      }
+
+      /* ======================== 7. 自测题展开与掌握度持久化 ======================== */
+      const MASTERY_KEY = "mysql_sp_mastery_v1";
+
+      window.toggleAnswer = function (btn) {
+        const ans = btn.closest(".quiz-item").querySelector(".quiz-ans");
+        const open = ans.classList.toggle("open");
+        btn.textContent = open ? "收起解析" : "查看解析";
+      };
+
+      window.updateMastery = function () {
+        const items = document.querySelectorAll(".quiz-item");
+        const state = {};
+        let checked = 0;
+        items.forEach(el => {
+          const qid = el.dataset.qid;
+          const isChecked = el.querySelector("input[type='checkbox']").checked;
+          state[qid] = isChecked;
+          if (isChecked) checked++;
+        });
+        try { localStorage.setItem(MASTERY_KEY, JSON.stringify(state)); } catch (e) {}
+        document.getElementById("mastery-text").textContent = `${checked} / ${items.length}`;
+        document.getElementById("mastery-fill").style.width = `${(checked / items.length) * 100}%`;
+      };
+
+      function loadMastery() {
+        try {
+          const raw = localStorage.getItem(MASTERY_KEY);
+          if (raw) {
+            const state = JSON.parse(raw);
+            document.querySelectorAll(".quiz-item").forEach(el => {
+              if (state[el.dataset.qid]) el.querySelector("input[type='checkbox']").checked = true;
+            });
+          }
+        } catch (e) {}
+        updateMastery();
+      }
+
+      // 初始化
+      renderParamLab();
+      renderCursorLab();
+      loadMastery();
+      route();
+    })();
+  </script>
+</body>
+</html>
