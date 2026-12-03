@@ -14,6 +14,16 @@
    ========================================================================== */
 window.NOTES = [
   {
+    id: 'mysql-lock',
+    title: 'MySQL 锁机制学习笔记（5.1 ~ 5.4）',
+    kicker: '数据库 · 锁机制',
+    desc: '覆盖全局锁、表锁（读/写锁）、元数据锁 MDL、意向锁 IS/IX、InnoDB 行级锁（S/X）、stu 表四组双客户端实验及间隙锁与临键锁，附兼容矩阵、9 大避坑与自测打卡。',
+    href: 'notes/mysql-lock-notes.html',
+    tags: ['数据库', 'MySQL', '锁', 'InnoDB', '面试'],
+    added: '2026-12-02',
+    minutes: '9 章 · 约 40 分钟'
+  },
+  {
     id: 'mysql-stored-procedure',
     title: 'MySQL 存储过程与存储函数学习笔记',
     kicker: '数据库 · 存储过程与函数',

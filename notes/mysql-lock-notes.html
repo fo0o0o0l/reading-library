@@ -1,0 +1,3375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>MySQL 锁机制学习笔记（5.1 ~ 5.4 全章图解）</title>
+  <script>(function(){try{var t=localStorage.getItem('reading-library-theme')||localStorage.getItem('mysql_lock_notes_theme_v1');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches){t='dark';}if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+  <style>
+    /* ======================== 双主题变量（浅色清爽 / One Dark 深色） ======================== */
+    :root {
+      --bg-page: #f6f7fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f3f6fc;
+      --bg-stage: #fbfcff;
+      --bg-code: #282c34;
+      --bg-code-head: #21252b;
+      --text-primary: #1f2430;
+      --text-secondary: #434c5e;
+      --text-muted: #6b7280;
+      --border-color: #e3e6ef;
+      --accent: #2f6fed;
+      --accent-soft: #e8f0ff;
+      --green: #15803d;
+      --green-soft: #e7f7ed;
+      --orange: #b45309;
+      --orange-soft: #fff4e5;
+      --red: #b42318;
+      --red-soft: #fdecec;
+      --purple: #6d28d9;
+      --purple-soft: #f1eafe;
+      --hero-bg: linear-gradient(135deg, #ffffff 0%, #f1f6ff 55%, #f6f0ff 100%);
+      --topbar-bg: rgba(246, 247, 251, 0.92);
+      --code-inline-bg: #eef1f8;
+      --node-bg: #ffffff;
+      --node-border: #dfe5f3;
+      --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.05);
+      --shadow-md: 0 8px 22px rgba(16, 24, 40, 0.09);
+      --radius: 14px;
+      --sidebar-width: 264px;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #21252b;
+      --bg-surface: #282c34;
+      --bg-subtle: #2c313a;
+      --bg-stage: #23272f;
+      --bg-code: #1b1f27;
+      --bg-code-head: #21252b;
+      --text-primary: #d7dae0;
+      --text-secondary: #abb2bf;
+      --text-muted: #7f848e;
+      --border-color: #3e4451;
+      --accent: #61afef;
+      --accent-soft: rgba(97, 175, 239, 0.14);
+      --green: #98c379;
+      --green-soft: rgba(152, 195, 121, 0.14);
+      --orange: #d19a66;
+      --orange-soft: rgba(209, 154, 102, 0.14);
+      --red: #e06c75;
+      --red-soft: rgba(224, 108, 117, 0.14);
+      --purple: #c678dd;
+      --purple-soft: rgba(198, 120, 221, 0.14);
+      --hero-bg: linear-gradient(135deg, #282c34 0%, #242b38 58%, #2b2638 100%);
+      --topbar-bg: rgba(33, 37, 43, 0.92);
+      --code-inline-bg: #323842;
+      --node-bg: #2c313a;
+      --node-border: #434a58;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.76;
+      font-size: 15px;
+      transition: background-color 0.22s, color 0.22s;
+    }
+
+    ::selection { background: var(--accent-soft); color: var(--accent); }
+
+    /* 顶部阅读进度条 */
+    #reading-progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--purple));
+      z-index: 1000;
+      transition: width 0.1s linear;
+    }
+
+    /* ======================== 通用排版组件 ======================== */
+    p { margin: 10px 0; color: var(--text-secondary); }
+    ul, ol { padding-left: 22px; margin: 10px 0 14px; color: var(--text-secondary); }
+    li { margin-bottom: 6px; }
+    strong, b { color: var(--text-primary); }
+    a { color: var(--accent); }
+
+    code {
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-inline-bg);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill.blue { background: var(--accent-soft); color: var(--accent); }
+    .pill.green { background: var(--green-soft); color: var(--green); }
+    .pill.orange { background: var(--orange-soft); color: var(--orange); }
+    .pill.red { background: var(--red-soft); color: var(--red); }
+    .pill.purple { background: var(--purple-soft); color: var(--purple); }
+
+    /* ======================== 返回阅读库入口 ======================== */
+    .lib-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .lib-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .lib-back:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .sidebar .lib-back { width: 100%; justify-content: center; font-size: 12.5px; }
+
+    /* ======================== 首页卡片入口视图 ======================== */
+    .home-main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: calc(24px + env(safe-area-inset-top)) 20px 72px;
+    }
+
+    .hero {
+      background: var(--hero-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "LOCK";
+      position: absolute;
+      right: 28px; bottom: -10px;
+      font-size: 76px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--accent);
+      opacity: 0.07;
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero h1 { font-size: 27px; line-height: 1.3; margin: 4px 0 10px; color: var(--text-primary); }
+    .hero p { margin: 0; max-width: 760px; color: var(--text-secondary); font-size: 14.5px; }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .btn-primary, .btn-ghost {
+      border-radius: 9px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+    }
+    [data-theme="dark"] .btn-primary { color: #1b1f27; }
+    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    .btn-ghost {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+      gap: 16px;
+    }
+
+    .entry-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .entry-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--accent);
+    }
+
+    .entry-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .entry-num {
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+    }
+    [data-theme="dark"] .entry-num { color: #1b1f27; }
+
+    .entry-sec {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: Consolas, monospace;
+    }
+
+    .entry-card h3 {
+      margin: 0 0 6px;
+      font-size: 16.5px;
+      color: var(--text-primary);
+    }
+
+    .entry-card p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-muted);
+      flex: 1;
+    }
+
+    .entry-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .home-footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      padding: 28px 0 0;
+    }
+
+    /* ======================== 阅读页布局 ======================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 800;
+      background: var(--topbar-bg);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-color);
+      padding: calc(9px + env(safe-area-inset-top)) 16px 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .topbar-btn.accent { color: var(--accent); }
+
+    .topbar strong {
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar .spacer { flex: 1; }
+    .menu-toggle { display: none; }
+
+    .layout { display: flex; align-items: flex-start; }
+
+    .sidebar {
+      position: sticky;
+      top: 44px;
+      flex: 0 0 var(--sidebar-width);
+      width: var(--sidebar-width);
+      height: calc(100vh - 44px);
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .brand-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .brand h2 { font-size: 16px; color: var(--text-primary); margin-bottom: 2px; }
+    .brand p { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+    .nav-list {
+      list-style: none;
+      margin: 0; padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-list a {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.2px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+
+    .nav-list a:hover { background: var(--bg-subtle); color: var(--accent); }
+    .nav-list a.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+    .nav-num {
+      width: 21px; height: 21px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .nav-list a.active .nav-num { background: var(--accent); color: #ffffff; }
+    [data-theme="dark"] .nav-list a.active .nav-num { color: #1b1f27; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .mastery-box {
+      background: var(--bg-subtle);
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12.2px;
+    }
+
+    .mastery-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .progress-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border-color);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      transition: width 0.3s ease;
+    }
+
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 24px 30px 72px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .doc-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .doc-head .no {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+    [data-theme="dark"] .doc-head .no { color: #1b1f27; }
+
+    .doc-head h1 { font-size: 24px; color: var(--text-primary); }
+    .doc-sub { color: var(--text-muted); margin: 0 0 14px; font-size: 13.5px; }
+
+    /* 正文卡片节 */
+    .card-sec {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      margin-top: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-sec h2 {
+      font-size: 19px;
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+      flex-wrap: wrap;
+    }
+
+    .card-sec h2 .num {
+      min-width: 28px; height: 26px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    [data-theme="dark"] .card-sec h2 .num { color: #1b1f27; }
+
+    .card-sec h3 {
+      font-size: 16px;
+      color: var(--text-primary);
+      margin: 20px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-sec h3::before {
+      content: "";
+      display: inline-block;
+      width: 4px; height: 15px;
+      border-radius: 2px;
+      background: var(--orange);
+    }
+
+    /* 提示框 */
+    .callout {
+      padding: 13px 16px;
+      border-radius: 10px;
+      margin: 14px 0;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .callout.ok { border-left-color: var(--green); background: var(--green-soft); }
+    .callout.warn { border-left-color: var(--orange); background: var(--orange-soft); }
+    .callout.danger { border-left-color: var(--red); background: var(--red-soft); }
+    .callout.deep { border-left-color: var(--purple); background: var(--purple-soft); }
+    .callout-title {
+      font-weight: 700;
+      color: var(--text-primary);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* 栅格卡片 */
+    .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 14px 0; }
+    .kv > div {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 13px 15px;
+      font-size: 13.8px;
+      color: var(--text-secondary);
+    }
+    .kv b { display: block; margin-bottom: 5px; font-size: 14.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+
+    .mini-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 15px 16px;
+    }
+    .mini-card h4 {
+      font-size: 15px;
+      color: var(--text-primary);
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-card p, .mini-card ul { font-size: 13.6px; margin-bottom: 0; }
+
+    /* 步骤与图解舞台（源自 02 架构） */
+    .step { display: grid; grid-template-columns: 40px 1fr; gap: 14px; margin: 16px 0; }
+    .step .idx {
+      width: 34px; height: 34px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .step h4 { margin: 4px 0 6px; font-size: 15px; color: var(--text-primary); }
+    .step p { margin: 4px 0; font-size: 14px; }
+
+    .stage {
+      background: var(--bg-stage);
+      border: 1px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+    .stage-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 6px 0;
+    }
+    .node {
+      background: var(--node-bg);
+      border: 1px solid var(--node-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .node.primary { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .node.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); font-weight: 600; }
+    .node.warn { background: var(--orange-soft); border-color: var(--orange); color: var(--orange); font-weight: 600; }
+    .node.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); font-weight: 600; }
+    .node.purple { background: var(--purple-soft); border-color: var(--purple); color: var(--purple); font-weight: 600; }
+    .arrow { color: var(--text-muted); font-size: 16px; font-weight: 700; }
+
+    /* 嵌套作用域图 */
+    .scope-outer {
+      border: 2px solid var(--purple);
+      background: var(--purple-soft);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+    .scope-mid {
+      border: 2px solid var(--accent);
+      background: var(--accent-soft);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-top: 10px;
+    }
+    .scope-inner {
+      border: 2px solid var(--green);
+      background: var(--green-soft);
+      border-radius: 9px;
+      padding: 12px 14px;
+      margin-top: 10px;
+    }
+    .scope-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .scope-desc { font-size: 12.8px; color: var(--text-secondary); margin-top: 4px; }
+
+    /* 表格 */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 14px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; text-align: left; }
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-weight: 700;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* One Dark 代码块（浅/深主题始终保持高对比 One Dark） */
+    .code-block {
+      background: var(--bg-code);
+      color: #abb2bf;
+      border: 1px solid #3b4048;
+      border-radius: 10px;
+      margin: 13px 0 16px;
+      overflow: hidden;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      background: var(--bg-code-head);
+      border-bottom: 1px solid #3b4048;
+      font-size: 12px;
+      color: #8b919d;
+    }
+    .code-head .src { color: #98c379; font-weight: 600; }
+    .copy-btn {
+      background: #323842;
+      border: none;
+      color: #abb2bf;
+      padding: 3px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.15s;
+    }
+    .copy-btn:hover { background: #61afef; color: #1b1f27; }
+    .copy-btn.done { background: #98c379; color: #1b1f27; }
+
+    pre {
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 13.2px;
+      line-height: 1.66;
+    }
+    pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+
+    /* One Dark 语法高亮 */
+    .kw { color: #c678dd; font-weight: 600; }
+    .str { color: #98c379; }
+    .num { color: #d19a66; }
+    .fn { color: #61afef; }
+    .type { color: #e5c07b; }
+    .var { color: #e06c75; }
+    .cmt { color: #5c6370; font-style: italic; }
+
+    /* 报错条（还原 PDF 红色报错条风格） */
+    .err-bar {
+      background: var(--red-soft);
+      border: 1px solid var(--red);
+      color: var(--red);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-family: Consolas, monospace;
+      font-size: 12.8px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+
+    /* ======================== 互动实验室（源自 01 架构升级） ======================== */
+    .lab-box {
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px;
+      background: var(--bg-subtle);
+      margin: 16px 0;
+    }
+    .lab-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .lab-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 12px 0 14px;
+    }
+    .lab-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 12.8px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .lab-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .lab-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    [data-theme="dark"] .lab-btn.active { color: #1b1f27; }
+    .lab-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .lab-input {
+      width: 96px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: Consolas, monospace;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .lab-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 15px;
+    }
+
+    .param-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .param-slot {
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 11px 12px;
+      text-align: center;
+      background: var(--bg-subtle);
+    }
+    .param-slot.in-box { border-color: var(--accent); background: var(--accent-soft); }
+    .param-slot.proc-box { border-color: var(--purple); background: var(--purple-soft); }
+    .param-slot.out-box { border-color: var(--green); background: var(--green-soft); }
+    .param-slot .k { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+    .param-slot .v { font-family: Consolas, monospace; font-size: 14px; font-weight: 800; color: var(--text-primary); }
+
+    /* 游标单步实验室 */
+    .cursor-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 14px;
+      margin-top: 12px;
+    }
+    .cursor-table-box {
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      overflow: hidden;
+      background: var(--bg-subtle);
+    }
+    .cursor-table-head {
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+    }
+    .cursor-row {
+      display: grid;
+      grid-template-columns: 36px 1fr 1fr;
+      padding: 6px 11px;
+      font-size: 13px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      transition: background 0.15s;
+    }
+    .cursor-row:last-child { border-bottom: none; }
+    .cursor-row.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .cursor-row.done { opacity: 0.65; }
+    .cursor-row.eof {
+      background: var(--red-soft);
+      color: var(--red);
+      font-weight: 700;
+    }
+    .cursor-row.eof-ok {
+      background: var(--green-soft);
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    /* 避坑卡片 & 自测卡片 */
+    .pitfall-card {
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      background: var(--bg-subtle);
+    }
+    .pitfall-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .pitfall-title { font-weight: 700; font-size: 14.8px; color: var(--text-primary); }
+    .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+    .bad-box, .good-box {
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+      color: var(--text-primary);
+    }
+    .bad-box { background: var(--red-soft); border: 1px solid rgba(224, 108, 117, 0.35); }
+    .good-box { background: var(--green-soft); border: 1px solid rgba(152, 195, 121, 0.35); }
+    .pitfall-note { font-size: 13.5px; margin: 0; }
+
+    .quiz-item {
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 15px 17px;
+      margin-bottom: 12px;
+      background: var(--bg-subtle);
+    }
+    .quiz-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .quiz-q { font-weight: 700; color: var(--text-primary); font-size: 14.6px; }
+    .quiz-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none;
+    }
+    .quiz-actions { margin-top: 10px; }
+    .toggle-ans-btn {
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .toggle-ans-btn:hover { background: var(--accent); color: #ffffff; }
+    [data-theme="dark"] .toggle-ans-btn:hover { color: #1b1f27; }
+
+    .quiz-ans {
+      display: none;
+      margin-top: 11px;
+      padding-top: 11px;
+      border-top: 1px dashed var(--border-color);
+      font-size: 13.8px;
+      color: var(--text-secondary);
+    }
+    .quiz-ans.open { display: block; }
+
+    /* 上一篇 / 下一篇 */
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .pager a {
+      flex: 1;
+      display: block;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .pager a:hover { border-color: var(--accent); color: var(--accent); }
+    .pager a.next { text-align: right; }
+    .pager .lbl { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 400; margin-bottom: 2px; }
+
+    footer.page-footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      margin-top: 28px;
+    }
+
+    /* ======================== 响应式 & 打印 ======================== */
+    @media (max-width: 920px) {
+      .sidebar {
+        position: fixed;
+        left: 0; top: 44px;
+        z-index: 900;
+        transform: translateX(-100%);
+        transition: transform 0.22s ease;
+        box-shadow: var(--shadow-md);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .menu-toggle { display: inline-block; }
+      .content { padding: 18px 14px 60px; }
+      .card-sec { padding: 18px 16px; }
+      .grid-2, .grid-3, .compare-row, .param-grid, .cursor-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .home-main { padding: calc(16px + env(safe-area-inset-top)) 14px 54px; }
+      .hero { padding: 22px 18px; }
+      .hero h1 { font-size: 22px; }
+      .cards { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      .sidebar, .topbar, .lib-bar, #reading-progress, .copy-btn, .lab-controls, .pager { display: none !important; }
+      .content { padding: 0; max-width: 100%; }
+      .quiz-ans { display: block !important; }
+      .card-sec { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="reading-progress"></div>
+  <!-- ==================== 首页：卡片总览入口 ==================== -->
+  <div id="view-home">
+    <div class="home-main">
+      <div class="lib-bar">
+        <a class="lib-back" href="../index.html">← 返回阅读库</a>
+      </div>
+      <header class="hero">
+        <div class="hero-top">
+          <div class="hero-tags">
+            <span class="tag">2.进阶 · 第 5 章</span>
+            <span class="tag">全局锁 / 表级锁 / 行级锁</span>
+            <span class="tag">9 章图解 + 双客户端实验</span>
+          </div>
+          <button class="btn-ghost" data-theme-toggle>🌙 切换深色模式</button>
+        </div>
+        <h1>MySQL 锁机制学习笔记</h1>
+        <p>
+          按讲义 <strong>5.1 概述 ~ 5.4 行级锁</strong> 的完整脉络拆分为 <strong>9 个模块</strong>：从「锁与粒度全景 → 全局锁 → 表锁 → 元数据锁 → 意向锁 → 行级锁与加锁规则 → 四组双客户端实验 → 间隙锁与临键锁 → 兼容矩阵与自测」，所有客户端演示都改写为左右双栏可复制的 SQL，配合流程演示与掌握度打卡。
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary" data-doc="01">从第 01 章开始学习 →</button>
+          <button class="btn-ghost" data-doc="09">直达兼容矩阵 &amp; 课后自测</button>
+        </div>
+      </header>
+
+      <div class="cards">
+        <div class="entry-card" data-doc="01">
+          <div class="entry-top">
+            <span class="entry-num">01</span>
+            <span class="entry-sec">5.1</span>
+          </div>
+          <h3>锁的由来与粒度全景</h3>
+          <p>为什么并发访问共享数据必须加锁，以及全局锁、表级锁、行级锁三层粒度在冲突概率与并发度上的取舍。</p>
+          <div class="entry-tags">
+            <span class="pill blue">并发一致性</span>
+            <span class="pill purple">三层粒度</span>
+            <span class="pill green">全景图</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="02">
+          <div class="entry-top">
+            <span class="entry-num">02</span>
+            <span class="entry-sec">5.2.1 ~ 5.2.3</span>
+          </div>
+          <h3>全局锁：全库备份的一致性</h3>
+          <p>FTWRL 让整个实例进入只读状态，用库存表与订单表备份错位的例子说明为什么必须先加锁，以及主从两侧的代价与替代方案。</p>
+          <div class="entry-tags">
+            <span class="pill red">flush tables with read lock</span>
+            <span class="pill orange">备份时序</span>
+            <span class="pill green">mysqldump</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="03">
+          <div class="entry-top">
+            <span class="entry-num">03</span>
+            <span class="entry-sec">5.3.1 ~ 5.3.2</span>
+          </div>
+          <h3>表级锁：读锁与写锁</h3>
+          <p>表级锁的三大分类，以及 lock tables 加读锁 / 写锁后，本会话与其他会话在读写上的四种组合结果。</p>
+          <div class="entry-tags">
+            <span class="pill blue">lock tables</span>
+            <span class="pill purple">读锁 / 写锁</span>
+            <span class="pill green">兼容矩阵</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="04">
+          <div class="entry-top">
+            <span class="entry-num">04</span>
+            <span class="entry-sec">5.3.3</span>
+          </div>
+          <h3>元数据锁 MDL</h3>
+          <p>访问表时系统自动加锁，DML 拿 MDL 读锁、DDL 拿 MDL 写锁，解释为什么一个未提交的事务能把 ALTER 卡住。</p>
+          <div class="entry-tags">
+            <span class="pill purple">SHARED_READ</span>
+            <span class="pill red">EXCLUSIVE</span>
+            <span class="pill green">metadata_locks</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="05">
+          <div class="entry-top">
+            <span class="entry-num">05</span>
+            <span class="entry-sec">5.3.4</span>
+          </div>
+          <h3>意向锁 IS / IX</h3>
+          <p>没有意向锁时表锁要逐行判断，有了表级意向标记后一步就能裁决，附 IS / IX 的兼容关系与查看方式。</p>
+          <div class="entry-tags">
+            <span class="pill orange">减少表锁检查</span>
+            <span class="pill blue">IS / IX</span>
+            <span class="pill green">data_locks</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="06">
+          <div class="entry-top">
+            <span class="entry-num">06</span>
+            <span class="entry-sec">5.4.1 ~ 5.4.2</span>
+          </div>
+          <h3>行级锁：S / X 与加锁规则</h3>
+          <p>行锁锁的是索引项，共享锁与排他锁的兼容矩阵，各类 SQL 自动加什么锁，以及 RR 下的 next-key 扫描。</p>
+          <div class="entry-tags">
+            <span class="pill blue">S / X</span>
+            <span class="pill purple">索引项加锁</span>
+            <span class="pill green">RR 隔离级别</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="07">
+          <div class="entry-top">
+            <span class="entry-num">07</span>
+            <span class="entry-sec">5.4.2 演示</span>
+          </div>
+          <h3>stu 表四组双客户端实验</h3>
+          <p>普通查询不加锁、共享锁与排他锁的兼容与互斥、排他锁直到提交才释放，以及无索引条件导致行锁升级为表锁。</p>
+          <div class="entry-tags">
+            <span class="pill blue">四组实验</span>
+            <span class="pill red">升级表锁</span>
+            <span class="pill green">加索引验证</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="08">
+          <div class="entry-top">
+            <span class="entry-num">08</span>
+            <span class="entry-sec">5.4.3</span>
+          </div>
+          <h3>间隙锁与临键锁</h3>
+          <p>三条加锁优化规则：唯一索引等值未命中退化为间隙锁、非唯一索引等值退化为间隙锁、范围查询一直扫到第一个不满足的值。</p>
+          <div class="entry-tags">
+            <span class="pill purple">Gap Lock</span>
+            <span class="pill orange">Next-Key</span>
+            <span class="pill green">防幻读</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="09">
+          <div class="entry-top">
+            <span class="entry-num">09</span>
+            <span class="entry-sec">总结与自测</span>
+          </div>
+          <h3>兼容矩阵、避坑与课后自测</h3>
+          <p>三层锁的总览与兼容矩阵、9 个高频踩坑对比、全章语法速查表，以及 9 道分层自测题（进度自动保存）。</p>
+          <div class="entry-tags">
+            <span class="pill red">9 大避坑</span>
+            <span class="pill blue">语法速查</span>
+            <span class="pill green">自测打卡</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-footer">
+        参考来源：MySQL 进阶篇 5. 锁讲义（5.1 ~ 5.4 全章） · 离线单文件 HTML · 按 <code>Ctrl + P</code> 可导出 PDF
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 阅读页：侧边栏 + 分章正文 + 进度打卡 ==================== -->
+  <div id="view-reader" hidden>
+    <div class="topbar">
+      <a class="topbar-btn accent" href="../index.html">← 阅读库</a>
+      <button class="topbar-btn accent" data-home>全部章节</button>
+      <strong id="mobileTitle">MySQL 锁笔记</strong>
+      <span class="spacer"></span>
+      <button class="topbar-btn" id="viewModeBtn" onclick="toggleAllMode()">切换单页长文</button>
+      <button class="topbar-btn" data-theme-toggle>🌙 深色</button>
+      <button class="topbar-btn menu-toggle" id="menuToggle">目录</button>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        <a class="lib-back" href="../index.html">← 返回阅读库</a>
+        <div class="brand">
+          <span class="brand-badge">5.1 ~ 5.4 · 全 9 章</span>
+          <h2>MySQL 锁机制笔记</h2>
+          <p>粒度图解 · 双客户端实验 · 自测打卡</p>
+        </div>
+
+        <ul class="nav-list" id="navList">
+          <li><a href="#doc-01" data-doc="01"><span class="nav-num">01</span>锁的由来与粒度全景</a></li>
+          <li><a href="#doc-02" data-doc="02"><span class="nav-num">02</span>全局锁与全库备份</a></li>
+          <li><a href="#doc-03" data-doc="03"><span class="nav-num">03</span>表锁：读锁与写锁</a></li>
+          <li><a href="#doc-04" data-doc="04"><span class="nav-num">04</span>元数据锁 MDL</a></li>
+          <li><a href="#doc-05" data-doc="05"><span class="nav-num">05</span>意向锁 IS / IX</a></li>
+          <li><a href="#doc-06" data-doc="06"><span class="nav-num">06</span>行级锁与加锁规则</a></li>
+          <li><a href="#doc-07" data-doc="07"><span class="nav-num">07</span>stu 表四组实验</a></li>
+          <li><a href="#doc-08" data-doc="08"><span class="nav-num">08</span>间隙锁与临键锁</a></li>
+          <li><a href="#doc-09" data-doc="09"><span class="nav-num">09</span>兼容矩阵与自测</a></li>
+        </ul>
+
+        <div class="sidebar-footer">
+          <div class="mastery-box">
+            <div class="mastery-header">
+              <span>自测掌握进度</span>
+              <span id="mastery-text">0 / 9</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="mastery-fill"></div>
+            </div>
+          </div>
+          <button class="topbar-btn" style="width:100%;" data-theme-toggle>🌙 切换深色模式</button>
+        </div>
+      </aside>
+
+      <main class="content" id="contentArea">
+
+        <!-- ==================== 第 01 章 ==================== -->
+        <article class="doc" data-doc="01" id="anchor-01" hidden>
+          <div class="doc-head"><span class="no">01</span><h1>锁的由来与粒度全景</h1></div>
+          <p class="doc-sub">对应讲义：5.1 概述　·　目标：理解锁解决什么问题，记住全局 / 表级 / 行级三层粒度与各自的取舍</p>
+
+          <section class="card-sec">
+            <h2><span class="num">1.1</span>锁到底在协调什么（5.1）</h2>
+            <p>
+              锁是计算机<strong>协调多个进程或线程并发访问某一资源的机制</strong>。数据库里的资源不止 CPU、内存、磁盘 I/O 这些计算资源，
+              <strong>数据本身也是多个用户共享的资源</strong>：同一行库存、同一条订单记录，随时可能被多个客户端同时读写。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">并发场景：三个客户端同时盯上同一行数据</div>
+              <div class="flow">
+                <div class="node">客户端 A：查库存</div>
+                <div class="node">客户端 B：查库存</div>
+                <div class="node">客户端 C：查库存</div>
+                <div class="arrow">──▶</div>
+                <div class="node primary">tb_stock.id = 1（库存 1 件）</div>
+              </div>
+              <div class="flow" style="margin-top:10px;">
+                <div class="node bad">A 读到 1 件，准备扣减</div>
+                <div class="node bad">B 也读到 1 件，准备扣减</div>
+                <div class="arrow">──▶</div>
+                <div class="node ok">若没有锁：两人都扣成功，库存变成 -1（超卖）</div>
+              </div>
+            </div>
+
+            <p>
+              因此「如何保证数据并发访问的<strong>一致性、有效性</strong>」是所有数据库都必须解决的问题；而
+              <strong>锁冲突又是影响数据库并发访问性能的重要因素</strong>。锁既重要，也复杂，本笔记就按粒度把它拆开看。
+            </p>
+
+            <div class="callout">
+              <span class="callout-title">📌 一句话理解锁的本质</span>
+              锁 = 在「数据」这个共享资源上贴的<strong>占用标签</strong>。标签的范围越大，越不容易出错，但能同时进来的人越少；
+              范围越小，并发越高，但管理器要维护的标签数量越多。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">1.2</span>按粒度分三层：全局锁 → 表级锁 → 行级锁</h2>
+            <p>MySQL 中的锁，按照<strong>锁的粒度</strong>分为以下三类：</p>
+
+            <div class="stage">
+              <div class="stage-title">粒度由大到小：锁住的东西越来越少，并发度越来越高</div>
+              <div class="scope-outer">
+                <div class="scope-label"><span class="pill purple">全局锁</span> 锁定数据库中的所有表</div>
+                <div class="scope-desc">整个实例进入只读状态，典型场景是全库逻辑备份</div>
+                <div class="scope-mid">
+                  <div class="scope-label"><span class="pill blue">表级锁</span> 每次操作锁住整张表</div>
+                  <div class="scope-desc">锁定粒度大、冲突概率最高、并发度最低；MyISAM、InnoDB、BDB 都支持</div>
+                  <div class="scope-inner">
+                    <div class="scope-label"><span class="pill green">行级锁</span> 每次操作锁住对应的行数据</div>
+                    <div class="scope-desc">锁定粒度最小、冲突概率最低、并发度最高；应用在 InnoDB 存储引擎中</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>粒度</th>
+                    <th>锁定对象</th>
+                    <th>典型命令</th>
+                    <th>冲突概率</th>
+                    <th>并发度</th>
+                    <th>适用引擎</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>全局锁</strong></td>
+                    <td>整个数据库实例</td>
+                    <td><code>flush tables with read lock</code></td>
+                    <td><span class="pill red">最高</span></td>
+                    <td><span class="pill red">最低</span></td>
+                    <td>所有引擎（Server 层）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>表级锁</strong></td>
+                    <td>整张表</td>
+                    <td><code>lock tables 表名 read/write</code></td>
+                    <td><span class="pill orange">较高</span></td>
+                    <td><span class="pill orange">较低</span></td>
+                    <td>MyISAM、InnoDB、BDB</td>
+                  </tr>
+                  <tr>
+                    <td><strong>行级锁</strong></td>
+                    <td>索引项 / 对应行</td>
+                    <td><code>select ... for update</code> / 自动加锁</td>
+                    <td><span class="pill green">最低</span></td>
+                    <td><span class="pill green">最高</span></td>
+                    <td>仅 InnoDB</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout deep">
+              <span class="callout-title">🧭 全章主线</span>
+              后面每一节其实都在回答同一个问题：<strong>这次操作到底锁住了多大一片数据？</strong>
+              全局锁锁住整个实例，表锁锁住一张表，行锁锁住索引项 —— 范围越小，越要借助索引，也越容易出现「你以为只锁了一行，其实锁了一片」的情况。
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 02 章 ==================== -->
+        <article class="doc" data-doc="02" id="anchor-02" hidden>
+          <div class="doc-head"><span class="no">02</span><h1>全局锁：全库逻辑备份的一致性</h1></div>
+          <p class="doc-sub">对应讲义：5.2.1 介绍 &amp; 5.2.2 语法 &amp; 5.2.3 特点　·　目标：说清为什么备份前必须加锁，以及加锁的代价</p>
+
+          <section class="card-sec">
+            <h2><span class="num">2.1</span>什么是全局锁（5.2.1）</h2>
+            <p>
+              全局锁就是<strong>对整个数据库实例加锁</strong>，加锁后整个实例就处于<strong>只读状态</strong>：
+              后续的 <strong>DML 写语句</strong>（insert / update / delete）、<strong>DDL 语句</strong>（alter / drop），
+              以及<strong>更新类事务的提交语句</strong>都将被阻塞，但 <strong>DQL 查询</strong>仍可执行。
+            </p>
+            <p>
+              其典型的使用场景是做<strong>全库的逻辑备份</strong>，对所有的表进行锁定，从而获取一致性视图，保证数据的完整性。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">加锁后各类语句的通行情况</div>
+              <div class="flow">
+                <div class="node ok">select（DQL）✓ 可执行</div>
+                <div class="node bad">insert / update / delete（DML 写）✗ 阻塞</div>
+                <div class="node bad">alter / drop（DDL）✗ 阻塞</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node warn">更新类事务的 commit ✗ 阻塞</div>
+                <div class="arrow">──▶</div>
+                <div class="node primary">整个实例 = 只读</div>
+                <div class="arrow">──▶</div>
+                <div class="node">备份本身是查询，不受影响</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.2</span>为什么全库备份必须加锁？</h2>
+            <p>假设数据库里有三张表：<code>tb_stock</code>（库存表）、<code>tb_order</code>（订单表）、<code>tb_orderlog</code>（订单日志表）。</p>
+
+            <h3>A. 先看不加全局锁会发生什么</h3>
+            <div class="stage">
+              <div class="stage-title">不加锁的备份时序：业务穿插在三次备份之间</div>
+              <div class="flow">
+                <div class="node">① 备份 tb_stock</div>
+                <div class="arrow">──▶</div>
+                <div class="node ok">备份里库存 = 100</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node warn">② 业务下单</div>
+                <div class="arrow">──▶</div>
+                <div class="node bad">tb_stock 100 → 99，tb_order 新增 1 条</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node">③ 备份 tb_order</div>
+                <div class="arrow">──▶</div>
+                <div class="node bad">备份里含这张新订单</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node warn">④ 业务写订单日志</div>
+                <div class="arrow">──▶</div>
+                <div class="node">⑤ 备份 tb_orderlog</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node bad">最终备份：库存 100 + 新订单 → 库存没减却有订单，数据不一致</div>
+              </div>
+            </div>
+            <p>
+              此时备份出来的数据是存在问题的：<strong>tb_stock 表与 tb_order 表的数据不一致</strong>（备份里有最新操作的订单信息，但库存数没减）。
+            </p>
+
+            <h3>B. 再看加了全局锁之后</h3>
+            <div class="stage">
+              <div class="stage-title">加锁后的备份时序：备份期间数据被冻结</div>
+              <div class="flow">
+                <div class="node primary">① flush tables with read lock</div>
+                <div class="arrow">──▶</div>
+                <div class="node">实例进入只读</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node bad">② 业务下单请求被阻塞</div>
+                <div class="arrow">──▶</div>
+                <div class="node warn">库存 / 订单 / 日志都不再变化</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node ok">③ 依次备份三张表（纯查询）</div>
+                <div class="arrow">──▶</div>
+                <div class="node ok">一致性视图 ✓</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node primary">④ unlock tables</div>
+                <div class="arrow">──▶</div>
+                <div class="node">恢复读写</div>
+              </div>
+            </div>
+            <p>
+              对数据库进行逻辑备份之前先加全局锁，其他 DDL、DML 全部阻塞，但可以执行 DQL，也就是<strong>只读状态</strong>；
+              而备份本身就是查询操作。数据在备份过程中不会变化，自然就保证了<strong>一致性和完整性</strong>。
+            </p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.3</span>语法：加锁 → 备份 → 释放（5.2.2）</h2>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 5.2.2 全局锁三步</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ① 加全局锁：整个实例进入只读状态</span>
+<span class="kw">flush tables with read lock</span> ;
+
+<span class="cmt">-- ② 数据备份（在操作系统命令行执行，不是在 MySQL 客户端里）</span>
+<span class="cmt">-- 语法：mysqldump -u用户名 -p密码 数据库名 &gt; 导出文件.sql</span>
+mysqldump -uroot -p1234 itcast &gt; itcast.sql
+
+<span class="cmt">-- ③ 备份完成，释放锁</span>
+<span class="kw">unlock tables</span> ;</code></pre>
+            </div>
+
+            <div class="callout">
+              <span class="callout-title">📌 操作顺序不要颠倒</span>
+              一定要<strong>先加锁再开始备份</strong>，备份结束后立刻 <code>unlock tables</code>。
+              如果在备份完成前就释放锁，中间的业务写入会让备份再次失去一致性。数据备份的相关指令，在 MySQL 管理章节还会详细讲解。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.4</span>特点：全局锁是很“重”的操作（5.2.3）</h2>
+            <p>数据库中加全局锁是一个比较重的操作，主要存在以下两个问题：</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>备份位置</th><th>备份期间的影响</th><th>后果</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>主库</strong></td>
+                    <td>备份期间不能执行更新</td>
+                    <td><span class="pill red">业务基本停摆</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>从库</strong></td>
+                    <td>从库不能执行主库同步过来的 binlog</td>
+                    <td><span class="pill orange">导致主从延迟</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p>所以在 InnoDB 引擎中，我们可以在备份时加上参数 <code>--single-transaction</code> 来完成<strong>不加锁的一致性数据备份</strong>：</p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 5.2.3 InnoDB 无锁一致性备份</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 借助 MVCC 快照读完成一致性备份，备份期间不阻塞业务写入</span>
+mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &gt; itcast.sql</code></pre>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ 选型结论</span>
+              <strong>MyISAM 等非事务引擎</strong>只能用全局锁备份；<strong>InnoDB</strong> 优先用 <code>--single-transaction</code>，
+              避免为了备份把整个业务停掉。注意它依赖事务与 MVCC，所以只对 InnoDB 有效。
+            </div>
+          </section>
+        </article>
+
+        <article class="doc" data-doc="03" id="anchor-03" hidden>
+          <div class="doc-head"><span class="no">03</span><h1>表级锁（一）：表锁的读锁与写锁</h1></div>
+          <p class="doc-sub">对应讲义：5.3.1 介绍 &amp; 5.3.2 表锁　·　目标：掌握 lock tables 两种模式，分清「自己立刻报错」与「别人卡住等待」</p>
+
+          <section class="card-sec">
+            <h2><span class="num">3.1</span>表级锁的三大分类（5.3.1）</h2>
+            <p>
+              表级锁，每次操作<strong>锁住整张表</strong>。锁定粒度大，发生锁冲突的概率最高，并发度最低。
+              应用在 <strong>MyISAM、InnoDB、BDB</strong> 等存储引擎中。对于表级锁，主要分为以下三类：
+            </p>
+
+            <div class="grid-3">
+              <div class="mini-card">
+                <h4>表锁 <span class="pill blue">本章</span></h4>
+                <p>用 <code>lock tables</code> 显式加锁，分共享读锁与独占写锁。</p>
+              </div>
+              <div class="mini-card">
+                <h4>元数据锁 MDL <span class="pill purple">第 04 章</span></h4>
+                <p>访问表时系统自动加，锁的是表结构。</p>
+              </div>
+              <div class="mini-card">
+                <h4>意向锁 <span class="pill orange">第 05 章</span></h4>
+                <p>InnoDB 内部维护，用来快速判断表里有没有行锁。</p>
+              </div>
+            </div>
+
+            <div class="callout deep">
+              <span class="callout-title">🧭 三类锁的分工</span>
+              表锁是<strong>人手动加的</strong>；MDL 是<strong>系统自动加的</strong>；意向锁是<strong>InnoDB 用来给表锁“打前站”的</strong>。
+              三者都属于「锁整张表」这一层，但触发方式和目的完全不同。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">3.2</span>表锁的特点与适用引擎（5.3.2）</h2>
+            <p>表锁的开销小、加锁快、不会死锁；但粒度大、冲突概率最高、并发度最低。</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>对比项</th><th>表锁</th><th>行锁（InnoDB）</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>加锁开销 / 速度</td><td><span class="pill green">小 / 快</span></td><td><span class="pill orange">大 / 慢</span></td></tr>
+                  <tr><td>冲突概率 / 并发度</td><td><span class="pill red">最高 / 最低</span></td><td><span class="pill green">最低 / 最高</span></td></tr>
+                  <tr><td>死锁</td><td><span class="pill green">不会出现</span></td><td><span class="pill red">可能出现</span></td></tr>
+                  <tr><td>典型引擎</td><td>MyISAM、MEMORY、BDB</td><td>InnoDB</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ InnoDB 平时为什么不用表锁</span>
+              InnoDB 也支持 <code>lock tables</code>，但它的并发靠<strong>事务 + 行锁</strong>，手动加表锁会把整张表堵死，
+              所以实际开发中几乎不用；只有 MyISAM 这种<strong>没有行锁</strong>的引擎才靠表锁控制并发。
+              下面的实验就用 MyISAM 的 <code>tb_table_lock</code> 与另一张 <code>tb_lock_other</code> 来演示。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">3.3</span>读锁实验：自己写会报错，别人写才等待</h2>
+            <p>会话 A 加读锁后，依次尝试读本表、读其他表、写本表：</p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">会话 A · 加表共享读锁</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="kw">lock tables</span> tb_table_lock <span class="kw">read</span>;
+
+<span class="kw">select</span> * <span class="kw">from</span> tb_table_lock;            <span class="cmt">-- ① ✓ 读本表：成功</span>
+<span class="kw">select</span> * <span class="kw">from</span> tb_lock_other;            <span class="cmt">-- ② ✗ 读其他表：报错 1099</span>
+<span class="kw">update</span> tb_table_lock <span class="kw">set</span> name = <span class="str">'张三丰'</span> <span class="kw">where</span> id = <span class="num">1</span>;
+                                             <span class="cmt">-- ③ ✗ 写本表：立刻报错，不是等待</span></code></pre>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>会话 A 的操作</th><th>结果</th><th>报错信息 / 原因</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>读被锁表</td><td><span class="pill green">✓ 成功</span></td><td>读锁本来就允许自己读</td></tr>
+                  <tr><td>读其他表</td><td><span class="pill red">✗ 报错</span></td><td><code>Table 'tb_lock_other' was not locked with LOCK TABLES</code></td></tr>
+                  <tr><td>写被锁表</td><td><span class="pill red">✗ 报错</span></td><td><code>Table ... was locked with a READ lock and can't be updated</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p>而会话 B（另一个窗口）的表现完全不同：读被锁表<strong>正常返回</strong>，写被锁表<strong>不报错，一直卡住</strong>，读写其他表<strong>不受影响</strong>。</p>
+
+            <div class="callout">
+              <span class="callout-title">📌 两种表现别混</span>
+              <strong>加锁会话自己写 = 立刻报错</strong>；<strong>其他会话写 = 卡住等待</strong>，直到 <code>unlock tables</code> 才继续。
+              确实要访问多张表，就得一起锁上：<code>lock tables tb_table_lock read, tb_lock_other read;</code>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">第三个窗口 · 确认谁在等锁</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="kw">show open tables from</span> itheima_01 <span class="kw">where</span> in_use &gt; <span class="num">0</span>;   <span class="cmt">-- 被锁的表会出现在这里</span>
+<span class="kw">show processlist</span>;                                <span class="cmt">-- 会话 B 的语句一直处于等待状态</span></code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">3.4</span>写锁实验与四种组合</h2>
+
+            <div class="grid-2">
+              <div class="code-block">
+                <div class="code-head">
+                  <span class="src">会话 A · 加写锁</span>
+                  <button class="copy-btn">复制</button>
+                </div>
+<pre><code><span class="kw">lock tables</span> tb_table_lock <span class="kw">write</span>;
+<span class="kw">select</span> * <span class="kw">from</span> tb_table_lock;   <span class="cmt">-- ✓ 自己读</span>
+<span class="kw">update</span> tb_table_lock <span class="kw">set</span> name = <span class="str">'张三丰'</span> <span class="kw">where</span> id = <span class="num">1</span>;
+                               <span class="cmt">-- ✓ 自己写</span>
+<span class="kw">select</span> * <span class="kw">from</span> tb_lock_other;   <span class="cmt">-- ✗ 其他表仍报错</span></code></pre>
+              </div>
+              <div class="code-block">
+                <div class="code-head">
+                  <span class="src">会话 B · 别人持有写锁</span>
+                  <button class="copy-btn">复制</button>
+                </div>
+<pre><code><span class="kw">select</span> * <span class="kw">from</span> tb_table_lock;   <span class="cmt">-- ✗ 读：卡住</span>
+<span class="kw">insert into</span> tb_table_lock(name) <span class="kw">values</span>(<span class="str">'孙七'</span>);
+                               <span class="cmt">-- ✗ 写：卡住</span>
+<span class="kw">select</span> * <span class="kw">from</span> tb_lock_other;   <span class="cmt">-- ✓ 其他表不受影响</span></code></pre>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>初始状态</th><th>加锁会话读</th><th>加锁会话写</th><th>其他会话读</th><th>其他会话写</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>表读锁 read</strong></td>
+                    <td><span class="pill green">✓ 成功</span></td>
+                    <td><span class="pill red">✗ 立即报错</span></td>
+                    <td><span class="pill green">✓ 成功</span></td>
+                    <td><span class="pill red">✗ 卡住等待</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>表写锁 write</strong></td>
+                    <td><span class="pill green">✓ 成功</span></td>
+                    <td><span class="pill green">✓ 成功</span></td>
+                    <td><span class="pill red">✗ 卡住等待</span></td>
+                    <td><span class="pill red">✗ 卡住等待</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout ok">
+              <span class="callout-title">✅ 结论（讲义原话）</span>
+              读锁不会阻塞其他客户端的读，但是会阻塞写；写锁既会阻塞其他客户端的读，又会阻塞其他客户端的写。
+              一句话记忆：<strong>读锁 = 大家一起读；写锁 = 只能我读写。</strong>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">3.5</span>四个容易踩的细节</h2>
+            <ul>
+              <li><strong>表锁不归事务管</strong>：不能靠 <code>commit</code> / <code>rollback</code> 释放，只能 <code>unlock tables</code> 或断开连接。</li>
+              <li><strong>加表锁会隐式提交事务</strong>：<code>lock tables</code> 会提交当前会话之前未提交的事务，别在事务中途加表锁。</li>
+              <li><strong>只能访问被锁的表</strong>：访问其他表要先一起锁上，否则报 1099。</li>
+              <li><strong>InnoDB 平时不用表锁</strong>：它靠行锁保证并发，加表锁会把整张表堵死。</li>
+            </ul>
+            <p>演示结束记得先 <code>unlock tables;</code> 再删演示表，否则当前会话还锁着表会删不掉。</p>
+          </section>
+        </article>
+
+        <article class="doc" data-doc="04" id="anchor-04" hidden>
+          <div class="doc-head"><span class="no">04</span><h1>表级锁（二）：元数据锁 MDL</h1></div>
+          <p class="doc-sub">对应讲义：5.3.3 元数据锁　·　目标：搞清 MDL 锁的是表结构，以及长事务如何把整张表堵死</p>
+
+          <section class="card-sec">
+            <h2><span class="num">4.1</span>MDL 锁的是表结构，不是数据</h2>
+            <p>
+              <strong>Meta Data Lock（MDL，元数据锁）</strong>在 <strong>MySQL 5.5</strong> 引入，由<strong>系统自动加</strong>，
+              用户既不能手动加、也感知不到，连语法都没有。作用是<strong>维护表元数据的一致性</strong>，
+              在表上有活动事务时不允许修改表结构，从而避免 <strong>DML 与 DDL 冲突</strong>。
+            </p>
+
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4>表锁 / 行锁 <span class="pill blue">锁数据</span></h4>
+                <p>挡住的是别的会话对<strong>表里记录</strong>的读写。</p>
+              </div>
+              <div class="mini-card">
+                <h4>MDL <span class="pill purple">锁结构</span></h4>
+                <p>挡住的是别的会话对<strong>表定义</strong>的修改，如 <code>alter</code>、<code>drop</code>、<code>create index</code>。</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.2</span>谁加读锁、谁加写锁（5.3.3）</h2>
+            <p>增删改查时加 MDL <strong>读锁（共享）</strong>，变更表结构时加 MDL <strong>写锁（排他）</strong>。</p>
+
+            <div class="stage">
+              <div class="stage-title">不同 SQL 触发的 MDL 类型</div>
+              <div class="flow">
+                <div class="node ok">select</div>
+                <div class="node ok">lock in share mode</div>
+                <div class="arrow">──▶</div>
+                <div class="node primary">SHARED_READ</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node ok">insert / update / delete</div>
+                <div class="node ok">select ... for update</div>
+                <div class="arrow">──▶</div>
+                <div class="node primary">SHARED_WRITE</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node bad">alter / drop / create index / rename</div>
+                <div class="arrow">──▶</div>
+                <div class="node bad">EXCLUSIVE（与其他 MDL 全部互斥）</div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>对应 SQL</th><th>MDL 锁类型</th><th>说明</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>select</code>、<code>select ... lock in share mode</code></td><td><code>SHARED_READ</code></td><td>与 SHARED_READ / SHARED_WRITE 兼容，与 EXCLUSIVE 互斥</td></tr>
+                  <tr><td><code>insert</code>、<code>update</code>、<code>delete</code>、<code>select ... for update</code></td><td><code>SHARED_WRITE</code></td><td>与 SHARED_READ / SHARED_WRITE 兼容，与 EXCLUSIVE 互斥</td></tr>
+                  <tr><td><code>lock tables xxx read / write</code></td><td><code>SHARED_READ_ONLY</code> / <code>SHARED_NO_READ_WRITE</code></td><td>显式表锁对应的 MDL</td></tr>
+                  <tr><td><code>alter table ...</code></td><td><code>EXCLUSIVE</code></td><td>与其他的 MDL 都互斥</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout deep">
+              <span class="callout-title">🧠 关键点：读锁跟事务走</span>
+              DML 加的 MDL 读锁<strong>一直持有到事务提交或回滚</strong>，不是语句结束就放。
+              所以「长事务持有读锁 + DDL 需要写锁」成了线上最常见的事故组合。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.3</span>查看 MDL 的加锁情况</h2>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 5.3.3 查看元数据锁</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="kw">select</span> object_type, object_schema, object_name,
+       lock_type, lock_status, owner_thread_id
+<span class="kw">from</span> performance_schema.metadata_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'tb_mdl_test'</span>;</code></pre>
+            </div>
+
+            <p>
+              <code>lock_type</code> 区分 <code>SHARED_READ</code> / <code>SHARED_WRITE</code> / <code>EXCLUSIVE</code>；
+              <code>lock_status</code> 为 <code>GRANTED</code>（已拿到）或 <code>PENDING</code>（排队等锁）；
+              <code>owner_thread_id</code> 可以和 <code>show processlist</code> 的 Id 对应。
+              没有事务在跑时查出来是空的。
+            </p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.4</span>实验：DML 阻塞 DDL</h2>
+
+            <div class="grid-2">
+              <div class="code-block">
+                <div class="code-head">
+                  <span class="src">会话 A · 长事务持读锁</span>
+                  <button class="copy-btn">复制</button>
+                </div>
+<pre><code><span class="kw">begin</span>;
+<span class="kw">select</span> * <span class="kw">from</span> tb_mdl_test <span class="kw">where</span> id = <span class="num">1</span>;
+<span class="cmt">-- 先不提交，持有 SHARED_READ</span></code></pre>
+              </div>
+              <div class="code-block">
+                <div class="code-head">
+                  <span class="src">会话 B · 改表结构</span>
+                  <button class="copy-btn">复制</button>
+                </div>
+<pre><code><span class="kw">alter table</span> tb_mdl_test
+  <span class="kw">add column</span> remark <span class="type">varchar</span>(<span class="num">100</span>);
+<span class="cmt">-- ✗ 不报错，一直等</span>
+<span class="cmt">-- State: Waiting for table metadata lock</span></code></pre>
+              </div>
+            </div>
+
+            <p>
+              DDL 等 MDL 的超时由 <code>lock_wait_timeout</code> 控制，<strong>默认 31536000 秒（一年）</strong>，等于一直等。
+              此时在第三个窗口查 <code>metadata_locks</code>，能看到两条记录：
+            </p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>会话</th><th>lock_type</th><th>lock_status</th><th>说明</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>会话 A</td><td><code>SHARED_READ</code></td><td><span class="pill green">GRANTED</span></td><td>已拿到读锁，事务未结束</td></tr>
+                  <tr><td>会话 B</td><td><code>EXCLUSIVE</code></td><td><span class="pill orange">PENDING</span></td><td>写锁与读锁互斥，排队中</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout">
+              <span class="callout-title">📌 此时普通查询还能跑</span>
+              其他窗口的 <code>select</code>、<code>update</code> 仍然能执行 —— 它们要的是 <code>SHARED_READ</code> / <code>SHARED_WRITE</code>，
+              和会话 A 的 <code>SHARED_READ</code> 兼容。真正开始堵死，是下一步。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.5</span>MDL 阻塞会扩散：一条 DDL 堵死整张表</h2>
+            <p>会话 A 的事务没结束、会话 B 的 alter 还在 PENDING，此时第三个窗口再执行一个<strong>普通查询</strong>，结果它也被卡住了。</p>
+
+            <div class="stage">
+              <div class="stage-title">MDL 排队规则：写锁优先，后面的读不能插队</div>
+              <div class="flow">
+                <div class="node ok">会话 A：SHARED_READ（已持有）</div>
+                <div class="arrow">──▶</div>
+                <div class="node warn">会话 B：EXCLUSIVE（排队中）</div>
+                <div class="arrow">──▶</div>
+                <div class="node bad">后续 SHARED_READ 只能排在 EXCLUSIVE 后面</div>
+              </div>
+            </div>
+
+            <p>
+              原因：MDL 申请是<strong>排队处理</strong>的，且<strong>写锁优先级更高</strong>，后面来的读锁不能插队到正在等的写锁前面，
+              于是这张表上所有请求一起堵死，业务表现就是「这张表卡住了」。
+            </p>
+
+            <div class="callout danger">
+              <span class="callout-title">🚨 教训</span>
+              一个长事务 + 一条 DDL，足以让整张表的访问全部停摆。
+              排查时同时看 <code>metadata_locks</code>（谁 GRANTED、谁 PENDING）和 <code>information_schema.innodb_trx</code>（哪个事务开太久）。
+            </div>
+
+            <p>会话 A 执行 <code>commit</code>（或 <code>rollback</code>）后：会话 B 的 alter 立刻成功、被卡住的查询随即返回、再查 <code>metadata_locks</code> 记录已清空。</p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.6</span>线上真正卡住了，怎么处理</h2>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 定位并处理长事务</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ① 找出谁在长时间持有 MDL 读锁</span>
+<span class="kw">select</span> trx_id, trx_state, trx_started, trx_mysql_thread_id, trx_query
+<span class="kw">from</span> information_schema.innodb_trx <span class="kw">order by</span> trx_started;
+
+<span class="cmt">-- ② 确认可以杀后，kill 掉对应连接</span>
+<span class="kw">kill</span> 线程id;
+
+<span class="cmt">-- ③ 给 DDL 设一个合理的等锁超时，避免连接一直挂着</span>
+<span class="kw">set session</span> lock_wait_timeout = <span class="num">5</span>;
+<span class="kw">alter table</span> tb_mdl_test <span class="kw">add column</span> remark <span class="type">varchar</span>(<span class="num">100</span>);</code></pre>
+            </div>
+
+            <div class="callout ok">
+              <span class="callout-title">✅ 规范层面怎么避免</span>
+              事务尽量短、查完就提交；DDL 放到业务低峰期，执行前确认没有长事务和大查询；给发布脚本设置 <code>lock_wait_timeout</code>。
+            </div>
+          </section>
+        </article>
+
+        <article class="doc" data-doc="05" id="anchor-05" hidden>
+          <div class="doc-head"><span class="no">05</span><h1>表级锁（三）：意向锁 IS / IX</h1></div>
+          <p class="doc-sub">对应讲义：5.3.4 意向锁　·　目标：说清意向锁为什么存在、IS / IX 怎么触发、与表锁如何互斥</p>
+
+          <section class="card-sec">
+            <h2><span class="num">5.1</span>问题的由来：表锁要逐行检查</h2>
+            <p>
+              为了避免 DML 执行时加的<strong>行锁</strong>与<strong>表锁</strong>冲突，InnoDB 引入了意向锁，
+              使得表锁<strong>不用检查每行数据是否加锁</strong>，从而减少表锁的检查开销。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">假如没有意向锁：加表锁要扫完整张表</div>
+              <div class="flow">
+                <div class="node primary">客户端一：执行 DML</div>
+                <div class="arrow">──▶</div>
+                <div class="node">对涉及的行加行锁</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node warn">客户端二：想加表锁</div>
+                <div class="arrow">──▶</div>
+                <div class="node bad">从第一行检查到最后一行 → 行数越多越慢</div>
+              </div>
+            </div>
+
+            <div class="callout">
+              <span class="callout-title">📌 意向锁的本质</span>
+              它是 InnoDB 自动加的<strong>表级锁</strong>，用户不能手动加，SQL 里也看不到。
+              作用就是给「表里某一行被加了行锁」这件事<strong>做个标记</strong>，判断代价从「扫表」变成「看一眼」。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.2</span>IS / IX 分别由什么触发</h2>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>意向锁</th><th>含义</th><th>由哪些语句自动添加</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>IS（意向共享锁）</strong></td>
+                    <td>准备给某行加<strong>共享锁</strong></td>
+                    <td><code>select ... for share</code> / <code>lock in share mode</code></td>
+                  </tr>
+                  <tr>
+                    <td><strong>IX（意向排他锁）</strong></td>
+                    <td>准备给某行加<strong>排他锁</strong></td>
+                    <td><code>insert</code>、<code>update</code>、<code>delete</code>、<code>select ... for update</code></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p>
+              也就是说，加行锁的同时表上会自动补一个意向标记：行锁 + 表级 IS / IX 一起出现。
+              想观察它们只能查 <code>performance_schema.data_locks</code>，事务提交后一起释放。
+            </p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.3</span>兼容关系：意向锁之间不冲突</h2>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>已持有 →<br>请求 ↓</th><th>IS</th><th>IX</th><th>表读锁 read</th><th>表写锁 write</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>IS</strong></td><td><span class="pill green">兼容</span></td><td><span class="pill green">兼容</span></td><td><span class="pill green">兼容</span></td><td><span class="pill red">互斥</span></td></tr>
+                  <tr><td><strong>IX</strong></td><td><span class="pill green">兼容</span></td><td><span class="pill green">兼容</span></td><td><span class="pill red">互斥</span></td><td><span class="pill red">互斥</span></td></tr>
+                  <tr><td><strong>表读锁 read</strong></td><td><span class="pill green">兼容</span></td><td><span class="pill red">互斥</span></td><td><span class="pill green">兼容</span></td><td><span class="pill red">互斥</span></td></tr>
+                  <tr><td><strong>表写锁 write</strong></td><td><span class="pill red">互斥</span></td><td><span class="pill red">互斥</span></td><td><span class="pill red">互斥</span></td><td><span class="pill red">互斥</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout ok">
+              <span class="callout-title">✅ 两句话记住</span>
+              <strong>意向锁之间互相兼容</strong>（IS-IS、IS-IX、IX-IX 都不冲突），所以不影响行锁的并发能力；
+              <strong>意向锁与表级读 / 写锁互斥</strong>，所以表里有行锁时就加不上表锁。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.4</span>实验：三条语句看全兼容与互斥</h2>
+
+            <div class="grid-2">
+              <div class="code-block">
+                <div class="code-head">
+                  <span class="src">会话 A · 行共享锁 + 表级 IS</span>
+                  <button class="copy-btn">复制</button>
+                </div>
+<pre><code><span class="kw">begin</span>;
+<span class="kw">select</span> * <span class="kw">from</span> tb_is_ix_test
+ <span class="kw">where</span> id = <span class="num">1</span> <span class="kw">for share</span>;
+<span class="cmt">-- 持有 id=1 的行锁 + 表级 IS</span></code></pre>
+              </div>
+              <div class="code-block">
+                <div class="code-head">
+                  <span class="src">会话 B · 更新另一行</span>
+                  <button class="copy-btn">复制</button>
+                </div>
+<pre><code><span class="kw">begin</span>;
+<span class="kw">update</span> tb_is_ix_test
+ <span class="kw">set</span> stock = stock - <span class="num">1</span> <span class="kw">where</span> id = <span class="num">2</span>;
+<span class="cmt">-- ✓ 成功：IS 与 IX 兼容，且不是同一行</span></code></pre>
+              </div>
+            </div>
+
+            <p>此时查 <code>data_locks</code>，表上会同时出现两条表级锁（都是 <code>GRANTED</code>），另外还有两行数据各自的行锁：</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>会话</th><th>lock_type</th><th>lock_mode</th><th>lock_data</th><th>说明</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>会话 A</td><td><code>TABLE</code></td><td><code>IS</code></td><td>NULL</td><td>表级意向共享锁</td></tr>
+                  <tr><td>会话 A</td><td><code>RECORD</code></td><td><code>S,REC_NOT_GAP</code></td><td><code>1</code></td><td>id=1 的行锁</td></tr>
+                  <tr><td>会话 B</td><td><code>TABLE</code></td><td><code>IX</code></td><td>NULL</td><td>表级意向排他锁</td></tr>
+                  <tr><td>会话 B</td><td><code>RECORD</code></td><td><code>X,REC_NOT_GAP</code></td><td><code>2</code></td><td>id=2 的行锁</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <p>
+              如果把会话 B 改成更新 <code>id = 1</code>（同一行），才会阻塞 —— 但阻塞它的是 <strong>RECORD 行锁</strong>，不是意向锁。
+              而第三个窗口执行 <code>lock tables tb_is_ix_test read;</code> 会卡住（表读锁与 IX 冲突），
+              执行 <code>lock tables ... write;</code> 同样卡住（表写锁与 IS、IX 都冲突）。
+            </p>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ 版本差异</span>
+              MySQL 5.7 没有 <code>performance_schema.data_locks</code>，对应的是
+              <code>information_schema.innodb_locks</code>（MySQL 8 已废弃），字段含义基本一致。
+              两个会话 <code>commit</code> 后，行锁与意向锁一起释放，卡住的表锁才能加上。
+            </div>
+
+            <div class="callout deep">
+              <span class="callout-title">🧭 本章小结</span>
+              意向锁由 InnoDB 自动维护、不能手动加，也不用刻意管；但要能解释两个现象：
+              <strong>表里有写事务（IX）时加不上表锁</strong>，以及<strong>行锁只要不是同一行就能并发</strong>。
+            </div>
+          </section>
+        </article>
+
+        <article class="doc" data-doc="06" id="anchor-06" hidden>
+          <div class="doc-head"><span class="no">06</span><h1>行级锁（一）：S / X 与加锁规则</h1></div>
+          <p class="doc-sub">对应讲义：5.4.1 介绍 &amp; 5.4.2 行锁（1）介绍　·　代码取自 <code>05_行级锁-行锁与加锁规则.sql</code></p>
+
+          <section class="card-sec">
+            <h2><span class="num">6.1</span>行级锁的特征与三类划分（5.4.1）</h2>
+            <p>
+              行级锁每次操作<strong>锁住对应的行数据</strong>：粒度最小、冲突概率最低、并发度最高，只有 <strong>InnoDB</strong> 支持。
+              关键一句：<strong>InnoDB 的数据基于索引组织，行锁是对索引上的索引项加锁，而不是直接锁记录。</strong>
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">行锁加在索引项上</div>
+              <div class="flow">
+                <div class="node primary">命中索引</div>
+                <div class="arrow">──▶</div>
+                <div class="node ok">定位索引项 → 锁住索引项 → 对应记录被锁</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node bad">没有索引</div>
+                <div class="arrow">──▶</div>
+                <div class="node bad">全表扫描 → 所有记录被锁（升级为表锁）</div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>类型</th><th>锁定范围</th><th>支持隔离级别</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>行锁 Record Lock</strong></td><td>单行记录</td><td><span class="pill blue">RC、RR</span></td></tr>
+                  <tr><td><strong>间隙锁 Gap Lock</strong></td><td>索引记录之间的间隙（不含记录）</td><td><span class="pill purple">仅 RR</span></td></tr>
+                  <tr><td><strong>临键锁 Next-Key Lock</strong></td><td>行锁 + 记录前面的间隙</td><td><span class="pill purple">仅 RR</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.2</span>S 锁与 X 锁的兼容关系（5.4.2）</h2>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>已持有 →<br>请求 ↓</th><th>共享锁 S</th><th>排他锁 X</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>共享锁 S</strong></td><td><span class="pill green">兼容</span></td><td><span class="pill red">互斥</span></td></tr>
+                  <tr><td><strong>排他锁 X</strong></td><td><span class="pill red">互斥</span></td><td><span class="pill red">互斥</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>SQL</th><th>行锁类型</th><th>说明</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>insert / update / delete</code></td><td>排他锁 X</td><td>自动加锁</td></tr>
+                  <tr><td><code>select</code>（普通查询）</td><td><span class="pill green">不加锁</span></td><td>走 MVCC 快照读</td></tr>
+                  <tr><td><code>select ... for share</code></td><td>共享锁 S</td><td>旧写法 <code>lock in share mode</code></td></tr>
+                  <tr><td><code>select ... for update</code></td><td>排他锁 X</td><td>手动加</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.3</span>准备演示表并查看当前行锁</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 05_行级锁-行锁与加锁规则.sql · 一、准备演示表</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ---------------------- 一、准备演示表 ----------------------</span>
+<span class="kw">drop</span> <span class="kw">table</span> <span class="kw">if</span> <span class="kw">exists</span> stu;
+
+<span class="kw">create</span> <span class="kw">table</span> stu
+(
+    id   <span class="type">int</span> <span class="kw">not</span> <span class="kw">null</span> <span class="kw">primary</span> <span class="kw">key</span> <span class="kw">auto_increment</span> <span class="kw">comment</span> <span class="str">'主键'</span>,
+    name <span class="type">varchar</span>(<span class="num">255</span>) <span class="kw">default</span> <span class="kw">null</span> <span class="kw">comment</span> <span class="str">'姓名'</span>,
+    age  <span class="type">int</span> <span class="kw">not</span> <span class="kw">null</span> <span class="kw">comment</span> <span class="str">'年龄'</span>
+) <span class="kw">engine</span> = InnoDB
+  <span class="kw">default</span> <span class="kw">charset</span> = utf8mb4 <span class="kw">comment</span> =<span class="str">'行级锁演示表'</span>;
+
+<span class="kw">insert</span> <span class="kw">into</span> stu(id, name, age)
+<span class="kw">values</span> (<span class="num">1</span>, <span class="str">'tom'</span>, <span class="num">1</span>),
+       (<span class="num">3</span>, <span class="str">'cat'</span>, <span class="num">3</span>),
+       (<span class="num">8</span>, <span class="str">'rose'</span>, <span class="num">8</span>),
+       (<span class="num">11</span>, <span class="str">'jetty'</span>, <span class="num">11</span>),
+       (<span class="num">19</span>, <span class="str">'lily'</span>, <span class="num">19</span>),
+       (<span class="num">25</span>, <span class="str">'luci'</span>, <span class="num">25</span>);
+
+<span class="kw">select</span> * <span class="kw">from</span> stu;</code></pre>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 05_行级锁-行锁与加锁规则.sql · 三、查看当前的行锁</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ------------------- 三、查看当前的行锁 -------------------</span>
+<span class="cmt">-- 字段含义：</span>
+<span class="cmt">--   lock_type：TABLE（表级锁，即意向锁）、RECORD（行级锁）</span>
+<span class="cmt">--   lock_mode：IS / IX 是意向锁；S / X 是行锁；</span>
+<span class="cmt">--              带 REC_NOT_GAP 表示只锁记录、不加间隙锁；带 GAP 表示只锁间隙</span>
+<span class="cmt">--   lock_status：GRANTED（已拿到）、WAITING（在等锁）</span>
+<span class="cmt">--   lock_data：行锁对应的索引值，supremum 表示最大伪记录</span>
+<span class="cmt">-- 此时还没有事务，查出来是空的</span>
+<span class="kw">select</span> <span class="kw">engine</span>, object_schema, object_name, index_name,
+       lock_type, lock_mode, lock_status, lock_data
+<span class="kw">from</span> performance_schema.data_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'stu'</span>;</code></pre>
+            </div>
+
+            <p>
+              此时还没有事务，<code>data_locks</code> 查出来是空的。字段含义：<code>lock_type</code> 为 <code>TABLE</code>（意向锁）/ <code>RECORD</code>（行锁）；
+              <code>lock_mode</code> 带 <code>REC_NOT_GAP</code> 表示只锁记录、不加间隙，带 <code>GAP</code> 表示只锁间隙；
+              <code>lock_data</code> 为索引值，<code>supremum</code> 表示最大伪记录。
+            </p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.4</span>观察共享锁 S 与排他锁 X</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 05_行级锁-行锁与加锁规则.sql · 四、观察共享锁 S</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ---------------------- 四、观察共享锁 S ----------------------</span>
+<span class="cmt">-- 会话A：开启事务，给 id = 1 加共享锁，先不要提交</span>
+<span class="kw">begin</span>;
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">1</span> <span class="kw">for</span> <span class="kw">share</span>;
+
+<span class="cmt">-- 查上面的 data_locks，可以看到两条记录：</span>
+<span class="cmt">--   TABLE  IS                              -&gt; 表级意向共享锁</span>
+<span class="cmt">--   RECORD S,REC_NOT_GAP   lock_data = 1   -&gt; id = 1 这行的共享锁</span>
+<span class="cmt">-- REC_NOT_GAP 表示只锁记录本身；唯一索引等值命中时不会锁间隙</span>
+<span class="kw">select</span> object_name, index_name, lock_type, lock_mode, lock_status, lock_data
+<span class="kw">from</span> performance_schema.data_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'stu'</span>;
+
+<span class="kw">rollback</span>;</code></pre>
+            </div>
+
+            <p>共享锁场景下 <code>data_locks</code> 会出现两条记录：<code>TABLE IS</code>（表级意向共享锁）与 <code>RECORD S,REC_NOT_GAP</code>、<code>lock_data = 1</code>（id=1 的行锁）。</p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 05_行级锁-行锁与加锁规则.sql · 五、观察排他锁 X</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ---------------------- 五、观察排他锁 X ----------------------</span>
+<span class="cmt">-- 会话A：开启事务，更新 id = 1，先不要提交</span>
+<span class="kw">begin</span>;
+<span class="kw">update</span> stu <span class="kw">set</span> age = age <span class="kw">where</span> id = <span class="num">1</span>;   <span class="cmt">-- 只为触发更新，数据不变</span>
+
+<span class="cmt">-- 查 data_locks，可以看到：</span>
+<span class="cmt">--   TABLE  IX                              -&gt; 表级意向排他锁</span>
+<span class="cmt">--   RECORD X,REC_NOT_GAP   lock_data = 1   -&gt; id = 1 这行的排他锁</span>
+<span class="kw">select</span> object_name, index_name, lock_type, lock_mode, lock_status, lock_data
+<span class="kw">from</span> performance_schema.data_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'stu'</span>;
+
+<span class="kw">rollback</span>;</code></pre>
+            </div>
+
+            <p>排他锁场景同理：<code>TABLE IX</code> + <code>RECORD X,REC_NOT_GAP</code>、<code>lock_data = 1</code>。</p>
+
+            <div class="callout">
+              <span class="callout-title">📌 为什么带 REC_NOT_GAP</span>
+              唯一索引等值命中时不会锁间隙，所以行锁标注为 <code>REC_NOT_GAP</code>；这一点在下一节的规则一里会再验证一次。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.5</span>RR 规则一：唯一索引等值命中 → 行锁</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 05_行级锁-行锁与加锁规则.sql · 六、RR 规则一：唯一索引等值命中</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ------------- 六、RR 规则一：唯一索引等值命中 -&gt; 行锁 -------------</span>
+<span class="cmt">-- RR 下默认用临键锁扫描，但唯一索引等值查询且记录存在时，会优化为行锁</span>
+<span class="kw">begin</span>;
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">3</span> <span class="kw">for</span> <span class="kw">update</span>;
+
+<span class="cmt">-- data_locks 里只有 id = 3 一条 RECORD 锁：lock_mode = X,REC_NOT_GAP</span>
+<span class="cmt">-- (1, 3)、(3, 8) 这些间隙都没有被锁住</span>
+<span class="kw">select</span> object_name, index_name, lock_type, lock_mode, lock_status, lock_data
+<span class="kw">from</span> performance_schema.data_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'stu'</span>;
+
+<span class="kw">rollback</span>;
+
+<span class="cmt">-- 如果查询的记录不存在（例如 id = 2），就不会退化为行锁，而是间隙锁，</span>
+<span class="cmt">-- 见 07_行级锁-间隙锁与临键锁.sql 的案例 A</span></code></pre>
+            </div>
+
+            <p>
+              RR 下默认用临键锁扫描，但唯一索引等值查询且<strong>记录存在</strong>时，会<strong>优化为行锁</strong>：
+              <code>data_locks</code> 里只有 id=3 一条 <code>X,REC_NOT_GAP</code>，<code>(1,3)</code>、<code>(3,8)</code> 这些间隙都没有被锁。
+              如果记录不存在（例如 id=2），则会变成间隙锁，见第 08 章案例 A。
+            </p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.6</span>RR 规则二：不走索引 → 所有记录被锁</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 05_行级锁-行锁与加锁规则.sql · 七、RR 规则二：不走索引</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ---------- 七、RR 规则二：不走索引 -&gt; 所有记录被锁 ----------</span>
+<span class="cmt">-- 会话A：按 name 更新，name 上没有索引</span>
+<span class="kw">begin</span>;
+<span class="kw">update</span> stu <span class="kw">set</span> age = <span class="num">99</span> <span class="kw">where</span> name = <span class="str">'lily'</span>;
+
+<span class="cmt">-- 无法通过索引定位，只能全表扫描，data_locks 中会出现：</span>
+<span class="cmt">--   TABLE  IX</span>
+<span class="cmt">--   RECORD X   lock_data = 1</span>
+<span class="cmt">--   RECORD X   lock_data = 3</span>
+<span class="cmt">--   RECORD X   lock_data = 8</span>
+<span class="cmt">--   RECORD X   lock_data = 11</span>
+<span class="cmt">--   RECORD X   lock_data = 19</span>
+<span class="cmt">--   RECORD X   lock_data = 25</span>
+<span class="cmt">--   RECORD X   lock_data = supremum</span>
+<span class="cmt">-- 整张表的记录都被加上临键锁，其他会话更新任意一行都会阻塞，</span>
+<span class="cmt">-- 表现上等同于表锁，这就是“行锁升级为表锁”</span>
+<span class="kw">select</span> object_name, index_name, lock_type, lock_mode, lock_status, lock_data
+<span class="kw">from</span> performance_schema.data_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'stu'</span>;
+
+<span class="kw">rollback</span>;
+
+<span class="cmt">-- 加上索引后，同样的语句只会锁住命中行和相邻间隙，不再是全表：</span>
+<span class="cmt">-- create index idx_stu_name on stu(name);</span>
+<span class="cmt">-- 索引前后的对比在 06_行级锁-stu表四组实验.sql 的实验 D 中完整验证</span></code></pre>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ 这就是“行锁升级为表锁”</span>
+              按无索引字段更新时，<code>data_locks</code> 会把 id=1/3/8/11/19/25 以及 <code>supremum</code> 全部列出来，
+              整张表都被加上临键锁，其他会话更新任意一行都会阻塞。给 <code>name</code> 建索引后，锁的范围立刻收窄。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.7</span>本章小结</h2>
+            <ul>
+              <li>行锁加在索引项上：有索引锁得少，没索引锁全表。</li>
+              <li>S 与 S 兼容，S 与 X 互斥，X 与 X 互斥。</li>
+              <li>普通 select 不加锁；for share 加 S；for update、insert、update、delete 加 X。</li>
+              <li>RR 下唯一索引等值命中，临键锁优化为行锁；记录不存在则是间隙锁。</li>
+              <li>RC 下只有行锁，没有间隙锁和临键锁。</li>
+            </ul>
+          </section>
+        </article>
+
+        <article class="doc" data-doc="07" id="anchor-07" hidden>
+          <div class="doc-head"><span class="no">07</span><h1>stu 表四组双客户端实验</h1></div>
+          <p class="doc-sub">对应讲义：5.4.2 行锁（2）演示　·　代码取自 <code>06_行级锁-stu表四组实验.sql</code></p>
+
+          <section class="card-sec">
+            <h2><span class="num">7.1</span>实验方法与数据准备</h2>
+            <div class="callout">
+              <span class="callout-title">📌 怎么开两个会话</span>
+              两个客户端窗口都连到 <code>itheima_01</code>；会话 A 执行 <code>begin</code> 后先不提交，再到会话 B 执行观察语句，
+              看它是「立即返回」还是「一直转圈等锁」；每轮结束回会话 A 执行 <code>commit</code> 或 <code>rollback</code>。
+              脚本里会话 B 的语句都写成了注释，需要手动复制到另一个窗口执行。
+            </div>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 06_行级锁-stu表四组实验.sql · 一、数据准备</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ---------------------- 一、数据准备 ----------------------</span>
+<span class="kw">drop</span> <span class="kw">table</span> <span class="kw">if</span> <span class="kw">exists</span> stu;
+
+<span class="kw">create</span> <span class="kw">table</span> stu
+(
+    id   <span class="type">int</span> <span class="kw">not</span> <span class="kw">null</span> <span class="kw">primary</span> <span class="kw">key</span> <span class="kw">auto_increment</span> <span class="kw">comment</span> <span class="str">'主键'</span>,
+    name <span class="type">varchar</span>(<span class="num">255</span>) <span class="kw">default</span> <span class="kw">null</span> <span class="kw">comment</span> <span class="str">'姓名'</span>,
+    age  <span class="type">int</span> <span class="kw">not</span> <span class="kw">null</span> <span class="kw">comment</span> <span class="str">'年龄'</span>
+) <span class="kw">engine</span> = InnoDB
+  <span class="kw">default</span> <span class="kw">charset</span> = utf8mb4 <span class="kw">comment</span> =<span class="str">'行锁演示表'</span>;
+
+<span class="kw">insert</span> <span class="kw">into</span> stu(id, name, age)
+<span class="kw">values</span> (<span class="num">1</span>, <span class="str">'tom'</span>, <span class="num">1</span>),
+       (<span class="num">3</span>, <span class="str">'cat'</span>, <span class="num">3</span>),
+       (<span class="num">8</span>, <span class="str">'rose'</span>, <span class="num">8</span>),
+       (<span class="num">11</span>, <span class="str">'jetty'</span>, <span class="num">11</span>),
+       (<span class="num">19</span>, <span class="str">'lily'</span>, <span class="num">19</span>),
+       (<span class="num">25</span>, <span class="str">'luci'</span>, <span class="num">25</span>);
+
+<span class="kw">select</span> * <span class="kw">from</span> stu;
+
+<span class="cmt">-- 实验过程中随时可以在第三个窗口执行，查看当前有哪些行锁：</span>
+<span class="kw">select</span> object_name, index_name, lock_type, lock_mode, lock_status, lock_data
+<span class="kw">from</span> performance_schema.data_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'stu'</span>;</code></pre>
+            </div>
+
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.2</span>实验 A：普通 SELECT 不加锁</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 06_行级锁-stu表四组实验.sql · 二、实验 A：普通 select 不加锁</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ------------------ 二、实验 A：普通 select 不加锁 ------------------</span>
+<span class="cmt">-- 会话A：开启事务，只做普通查询，先不提交</span>
+<span class="kw">begin</span>;
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">1</span>;
+
+<span class="cmt">-- 会话B（另一个窗口）：执行下面的更新，会立即成功，不会阻塞</span>
+<span class="cmt">-- update stu set age = 10 where id = 1;</span>
+<span class="cmt">-- 原因：普通 select 是快照读，走 MVCC，不加任何锁</span>
+
+<span class="cmt">-- 回到会话A，结束事务</span>
+<span class="kw">commit</span>;
+
+<span class="cmt">-- 确认结果：id = 1 的 age 已经变成 10</span>
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">1</span>;</code></pre>
+            </div>
+
+            <p><strong>结论：</strong>普通 select 是快照读，走 MVCC，不加任何锁，会话 B 的更新<strong>立即成功</strong>。</p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.3</span>实验 B：S 与 S 兼容，S 与 X 互斥</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 06_行级锁-stu表四组实验.sql · 三、实验 B：S 与 S 兼容，S 与 X 互斥</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ------------- 三、实验 B：S 与 S 兼容，S 与 X 互斥 -------------</span>
+<span class="cmt">-- 会话A：给 id = 1 加共享锁，先不提交</span>
+<span class="kw">begin</span>;
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">1</span> <span class="kw">for</span> <span class="kw">share</span>;   <span class="cmt">-- 旧写法：lock in share mode</span>
+
+<span class="cmt">-- 会话B 依次执行下面三条，观察每一条的结果：</span>
+<span class="cmt">-- 1）不同行，加排他锁：立即成功</span>
+<span class="cmt">-- update stu set age = 30 where id = 3;</span>
+<span class="cmt">-- 2）同一行，也加共享锁：立即成功，S 与 S 兼容</span>
+<span class="cmt">-- select * from stu where id = 1 for share;</span>
+<span class="cmt">-- 3）同一行，加排他锁：阻塞，S 与 X 互斥</span>
+<span class="cmt">-- update stu set age = 10 where id = 1;</span>
+
+<span class="cmt">-- 回到会话A，提交事务</span>
+<span class="kw">commit</span>;
+<span class="cmt">-- 提交后，会话B 第 3 条被卡住的 update 立即执行完成</span>
+
+<span class="cmt">-- 查看结果：id = 3 的 age = 30，id = 1 的 age = 10</span>
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id <span class="kw">in</span> (<span class="num">1</span>, <span class="num">3</span>);</code></pre>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>会话 B 的语句</th><th>结果</th><th>原因</th></tr></thead>
+                <tbody>
+                  <tr><td>更新 id=3（不同行，加 X）</td><td><span class="pill green">✓ 成功</span></td><td>不是同一行，行锁互不干扰</td></tr>
+                  <tr><td>查 id=1 加 S（同一行）</td><td><span class="pill green">✓ 成功</span></td><td>S 与 S 兼容</td></tr>
+                  <tr><td>更新 id=1（同一行，加 X）</td><td><span class="pill red">✗ 阻塞</span></td><td>S 与 X 互斥，等会话 A 提交</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.4</span>实验 C：X 与 X 互斥，提交才释放</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 06_行级锁-stu表四组实验.sql · 四、实验 C：X 与 X 互斥</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ------------- 四、实验 C：X 与 X 互斥，提交才释放 -------------</span>
+<span class="cmt">-- 会话A：更新 id = 1，持有排他锁，先不提交</span>
+<span class="kw">begin</span>;
+<span class="kw">update</span> stu <span class="kw">set</span> age = <span class="num">10</span> <span class="kw">where</span> id = <span class="num">1</span>;
+
+<span class="cmt">-- 会话B：更新同一行，会一直阻塞</span>
+<span class="cmt">-- update stu set age = 20 where id = 1;</span>
+
+<span class="cmt">-- 回到会话A，执行提交</span>
+<span class="kw">commit</span>;
+<span class="cmt">-- 行锁不是语句结束就释放，而是跟随事务，commit / rollback 时才释放</span>
+<span class="cmt">-- 提交后，会话B 的 update 才执行成功</span>
+
+<span class="cmt">-- 查看结果：id = 1 的 age = 20</span>
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">1</span>;</code></pre>
+            </div>
+
+            <div class="callout ok">
+              <span class="callout-title">✅ 释放时机</span>
+              行锁不是语句结束就释放，而是跟随事务，<code>commit</code> / <code>rollback</code> 时才释放。
+              会话 A 提交后，会话 B 被卡住的 update 才执行成功。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.5</span>实验 D：无索引条件，行锁升级为表锁</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 06_行级锁-stu表四组实验.sql · 五、实验 D：无索引，行锁升级为表锁</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ---------- 五、实验 D：无索引条件，行锁升级为表锁 ----------</span>
+<span class="cmt">-- 会话A：按 name 更新，当前 name 没有索引</span>
+<span class="kw">begin</span>;
+<span class="kw">update</span> stu <span class="kw">set</span> age = <span class="num">99</span> <span class="kw">where</span> name = <span class="str">'lily'</span>;
+
+<span class="cmt">-- 会话B：更新另一行 id = 3，会阻塞</span>
+<span class="cmt">-- update stu set age = 3 where id = 3;</span>
+<span class="cmt">-- 明明不是同一行，却要等：会话A 按无索引字段更新，只能全表扫描，</span>
+<span class="cmt">-- 整张表的记录都被加上排他锁，其他行自然也逃不掉</span>
+
+<span class="cmt">-- 回到会话A，回滚，释放所有行锁</span>
+<span class="kw">rollback</span>;
+<span class="cmt">-- 回滚后，会话B 的 update 才执行完成；会话A 的 age = 99 不生效</span>
+
+<span class="cmt">-- 给 name 建索引，再按同样的条件测一次</span></code></pre>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 06_行级锁-stu表四组实验.sql · 五、实验 D：建索引后再测一次</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="kw">create</span> <span class="kw">index</span> idx_stu_name <span class="kw">on</span> stu(name);
+
+<span class="cmt">-- 会话A：还是按 name 更新，这次能走索引</span>
+<span class="kw">begin</span>;
+<span class="kw">update</span> stu <span class="kw">set</span> age = <span class="num">99</span> <span class="kw">where</span> name = <span class="str">'lily'</span>;
+
+<span class="cmt">-- 会话B：更新 id = 3，这次立即成功，不再阻塞</span>
+<span class="cmt">-- update stu set age = 3 where id = 3;</span>
+
+<span class="cmt">-- 回到会话A，回滚</span>
+<span class="kw">rollback</span>;
+
+<span class="cmt">-- 对比结论：</span>
+<span class="cmt">-- 没有索引：全表扫描 -&gt; 所有记录加锁 -&gt; 其他行也阻塞（升级为表锁）</span>
+<span class="cmt">-- 有了索引：定位到 name = 'lily' 的索引项 -&gt; 只锁相关行 -&gt; 其他行正常更新</span></code></pre>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ 对比结论</span>
+              <strong>没有索引：</strong>全表扫描 → 所有记录加锁 → 其他行也阻塞（升级为表锁）；<br>
+              <strong>有了索引：</strong>定位到 name='lily' 的索引项 → 只锁相关行 → 其他行正常更新。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.6</span>本章小结</h2>
+            <ul>
+              <li>普通 select 是快照读，不加锁，不会阻塞其他事务的更新。</li>
+              <li>不同行之间的行锁互不干扰；同一行上 S 与 S 兼容，S 与 X、X 与 X 互斥。</li>
+              <li>行锁跟随事务，<code>commit</code> / <code>rollback</code> 时才释放。</li>
+              <li>where 条件必须走索引：没有索引时全表记录被锁，行锁升级为表锁。</li>
+              <li>线上 update / delete 的 where 字段一定要有索引，既是为了查得快，更是为了锁得少。</li>
+            </ul>
+          </section>
+        </article>
+
+        <article class="doc" data-doc="08" id="anchor-08" hidden>
+          <div class="doc-head"><span class="no">08</span><h1>行级锁（二）：间隙锁与临键锁</h1></div>
+          <p class="doc-sub">对应讲义：5.4.3 间隙锁 &amp; 临键锁　·　代码取自 <code>07_行级锁-间隙锁与临键锁.sql</code></p>
+
+          <section class="card-sec">
+            <h2><span class="num">8.1</span>先看清主键上的间隙</h2>
+            <p>前提是 <strong>RR</strong> 隔离级别。主键索引叶子节点上的记录按顺序排列，相邻记录之间就是间隙：</p>
+
+            <div class="stage">
+              <div class="stage-title">stu 主键索引：记录与间隙</div>
+              <div class="flow">
+                <div class="node">-∞</div>
+                <div class="arrow">(</div>
+                <div class="node primary">1</div>
+                <div class="arrow">(</div>
+                <div class="node primary">3</div>
+                <div class="arrow">(</div>
+                <div class="node primary">8</div>
+                <div class="arrow">(</div>
+                <div class="node primary">11</div>
+                <div class="arrow">(</div>
+                <div class="node primary">19</div>
+                <div class="arrow">(</div>
+                <div class="node primary">25</div>
+                <div class="arrow">(</div>
+                <div class="node">+∞</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <span class="pill blue">行锁</span> 只锁记录
+                <span class="pill purple">间隙锁</span> 锁括号里的空隙，唯一作用是阻止 insert
+                <span class="pill orange">临键锁</span> 行锁 + 记录前面的间隙
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>规则</th><th>查询形态</th><th>实际加的锁</th></tr></thead>
+                <tbody>
+                  <tr><td>规则一</td><td>唯一索引等值查询，记录<strong>不存在</strong></td><td>间隙锁</td></tr>
+                  <tr><td>规则二</td><td>非唯一索引等值查询</td><td>向右遍历，最后一个不满足的值处，临键锁退化为间隙锁</td></tr>
+                  <tr><td>规则三</td><td>唯一索引范围查询</td><td>访问到不满足条件的第一个值为止</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 07_行级锁-间隙锁与临键锁.sql · 一、准备演示表</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ---------------------- 一、准备演示表 ----------------------</span>
+<span class="kw">drop</span> <span class="kw">table</span> <span class="kw">if</span> <span class="kw">exists</span> stu;
+
+<span class="kw">create</span> <span class="kw">table</span> stu
+(
+    id   <span class="type">int</span> <span class="kw">not</span> <span class="kw">null</span> <span class="kw">primary</span> <span class="kw">key</span> <span class="kw">auto_increment</span> <span class="kw">comment</span> <span class="str">'主键'</span>,
+    name <span class="type">varchar</span>(<span class="num">255</span>) <span class="kw">default</span> <span class="kw">null</span> <span class="kw">comment</span> <span class="str">'姓名'</span>,
+    age  <span class="type">int</span> <span class="kw">not</span> <span class="kw">null</span> <span class="kw">comment</span> <span class="str">'年龄'</span>
+) <span class="kw">engine</span> = InnoDB
+  <span class="kw">default</span> <span class="kw">charset</span> = utf8mb4 <span class="kw">comment</span> =<span class="str">'间隙锁演示表'</span>;
+
+<span class="kw">insert</span> <span class="kw">into</span> stu(id, name, age)
+<span class="kw">values</span> (<span class="num">1</span>, <span class="str">'tom'</span>, <span class="num">1</span>),
+       (<span class="num">3</span>, <span class="str">'cat'</span>, <span class="num">3</span>),
+       (<span class="num">8</span>, <span class="str">'rose'</span>, <span class="num">8</span>),
+       (<span class="num">11</span>, <span class="str">'jetty'</span>, <span class="num">11</span>),
+       (<span class="num">19</span>, <span class="str">'lily'</span>, <span class="num">19</span>),
+       (<span class="num">25</span>, <span class="str">'luci'</span>, <span class="num">25</span>);
+
+<span class="kw">select</span> * <span class="kw">from</span> stu;
+
+<span class="cmt">-- 查看锁的语句，案例中随时可以在另一个窗口执行：</span>
+<span class="kw">select</span> object_name, index_name, lock_type, lock_mode, lock_status, lock_data
+<span class="kw">from</span> performance_schema.data_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'stu'</span>;</code></pre>
+            </div>
+
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">8.2</span>案例 A：唯一索引等值查询，记录不存在</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 07_行级锁-间隙锁与临键锁.sql · 三、案例 A：唯一索引等值查询，记录不存在</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ---------- 三、案例 A：唯一索引等值查询，记录不存在 ----------</span>
+<span class="cmt">-- id = 2 不存在，落在 (1, 3) 这个间隙里</span>
+<span class="kw">begin</span>;
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">2</span> <span class="kw">for</span> <span class="kw">share</span>;
+
+<span class="cmt">-- 查 data_locks，可以看到：</span>
+<span class="cmt">--   RECORD S,GAP   lock_data = 3</span>
+<span class="cmt">-- 表示锁住 3 前面的间隙 (1, 3)，lock_data 指向间隙右侧的记录</span>
+<span class="kw">select</span> object_name, index_name, lock_type, lock_mode, lock_status, lock_data
+<span class="kw">from</span> performance_schema.data_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'stu'</span>;
+
+<span class="cmt">-- 先不提交，会话B（另一个窗口）依次执行：</span>
+<span class="cmt">-- 1）更新已有记录：不受间隙锁影响，立即成功</span>
+<span class="cmt">-- update stu set age = 1 where id = 1;</span>
+<span class="cmt">-- update stu set age = 3 where id = 3;</span>
+<span class="cmt">-- 2）往间隙里插入 id = 2：阻塞</span>
+<span class="cmt">-- insert into stu(id, name, age) values (2, 'gap', 2);</span>
+
+<span class="cmt">-- 回到会话A，提交</span>
+<span class="kw">commit</span>;
+<span class="cmt">-- 提交后，会话B 的 insert 才执行成功；</span>
+<span class="cmt">-- 演示完删除这条数据，恢复初始数据</span>
+<span class="kw">delete</span> <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">2</span>;</code></pre>
+            </div>
+
+            <p><strong>结论：</strong><code>id=2</code> 落在 <code>(1,3)</code> 间隙里，锁的是 <code>S,GAP</code>、<code>lock_data = 3</code> —— 表示 3 前面的间隙。更新已有记录不受影响，插入 id=2 会阻塞。</p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">8.3</span>案例 B：非唯一索引等值查询</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 07_行级锁-间隙锁与临键锁.sql · 四、案例 B：非唯一索引等值查询</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ---------- 四、案例 B：非唯一索引等值查询 ----------</span>
+<span class="cmt">-- 另建一张表，在 age 上建普通索引（非唯一），数据为 18、18、29</span>
+<span class="kw">drop</span> <span class="kw">table</span> <span class="kw">if</span> <span class="kw">exists</span> tb_gap_index;
+
+<span class="kw">create</span> <span class="kw">table</span> tb_gap_index
+(
+    id  <span class="type">int</span> <span class="kw">not</span> <span class="kw">null</span> <span class="kw">primary</span> <span class="kw">key</span> <span class="kw">auto_increment</span> <span class="kw">comment</span> <span class="str">'主键'</span>,
+    age <span class="type">int</span> <span class="kw">not</span> <span class="kw">null</span> <span class="kw">comment</span> <span class="str">'年龄'</span>
+) <span class="kw">engine</span> = InnoDB
+  <span class="kw">default</span> <span class="kw">charset</span> = utf8mb4 <span class="kw">comment</span> =<span class="str">'非唯一索引间隙锁演示表'</span>;
+
+<span class="kw">create</span> <span class="kw">index</span> idx_age <span class="kw">on</span> tb_gap_index(age);
+
+<span class="kw">insert</span> <span class="kw">into</span> tb_gap_index(age)
+<span class="kw">values</span> (<span class="num">18</span>),
+       (<span class="num">18</span>),
+       (<span class="num">29</span>);
+
+<span class="kw">select</span> * <span class="kw">from</span> tb_gap_index;
+
+<span class="cmt">-- 会话A：查询 age = 18 并加共享锁，先不提交</span>
+<span class="kw">begin</span>;
+<span class="kw">select</span> id, age <span class="kw">from</span> tb_gap_index <span class="kw">where</span> age = <span class="num">18</span> <span class="kw">for</span> <span class="kw">share</span>;
+<span class="cmt">-- 这里只查 id、age，二级索引 (age, id) 已经覆盖，不需要回表，</span>
+<span class="cmt">-- 所以锁只体现在 idx_age 上</span>
+
+<span class="cmt">-- 查 data_locks，可以看到三类记录：</span>
+<span class="cmt">--   RECORD S      lock_data = 18, 1   -&gt; 第 1 条 18（临键锁，含前面的间隙）</span>
+<span class="cmt">--   RECORD S      lock_data = 18, 2   -&gt; 第 2 条 18</span>
+<span class="cmt">--   RECORD S,GAP  lock_data = 29, 3   -&gt; 29 前面的间隙 (18, 29)，退化为间隙锁</span>
+<span class="cmt">-- 非唯一索引可能有多个 18，必须继续向右找，</span>
+<span class="cmt">-- 直到遇到第一个不满足条件的值 29；29 处的临键锁退化为间隙锁</span>
+<span class="kw">select</span> object_name, index_name, lock_type, lock_mode, lock_status, lock_data
+<span class="kw">from</span> performance_schema.data_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'tb_gap_index'</span>;
+
+<span class="cmt">-- 会话B（另一个窗口）逐条执行，观察成功还是阻塞：</span>
+<span class="cmt">-- 1）插入 age = 10：阻塞（第一条 18 的临键锁覆盖了 18 之前的间隙）</span>
+<span class="cmt">-- insert into tb_gap_index(age) values (10);</span>
+<span class="cmt">-- 2）插入 age = 18：阻塞（落在 18 的临键锁范围内）</span>
+<span class="cmt">-- insert into tb_gap_index(age) values (18);</span>
+<span class="cmt">-- 3）插入 age = 20：阻塞（落在 (18, 29) 间隙）</span>
+<span class="cmt">-- insert into tb_gap_index(age) values (20);</span>
+<span class="cmt">-- 4）插入 age = 30：成功（在 29 之后，不在锁范围内）</span>
+<span class="cmt">-- insert into tb_gap_index(age) values (30);</span>
+<span class="cmt">-- 5）更新已有记录但 age 不变：不受间隙锁影响，立即成功</span>
+<span class="cmt">-- update tb_gap_index set age = 18 where id = 1;</span>
+
+<span class="cmt">-- 回到会话A，提交</span>
+<span class="kw">commit</span>;
+<span class="cmt">-- 提交后，前面被卡住的 insert 依次执行</span></code></pre>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>data_locks 记录</th><th>含义</th></tr></thead>
+                <tbody>
+                  <tr><td><code>RECORD S</code> · <code>18, 1</code></td><td>第 1 条 18，临键锁（含前面的间隙）</td></tr>
+                  <tr><td><code>RECORD S</code> · <code>18, 2</code></td><td>第 2 条 18</td></tr>
+                  <tr><td><code>RECORD S,GAP</code> · <code>29, 3</code></td><td>29 前面的间隙 (18,29)，临键锁退化为间隙锁</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>非唯一索引可能有多个 18，必须继续向右找，直到第一个不满足条件的值 29；此时 29 处的临键锁退化为间隙锁。</p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">8.4</span>案例 C：唯一索引范围查询</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 07_行级锁-间隙锁与临键锁.sql · 五、案例 C：唯一索引范围查询</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ---------- 五、案例 C：唯一索引范围查询 ----------</span>
+<span class="cmt">-- 会话A：查询 id &gt;= 19 并加共享锁，先不提交</span>
+<span class="kw">begin</span>;
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id &gt;= <span class="num">19</span> <span class="kw">for</span> <span class="kw">share</span>;
+
+<span class="cmt">-- 查 data_locks，可以看到三类锁：</span>
+<span class="cmt">--   RECORD S,REC_NOT_GAP  lock_data = 19         -&gt; 19 是行锁</span>
+<span class="cmt">--   RECORD S              lock_data = 25         -&gt; (19, 25] 是临键锁</span>
+<span class="cmt">--   RECORD S              lock_data = supremum   -&gt; (25, +∞) 是临键锁</span>
+<span class="cmt">-- 19 是范围起点，本身满足条件，锁记录即可；</span>
+<span class="cmt">-- 后面的 25 和正无穷要防插入，所以用临键锁把间隙一起锁住</span>
+<span class="kw">select</span> object_name, index_name, lock_type, lock_mode, lock_status, lock_data
+<span class="kw">from</span> performance_schema.data_locks
+<span class="kw">where</span> object_schema = <span class="str">'itheima_01'</span>
+  <span class="kw">and</span> object_name = <span class="str">'stu'</span>;
+
+<span class="cmt">-- 会话B（另一个窗口）逐条执行：</span>
+<span class="cmt">-- 1）更新范围外的记录：成功</span>
+<span class="cmt">-- update stu set age = 11 where id = 11;</span>
+<span class="cmt">-- 2）更新 25：阻塞（记录本身被临键锁锁住）</span>
+<span class="cmt">-- update stu set age = 25 where id = 25;</span>
+<span class="cmt">-- 3）插入 id = 20：阻塞（落在 (19, 25) 间隙）</span>
+<span class="cmt">-- insert into stu(id, name, age) values (20, 'gap', 20);</span>
+<span class="cmt">-- 4）插入 id = 30：阻塞（落在 (25, +∞) 间隙）</span>
+<span class="cmt">-- insert into stu(id, name, age) values (30, 'gap', 30);</span>
+
+<span class="cmt">-- 回到会话A，提交</span>
+<span class="kw">commit</span>;
+<span class="cmt">-- 提交后，会话B 被卡住的语句依次执行；</span>
+<span class="cmt">-- 演示完删除新增数据，恢复初始数据</span>
+<span class="kw">delete</span> <span class="kw">from</span> stu <span class="kw">where</span> id <span class="kw">in</span> (<span class="num">20</span>, <span class="num">30</span>);</code></pre>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>data_locks 记录</th><th>锁住的区间</th></tr></thead>
+                <tbody>
+                  <tr><td><code>S,REC_NOT_GAP</code> · <code>19</code></td><td><code>[19]</code> 行锁</td></tr>
+                  <tr><td><code>S</code> · <code>25</code></td><td><code>(19, 25]</code> 临键锁</td></tr>
+                  <tr><td><code>S</code> · <code>supremum</code></td><td><code>(25, +∞)</code> 临键锁</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p>19 是范围起点，本身满足条件，锁记录即可；后面的 25 和正无穷要防插入，所以用临键锁把间隙一起锁住。锁范围总比肉眼看到的记录更宽。</p>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">8.5</span>RC 隔离级别下没有间隙锁</h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 07_行级锁-间隙锁与临键锁.sql · 六、RC 隔离级别下没有间隙锁</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ------------------- 六、RC 隔离级别下没有间隙锁 -------------------</span>
+<span class="cmt">-- 间隙锁和临键锁只在 RR 下生效，RC 下只有行锁：</span>
+<span class="cmt">-- set session transaction isolation level read committed;</span>
+<span class="cmt">-- begin;</span>
+<span class="cmt">-- select * from stu where id = 2 for share;</span>
+<span class="cmt">-- select object_name, index_name, lock_type, lock_mode, lock_status, lock_data</span>
+<span class="cmt">-- from performance_schema.data_locks</span>
+<span class="cmt">-- where object_schema = 'itheima_01' and object_name = 'stu';</span>
+<span class="cmt">-- 结果：查不到任何 RECORD 锁，因为记录不存在，RC 也不会加间隙锁</span>
+<span class="cmt">-- rollback;</span>
+<span class="cmt">-- 验证完切回 RR，避免影响后面的实验</span>
+<span class="cmt">-- set session transaction isolation level repeatable read;</span></code></pre>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ 验证环境要注意</span>
+              间隙锁和临键锁只在 RR 下生效；用 RC 去验证会查不到任何 <code>RECORD</code> 锁。验证完记得切回 RR，避免影响后面的实验。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">8.6</span>本章小结</h2>
+            <ul>
+              <li>间隙锁只锁空隙、不锁记录，唯一目的是阻止 insert，不阻止已有记录的 update / delete。</li>
+              <li>间隙锁可以共存：两个事务能同时持有同一个间隙的间隙锁。</li>
+              <li>临键锁 = 记录锁 + 记录前面的间隙，是 RR 防幻读的基础。</li>
+              <li>唯一索引等值命中 → 行锁；等值不命中 → 间隙锁；非唯一索引等值查询 → 最后一个不满足的值处，临键锁退化为间隙锁。</li>
+              <li>唯一索引范围查询 → 起点是行锁，后面的记录和正无穷是临键锁。</li>
+              <li>RC 下没有间隙锁和临键锁。</li>
+            </ul>
+          </section>
+        </article>
+
+        <!-- ==================== 第 09 章 ==================== -->
+        <article class="doc" data-doc="09" id="anchor-09" hidden>
+          <div class="doc-head"><span class="no">09</span><h1>兼容矩阵、避坑指南与课后自测</h1></div>
+          <p class="doc-sub">对应讲义：5.1 ~ 5.4 全章复盘　·　目标：一页看清所有锁的兼容关系，避开 9 个高频坑，用 9 道题打卡</p>
+
+          <section class="card-sec">
+            <h2><span class="num">9.1</span>三层锁总览与兼容矩阵</h2>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>锁</th><th>加锁方式</th><th>加在什么上</th><th>主要冲突对象</th><th>何时释放</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>全局锁 FTWRL</strong></td>
+                    <td>手动 <code>flush tables with read lock</code></td>
+                    <td>整个实例</td>
+                    <td>所有 DML 写、DDL、事务提交</td>
+                    <td><code>unlock tables</code> / 断开连接</td>
+                  </tr>
+                  <tr>
+                    <td><strong>表读锁 read</strong></td>
+                    <td>手动 <code>lock tables t read</code></td>
+                    <td>整张表</td>
+                    <td>其他会话的写</td>
+                    <td><code>unlock tables</code> / 断开连接</td>
+                  </tr>
+                  <tr>
+                    <td><strong>表写锁 write</strong></td>
+                    <td>手动 <code>lock tables t write</code></td>
+                    <td>整张表</td>
+                    <td>其他会话的读和写</td>
+                    <td><code>unlock tables</code> / 断开连接</td>
+                  </tr>
+                  <tr>
+                    <td><strong>MDL 读锁</strong></td>
+                    <td>自动（增删改查）</td>
+                    <td>表元数据</td>
+                    <td>MDL 排他锁（DDL）</td>
+                    <td>事务提交</td>
+                  </tr>
+                  <tr>
+                    <td><strong>MDL 写锁</strong></td>
+                    <td>自动（<code>alter</code> 等 DDL）</td>
+                    <td>表元数据</td>
+                    <td>所有 MDL</td>
+                    <td>语句 / 事务结束</td>
+                  </tr>
+                  <tr>
+                    <td><strong>意向锁 IS / IX</strong></td>
+                    <td>自动（随行锁）</td>
+                    <td>整张表（标记）</td>
+                    <td>表读 / 表写锁（IS 与表读锁兼容）</td>
+                    <td>事务提交</td>
+                  </tr>
+                  <tr>
+                    <td><strong>行锁 S</strong></td>
+                    <td>自动 / <code>lock in share mode</code></td>
+                    <td>索引项</td>
+                    <td>行锁 X</td>
+                    <td>事务提交</td>
+                  </tr>
+                  <tr>
+                    <td><strong>行锁 X</strong></td>
+                    <td>自动 / <code>for update</code></td>
+                    <td>索引项</td>
+                    <td>行锁 S、行锁 X</td>
+                    <td>事务提交</td>
+                  </tr>
+                  <tr>
+                    <td><strong>间隙锁 Gap</strong></td>
+                    <td>自动（RR 下）</td>
+                    <td>索引项之间的间隙</td>
+                    <td>其他事务的 insert（间隙锁之间可共存）</td>
+                    <td>事务提交</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">9.2</span>锁机制 9 大高频避坑卡片</h2>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">1. 业务高峰期在主库跑全局锁备份</span><span class="pill red">影响最大</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ flush tables with read lock → mysqldump → unlock</div>
+                <div class="good-box">✅ mysqldump --single-transaction（InnoDB）</div>
+              </div>
+              <p class="pitfall-note">全局锁期间业务基本停摆，从库备份又会造成主从延迟；InnoDB 用 <code>--single-transaction</code> 拿一致性快照即可。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">2. 加表锁后忘了释放，还以为锁会自动过期</span><span class="pill orange">常见</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ lock tables stu read; ... 然后直接切窗口继续干活</div>
+                <div class="good-box">✅ 用完 unlock tables; 或会话结束自动释放</div>
+              </div>
+              <p class="pitfall-note">表锁在会话内一直有效；加读锁后本会话访问<strong>其他表</strong>同样会报错。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">3. 长事务不提交，把 DDL 和后续查询全堵住</span><span class="pill red">线上事故</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ begin; select ...; 然后事务一直挂着</div>
+                <div class="good-box">✅ 及时 commit / rollback，DDL 前先查长事务</div>
+              </div>
+              <p class="pitfall-note">MDL 读锁跟事务走，<code>alter</code> 等不到锁会排队，而后续所有查询又要排在 <code>alter</code> 后面。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">4. 以为意向锁之间会互相阻塞</span><span class="pill blue">概念混淆</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ IS 与 IX 互斥，所以两个 DML 事务不能并发</div>
+                <div class="good-box">✅ 意向锁之间不互斥，只与表级读写锁冲突</div>
+              </div>
+              <p class="pitfall-note">意向锁只是「表里有行锁」的标记，多个事务可以同时持有 IS / IX。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">5. where 条件字段没有索引，行锁升级表锁</span><span class="pill red">最高频</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ update stu set age=99 where name='lily';（name 无索引）</div>
+                <div class="good-box">✅ 先 create index idx_stu_name on stu(name);</div>
+              </div>
+              <p class="pitfall-note">行锁锁的是索引项，没有索引就全表扫描，所有记录都被锁；建索引后只锁对应行。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">6. 唯一索引等值命中，却担心锁了间隙</span><span class="pill orange">规则记反</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ select ... where id=3 for update; 认为锁住 (1,3) 和 (3,8)</div>
+                <div class="good-box">✅ 唯一索引 + 记录存在 → 优化为行锁，只锁 id=3</div>
+              </div>
+              <p class="pitfall-note">只有「等值查询且记录不存在」才优化为间隙锁；命中已存在记录退化为行锁。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">7. 范围查询以为只锁命中行</span><span class="pill orange">范围偏大</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ where id &gt;= 19 认为只锁 19、25 两行</div>
+                <div class="good-box">✅ 19 行锁 + (19,25] 临键 + (25,+∞] 临键</div>
+              </div>
+              <p class="pitfall-note">唯一索引范围查询会访问到不满足条件的第一个值为止，正无穷方向也不放过。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">8. 想靠间隙锁阻止别人加间隙锁</span><span class="pill blue">理解偏差</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ 我锁了 (1,3)，另一个事务就不能再锁这个间隙</div>
+                <div class="good-box">✅ 间隙锁可以共存，它只阻止 insert</div>
+              </div>
+              <p class="pitfall-note">间隙锁的唯一目的是防止其他事务插入间隙，并不排斥其他间隙锁。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">9. 在 RC 隔离级别下验证间隙锁，发现“没有锁”</span><span class="pill red">实验环境</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ set session transaction isolation level read committed;</div>
+                <div class="good-box">✅ 先确认 select @@transaction_isolation; 为 REPEATABLE-READ</div>
+              </div>
+              <p class="pitfall-note">间隙锁与临键锁只在 RR 下生效，RC 下只有行锁，实验现象会完全不同。</p>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">9.3</span>5.1 ~ 5.4 一页语法速查表</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th style="width:20%;">主题</th><th>核心语法速查</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>全局锁</td><td><code>FLUSH TABLES WITH READ LOCK;</code> · <code>mysqldump -uroot -p 库名 &gt; 文件.sql</code> · <code>UNLOCK TABLES;</code></td></tr>
+                  <tr><td>无锁备份</td><td><code>mysqldump --single-transaction -uroot -p 库名 &gt; 文件.sql</code></td></tr>
+                  <tr><td>表锁</td><td><code>LOCK TABLES 表名 READ|WRITE;</code> · <code>UNLOCK TABLES;</code></td></tr>
+                  <tr><td>查看 MDL</td><td><code>SELECT object_type,object_schema,object_name,lock_type,lock_duration FROM performance_schema.metadata_locks;</code></td></tr>
+                  <tr><td>查看意向锁 / 行锁</td><td><code>SELECT object_schema,object_name,index_name,lock_type,lock_mode,lock_data FROM performance_schema.data_locks;</code></td></tr>
+                  <tr><td>行共享锁 S</td><td><code>SELECT ... WHERE ... LOCK IN SHARE MODE;</code></td></tr>
+                  <tr><td>行排他锁 X</td><td><code>SELECT ... WHERE ... FOR UPDATE;</code> / <code>UPDATE</code>、<code>DELETE</code>、<code>INSERT</code> 自动加</td></tr>
+                  <tr><td>事务控制</td><td><code>BEGIN;</code> · <code>COMMIT;</code> · <code>ROLLBACK;</code> · <code>SELECT @@transaction_isolation;</code></td></tr>
+                  <tr><td>建索引避免升级</td><td><code>CREATE INDEX idx_名 ON 表名(字段);</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">9.4</span>课后自测与掌握度打卡</h2>
+            <p>点击「查看解析」核对答案，勾选「已掌握」会实时更新侧边栏掌握度，并保存到浏览器本地。</p>
+
+            <div class="quiz-item" data-qid="lk_q1">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q1：MySQL 的锁按粒度分为哪三类？各自锁住的范围是什么？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                • <strong>全局锁：</strong>锁定整个数据库实例，加锁后实例只读；<br>
+                • <strong>表级锁：</strong>每次操作锁住整张表；<br>
+                • <strong>行级锁：</strong>每次操作锁住对应的行数据（InnoDB 中实际锁的是索引项）。<br>
+                粒度越大，冲突概率越高、并发度越低。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="lk_q2">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q2：为什么全库逻辑备份前要加全局锁？不加会出现什么问题？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                备份是分表依次进行的。不加锁时，业务可以穿插在两次备份之间执行：先备份了 <code>tb_stock</code>（库存 100），
+                随后业务下单把库存改成 99 并插入订单，再备份 <code>tb_order</code> 就会包含这张新订单。
+                最终备份里「库存没减却有订单」，<strong>数据不一致</strong>。
+                加全局锁后实例只读，备份期间的 DQL 照常执行，数据不再变化，从而得到<strong>一致性视图</strong>。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="lk_q3">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q3：表读锁与表写锁，分别会阻塞其他会话的什么操作？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                • <strong>表读锁（read）：</strong>不阻塞其他会话的读，但阻塞其他会话的写；加锁会话自己也只能读、不能写。<br>
+                • <strong>表写锁（write）：</strong>既阻塞其他会话的读，又阻塞其他会话的写；加锁会话自己可读可写。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="lk_q4">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill blue">进阶</span> Q4：MDL 是什么？为什么一个未提交的 SELECT 事务能把 ALTER TABLE 卡住？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                MDL 是<strong>元数据锁</strong>，访问表时由系统自动加，用来维护表结构的一致性，避免 DML 与 DDL 冲突。
+                执行 <code>SELECT</code> 等增删改查时加的是 MDL <strong>共享锁</strong>（<code>SHARED_READ</code> / <code>SHARED_WRITE</code>），
+                而 <code>ALTER TABLE</code> 加的是 <strong>排他锁</strong>（<code>EXCLUSIVE</code>），两者互斥。
+                MDL 读锁要到<strong>事务提交</strong>才释放，所以事务不结束，ALTER 就只能一直等。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="lk_q5">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill blue">进阶</span> Q5：既然行锁已经能防冲突，InnoDB 为什么还要引入意向锁？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                为了避免 DML 执行时加的<strong>行锁与表锁冲突</strong>。如果没有意向锁，其他事务要给表加表锁时，
+                必须<strong>从第一行检查到最后一行</strong>看有没有行锁，效率很低。
+                有了意向锁后，DML 在加行锁的同时会在表上加一个意向标记，
+                其他事务要加表锁时只看这个标记就能判定，无需逐行检查。
+                此外，<strong>意向锁之间不互斥</strong>，IS 与表读锁兼容，IX 与表读锁、表写锁都互斥。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="lk_q6">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill blue">进阶</span> Q6：普通 SELECT、<code>LOCK IN SHARE MODE</code>、<code>FOR UPDATE</code> 分别加什么行锁？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                • 普通 <code>SELECT</code>：<strong>不加任何锁</strong>，走 MVCC 快照读；<br>
+                • <code>SELECT ... LOCK IN SHARE MODE</code>：加<strong>共享锁 S</strong>，S 与 S 兼容，与 X 互斥；<br>
+                • <code>SELECT ... FOR UPDATE</code>：加<strong>排他锁 X</strong>，与 S、X 都互斥；<br>
+                • <code>INSERT / UPDATE / DELETE</code>：自动加<strong>排他锁 X</strong>。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="lk_q7">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill orange">实验</span> Q7：实验 D 中，客户端一按无索引的 <code>name</code> 更新 lily，为什么客户端二更新 id=3 也会阻塞？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                InnoDB 的<strong>行锁是加在索引项上的</strong>，不是加在记录上。
+                <code>name</code> 没有索引，无法通过索引定位，只能做<strong>全表扫描</strong>，
+                于是表中所有记录都被加上锁，<strong>行锁升级为表锁</strong>，更新任何一行（包括 id=3）都会阻塞。
+                给 <code>name</code> 建索引后再执行，就能只锁对应行，id=3 的更新不再阻塞。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="lk_q8">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">难点</span> Q8：唯一索引等值查询「记录存在」和「记录不存在」，加锁有什么区别？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                • <strong>记录存在</strong>（如 <code>where id = 3</code>）：等值匹配到唯一索引上的具体记录，<strong>自动优化为行锁</strong>，只锁这一行。<br>
+                • <strong>记录不存在</strong>（如 <code>where id = 2</code>）：优化为<strong>间隙锁</strong>，锁住前后两个索引项之间的空隙（本例为 <code>(1,3)</code>），阻止别人往这个间隙里插入 id=2。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="lk_q9">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">难点</span> Q9：为什么 <code>where id &gt;= 19</code> 的范围查询，锁的范围比想象中大？间隙锁之间会互相阻塞吗？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                • 唯一索引范围查询会<strong>访问到不满足条件的第一个值为止</strong>：<code>19</code> 加行锁，
+                <code>(19,25]</code> 加临键锁，<code>(25,+∞]</code> 也加临键锁，共三段。<br>
+                • 间隙锁<strong>可以共存</strong>：一个事务持有的间隙锁，不会阻止另一个事务在同一间隙上加间隙锁；
+                它的唯一目的是<strong>阻止 insert</strong>，防止幻读。<br>
+                • 另外注意间隙锁只在 <strong>RR</strong> 下生效，RC 隔离级别下没有间隙锁。
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <div class="pager" id="pager"></div>
+        <footer class="page-footer">
+          MySQL 锁机制学习笔记（参考 5.1 ~ 5.4 讲义） · 离线单文件 HTML · 按 <code>Ctrl + P</code> 可导出 PDF
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* ======================== 1. 路由、分章 / 单页双模式 ======================== */
+      const home = document.getElementById("view-home");
+      const reader = document.getElementById("view-reader");
+      const docs = Array.from(document.querySelectorAll(".doc"));
+      const navLinks = Array.from(document.querySelectorAll("#navList a"));
+      const mobileTitle = document.getElementById("mobileTitle");
+      const sidebar = document.getElementById("sidebar");
+      const pager = document.getElementById("pager");
+      const progress = document.getElementById("reading-progress");
+      const viewModeBtn = document.getElementById("viewModeBtn");
+
+      const titles = {
+        "01": "锁的由来与粒度全景",
+        "02": "全局锁与全库备份",
+        "03": "表锁：读锁与写锁",
+        "04": "元数据锁 MDL",
+        "05": "意向锁 IS / IX",
+        "06": "行级锁与加锁规则",
+        "07": "stu 表四组实验",
+        "08": "间隙锁与临键锁",
+        "09": "兼容矩阵与自测"
+      };
+      const order = ["01", "02", "03", "04", "05", "06", "07", "08", "09"];
+
+      let allInOneMode = false;
+      let currentDocId = "01";
+
+      function buildPager(id) {
+        if (allInOneMode) {
+          pager.innerHTML = "";
+          return;
+        }
+        const i = order.indexOf(id);
+        const prev = i > 0 ? order[i - 1] : null;
+        const next = i > -1 && i < order.length - 1 ? order[i + 1] : null;
+        let html = "";
+        html += prev
+          ? `<a class="prev" href="#doc-${prev}" data-doc="${prev}"><span class="lbl">上一章</span>← ${prev} ${titles[prev]}</a>`
+          : `<a class="prev" href="#home" data-home><span class="lbl">返回</span>← 全部章节首页</a>`;
+        html += next
+          ? `<a class="next" href="#doc-${next}" data-doc="${next}"><span class="lbl">下一章</span>${next} ${titles[next]} →</a>`
+          : `<a class="next" href="#home" data-home><span class="lbl">学完了</span>返回首页 →</a>`;
+        pager.innerHTML = html;
+      }
+
+      function highlightNav(id) {
+        navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("data-doc") === id));
+      }
+
+      function showDoc(id) {
+        if (!titles[id]) return;
+        currentDocId = id;
+        home.hidden = true;
+        reader.hidden = false;
+
+        if (allInOneMode) {
+          docs.forEach(d => (d.hidden = false));
+          mobileTitle.textContent = "MySQL 锁 · 单页全文模式";
+          document.title = "MySQL 锁机制学习笔记（全文）";
+          highlightNav(id);
+          buildPager(id);
+          const target = document.getElementById("anchor-" + id);
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          docs.forEach(d => (d.hidden = d.getAttribute("data-doc") !== id));
+          highlightNav(id);
+          mobileTitle.textContent = id + " " + titles[id];
+          document.title = titles[id] + " · MySQL 锁笔记";
+          buildPager(id);
+          window.scrollTo(0, 0);
+          progress.style.width = "0%";
+        }
+        sidebar.classList.remove("open");
+      }
+
+      function showHome() {
+        home.hidden = false;
+        reader.hidden = true;
+        docs.forEach(d => (d.hidden = true));
+        navLinks.forEach(a => a.classList.remove("active"));
+        document.title = "MySQL 锁机制学习笔记（5.1 ~ 5.4 全章图解）";
+        window.scrollTo(0, 0);
+        progress.style.width = "0%";
+      }
+
+      window.toggleAllMode = function () {
+        allInOneMode = !allInOneMode;
+        viewModeBtn.textContent = allInOneMode ? "切回分章阅读" : "切换单页长文";
+        showDoc(currentDocId);
+      };
+
+      document.addEventListener("click", function (e) {
+        const docTrigger = e.target.closest("a[data-doc], .entry-card[data-doc], button[data-doc]");
+        if (docTrigger) {
+          e.preventDefault();
+          const id = docTrigger.getAttribute("data-doc");
+          if (location.hash !== "#doc-" + id) location.hash = "doc-" + id;
+          showDoc(id);
+          return;
+        }
+        if (e.target.closest("[data-home]")) {
+          e.preventDefault();
+          if (location.hash !== "#home") location.hash = "home";
+          showHome();
+          return;
+        }
+        if (e.target.closest("[data-theme-toggle]")) {
+          toggleTheme();
+        }
+      });
+
+      function route() {
+        const hash = location.hash.replace("#", "");
+        if (hash.startsWith("doc-") && titles[hash.slice(4)]) {
+          showDoc(hash.slice(4));
+        } else {
+          showHome();
+        }
+      }
+      window.addEventListener("hashchange", route);
+
+      /* ======================== 2. 双主题切换（与首页 reading-library-theme 同步） ======================== */
+      const THEME_KEY = "reading-library-theme";
+      const LEGACY_THEME_KEY = "mysql_lock_notes_theme_v1";
+
+      function applyTheme(theme) {
+        if (theme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
+            btn.textContent = btn.classList.contains("topbar-btn") && !btn.style.width ? "☀️ 浅色" : "☀️ 切换浅色模式";
+          });
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
+            btn.textContent = btn.classList.contains("topbar-btn") && !btn.style.width ? "🌙 深色" : "🌙 切换深色模式";
+          });
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const next = isDark ? "light" : "dark";
+        applyTheme(next);
+        try {
+          localStorage.setItem(THEME_KEY, next);
+          localStorage.setItem(LEGACY_THEME_KEY, next);
+        } catch (e) {}
+      }
+
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+
+      /* ======================== 3. 代码块一键复制 ======================== */
+      document.querySelectorAll(".copy-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+          const code = btn.closest(".code-block").querySelector("pre").innerText;
+          const ok = () => {
+            btn.textContent = "已复制 ✓";
+            btn.classList.add("done");
+            setTimeout(() => { btn.textContent = "复制"; btn.classList.remove("done"); }, 1500);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(ok, ok);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (err) {}
+            document.body.removeChild(ta);
+            ok();
+          }
+        });
+      });
+
+      /* ======================== 4. 移动端目录与滚动进度 ======================== */
+      document.getElementById("menuToggle").addEventListener("click", () => {
+        sidebar.classList.toggle("open");
+      });
+      document.addEventListener("click", e => {
+        if (window.innerWidth <= 920 && !sidebar.contains(e.target) && !e.target.closest("#menuToggle")) {
+          sidebar.classList.remove("open");
+        }
+      });
+
+      window.addEventListener("scroll", () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+        progress.style.width = pct + "%";
+
+        if (allInOneMode && !reader.hidden) {
+          let activeId = order[0];
+          docs.forEach(d => {
+            if (d.getBoundingClientRect().top <= 130) activeId = d.getAttribute("data-doc");
+          });
+          highlightNav(activeId);
+        }
+      }, { passive: true });
+
+      /* ======================== 7. 自测题展开与掌握度持久化 ======================== */
+      const MASTERY_KEY = "mysql_lock_mastery_v1";
+
+      window.toggleAnswer = function (btn) {
+        const ans = btn.closest(".quiz-item").querySelector(".quiz-ans");
+        const open = ans.classList.toggle("open");
+        btn.textContent = open ? "收起解析" : "查看解析";
+      };
+
+      window.updateMastery = function () {
+        const items = document.querySelectorAll(".quiz-item");
+        const state = {};
+        let checked = 0;
+        items.forEach(el => {
+          const qid = el.dataset.qid;
+          const isChecked = el.querySelector("input[type='checkbox']").checked;
+          state[qid] = isChecked;
+          if (isChecked) checked++;
+        });
+        try { localStorage.setItem(MASTERY_KEY, JSON.stringify(state)); } catch (e) {}
+        document.getElementById("mastery-text").textContent = `${checked} / ${items.length}`;
+        document.getElementById("mastery-fill").style.width = `${(checked / items.length) * 100}%`;
+      };
+
+      function loadMastery() {
+        try {
+          const raw = localStorage.getItem(MASTERY_KEY);
+          if (raw) {
+            const state = JSON.parse(raw);
+            document.querySelectorAll(".quiz-item").forEach(el => {
+              if (state[el.dataset.qid]) el.querySelector("input[type='checkbox']").checked = true;
+            });
+          }
+        } catch (e) {}
+        updateMastery();
+      }
+
+      // 初始化
+      loadMastery();
+      route();
+    })();
+  </script>
+</body>
+</html>
