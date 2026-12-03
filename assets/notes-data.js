@@ -14,6 +14,26 @@
    ========================================================================== */
 window.NOTES = [
   {
+    id: 'mysql-innodb',
+    title: 'MySQL InnoDB 引擎学习笔记（6.1 ~ 6.4）',
+    kicker: '数据库 · InnoDB 引擎',
+    desc: '逻辑存储五层结构、内存四大核心区、磁盘结构与后台线程、事务 ACID（Redo/Undo 与 WAL）及 MVCC（隐藏字段、版本链、ReadView），附事务流与 MVCC 双互动模拟器与 10 题打卡。',
+    href: 'notes/mysql-innodb-notes.html',
+    tags: ['数据库', 'MySQL', 'InnoDB', 'MVCC', '面试'],
+    added: '2026-12-03',
+    minutes: '7 章 · 约 40 分钟'
+  },
+  {
+    id: 'linux-basics',
+    title: 'Linux 基础命令与常用操作（Ubuntu 实操版）',
+    kicker: '系统运维 · Linux / Ubuntu',
+    desc: '按 Ubuntu 实操重编 28 页 Linux 讲义：目录路径、文件操作、管道重定向、vi 编辑器、apt/systemctl、Netplan 固定地址与下载、进程监控、压缩环境变量及用户权限；含 3 处原稿勘误与 chmod 权限计算器。',
+    href: 'notes/linux-notes.html',
+    tags: ['系统', 'Linux', 'Ubuntu', '命令', '权限'],
+    added: '2026-12-03',
+    minutes: '9 章 · 约 35 分钟'
+  },
+  {
     id: 'mysql-lock',
     title: 'MySQL 锁机制学习笔记（5.1 ~ 5.4）',
     kicker: '数据库 · 锁机制',

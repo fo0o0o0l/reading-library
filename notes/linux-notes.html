@@ -1,0 +1,2794 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Linux 基础命令与常用操作（Ubuntu 实操版）</title>
+  <script>(function(){try{var t=localStorage.getItem('reading-library-theme')||localStorage.getItem('linux_notes_theme_v1');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches){t='dark';}if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+  <style>
+    /* ======================== 双主题变量（浅色清爽 / One Dark 深色） ======================== */
+    :root {
+      --bg-page: #f6f7fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f3f6fc;
+      --bg-stage: #fbfcff;
+      --bg-code: #282c34;
+      --bg-code-head: #21252b;
+      --text-primary: #1f2430;
+      --text-secondary: #434c5e;
+      --text-muted: #6b7280;
+      --border-color: #e3e6ef;
+      --accent: #2f6fed;
+      --accent-soft: #e8f0ff;
+      --green: #15803d;
+      --green-soft: #e7f7ed;
+      --orange: #b45309;
+      --orange-soft: #fff4e5;
+      --red: #b42318;
+      --red-soft: #fdecec;
+      --purple: #6d28d9;
+      --purple-soft: #f1eafe;
+      --hero-bg: linear-gradient(135deg, #ffffff 0%, #eef5ff 55%, #edf9f3 100%);
+      --topbar-bg: rgba(246, 247, 251, 0.92);
+      --code-inline-bg: #eef1f8;
+      --node-bg: #ffffff;
+      --node-border: #dfe5f3;
+      --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.05);
+      --shadow-md: 0 8px 22px rgba(16, 24, 40, 0.09);
+      --radius: 14px;
+      --sidebar-width: 264px;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #21252b;
+      --bg-surface: #282c34;
+      --bg-subtle: #2c313a;
+      --bg-stage: #23272f;
+      --bg-code: #1b1f27;
+      --bg-code-head: #21252b;
+      --text-primary: #d7dae0;
+      --text-secondary: #abb2bf;
+      --text-muted: #7f848e;
+      --border-color: #3e4451;
+      --accent: #61afef;
+      --accent-soft: rgba(97, 175, 239, 0.14);
+      --green: #98c379;
+      --green-soft: rgba(152, 195, 121, 0.14);
+      --orange: #d19a66;
+      --orange-soft: rgba(209, 154, 102, 0.14);
+      --red: #e06c75;
+      --red-soft: rgba(224, 108, 117, 0.14);
+      --purple: #c678dd;
+      --purple-soft: rgba(198, 120, 221, 0.14);
+      --hero-bg: linear-gradient(135deg, #282c34 0%, #242d3a 58%, #22302b 100%);
+      --topbar-bg: rgba(33, 37, 43, 0.92);
+      --code-inline-bg: #323842;
+      --node-bg: #2c313a;
+      --node-border: #434a58;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.76;
+      font-size: 15px;
+      transition: background-color 0.22s, color 0.22s;
+    }
+
+    ::selection { background: var(--accent-soft); color: var(--accent); }
+
+    /* 顶部阅读进度条 */
+    #reading-progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      z-index: 1000;
+      transition: width 0.1s linear;
+    }
+
+    /* ======================== 通用排版组件 ======================== */
+    p { margin: 10px 0; color: var(--text-secondary); }
+    ul, ol { padding-left: 22px; margin: 10px 0 14px; color: var(--text-secondary); }
+    li { margin-bottom: 6px; }
+    strong, b { color: var(--text-primary); }
+    a { color: var(--accent); }
+
+    code {
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-inline-bg);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 5px;
+      word-break: break-word;
+    }
+
+    kbd {
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 0.85em;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      box-shadow: 0 1px 0 var(--border-color);
+      white-space: nowrap;
+    }
+
+    .tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .tag.green { background: var(--green-soft); color: var(--green); }
+    .tag.orange { background: var(--orange-soft); color: var(--orange); }
+
+    .pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill.blue { background: var(--accent-soft); color: var(--accent); }
+    .pill.green { background: var(--green-soft); color: var(--green); }
+    .pill.orange { background: var(--orange-soft); color: var(--orange); }
+    .pill.red { background: var(--red-soft); color: var(--red); }
+    .pill.purple { background: var(--purple-soft); color: var(--purple); }
+
+    /* ======================== 返回阅读库入口 ======================== */
+    .lib-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .lib-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .lib-back:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .sidebar .lib-back { width: 100%; justify-content: center; font-size: 12.5px; }
+
+    /* ======================== 首页卡片入口视图 ======================== */
+    .home-main {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: calc(24px + env(safe-area-inset-top)) 20px 72px;
+    }
+
+    .hero {
+      background: var(--hero-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "LINUX";
+      position: absolute;
+      right: 28px; bottom: -10px;
+      font-size: 76px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      color: var(--accent);
+      opacity: 0.07;
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero h1 { font-size: 27px; line-height: 1.3; margin: 4px 0 10px; color: var(--text-primary); }
+    .hero p { margin: 0; max-width: 780px; color: var(--text-secondary); font-size: 14.5px; }
+
+    .hero-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .btn-primary, .btn-ghost {
+      border-radius: 9px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+    }
+    [data-theme="dark"] .btn-primary { color: #1b1f27; }
+    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+
+    .btn-ghost {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .setup-banner {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-left: 4px solid var(--green);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 22px;
+      box-shadow: var(--shadow-sm);
+    }
+    .setup-banner-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .setup-banner p { font-size: 13.6px; margin: 4px 0 10px; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+      gap: 16px;
+    }
+
+    .entry-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+    }
+    .entry-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+      border-color: var(--accent);
+    }
+
+    .entry-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .entry-num {
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+    }
+    [data-theme="dark"] .entry-num { color: #1b1f27; }
+
+    .entry-sec {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: Consolas, monospace;
+    }
+    .entry-card h3 { margin: 0 0 6px; font-size: 16.5px; color: var(--text-primary); }
+    .entry-card p { margin: 0; font-size: 13.5px; color: var(--text-muted); flex: 1; }
+    .entry-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+    .home-footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      padding: 28px 0 0;
+    }
+
+    /* ======================== 阅读页布局 ======================== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 800;
+      background: var(--topbar-bg);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-color);
+      padding: calc(9px + env(safe-area-inset-top)) 16px 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .topbar-btn.accent { color: var(--accent); }
+
+    .topbar strong {
+      font-size: 13.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar .spacer { flex: 1; }
+    .menu-toggle { display: none; }
+
+    .layout { display: flex; align-items: flex-start; }
+
+    .sidebar {
+      position: sticky;
+      top: 44px;
+      flex: 0 0 var(--sidebar-width);
+      width: var(--sidebar-width);
+      height: calc(100vh - 44px);
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand {
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .brand-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .brand h2 { font-size: 16px; color: var(--text-primary); margin-bottom: 2px; }
+    .brand p { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+    .nav-list {
+      list-style: none;
+      margin: 0; padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .nav-list a {
+      display: flex;
+      gap: 9px;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 8px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.2px;
+      font-weight: 500;
+      transition: all 0.15s;
+    }
+    .nav-list a:hover { background: var(--bg-subtle); color: var(--accent); }
+    .nav-list a.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+    .nav-num {
+      width: 21px; height: 21px;
+      border-radius: 6px;
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .nav-list a.active .nav-num { background: var(--accent); color: #ffffff; }
+    [data-theme="dark"] .nav-list a.active .nav-num { color: #1b1f27; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sidebar-tip {
+      background: var(--bg-subtle);
+      padding: 9px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    .content {
+      flex: 1;
+      min-width: 0;
+      padding: 24px 30px 72px;
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .doc-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .doc-head .no {
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 3px 10px;
+      border-radius: 8px;
+    }
+    [data-theme="dark"] .doc-head .no { color: #1b1f27; }
+    .doc-head h1 { font-size: 24px; color: var(--text-primary); }
+    .doc-sub { color: var(--text-muted); margin: 0 0 14px; font-size: 13.5px; }
+
+    /* 正文卡片节 */
+    .card-sec {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      margin-top: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-sec h2 {
+      font-size: 19px;
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-primary);
+      flex-wrap: wrap;
+    }
+    .card-sec h2 .num {
+      min-width: 28px; height: 26px;
+      padding: 0 8px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    [data-theme="dark"] .card-sec h2 .num { color: #1b1f27; }
+
+    .card-sec h3 {
+      font-size: 16px;
+      color: var(--text-primary);
+      margin: 20px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card-sec h3::before {
+      content: "";
+      display: inline-block;
+      width: 4px; height: 15px;
+      border-radius: 2px;
+      background: var(--orange);
+    }
+
+    /* 提示框 */
+    .callout {
+      padding: 13px 16px;
+      border-radius: 10px;
+      margin: 14px 0;
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .callout.ok { border-left-color: var(--green); background: var(--green-soft); }
+    .callout.warn { border-left-color: var(--orange); background: var(--orange-soft); }
+    .callout.danger { border-left-color: var(--red); background: var(--red-soft); }
+    .callout.deep { border-left-color: var(--purple); background: var(--purple-soft); }
+    .callout-title {
+      font-weight: 700;
+      color: var(--text-primary);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    /* 栅格卡片 */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+
+    .mini-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 15px 16px;
+    }
+    .mini-card h4 {
+      font-size: 15px;
+      color: var(--text-primary);
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .mini-card p, .mini-card ul { font-size: 13.6px; margin-bottom: 0; }
+
+    /* 图解舞台与流程图 */
+    .stage {
+      background: var(--bg-stage);
+      border: 1px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+    .stage-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 6px 0;
+    }
+    .node {
+      background: var(--node-bg);
+      border: 1px solid var(--node-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .node.primary { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .node.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); font-weight: 600; }
+    .node.warn { background: var(--orange-soft); border-color: var(--orange); color: var(--orange); font-weight: 600; }
+    .node.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); font-weight: 600; }
+    .node.purple { background: var(--purple-soft); border-color: var(--purple); color: var(--purple); font-weight: 600; }
+    .arrow { color: var(--text-muted); font-size: 15px; font-weight: 700; }
+
+    /* 目录树卡片网格 */
+    .tree-root {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 14px;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    [data-theme="dark"] .tree-root { color: #1b1f27; }
+    .tree-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .tree-dir {
+      background: var(--node-bg);
+      border: 1px solid var(--node-border);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+    .tree-dir strong {
+      display: block;
+      font-family: "Cascadia Code", Consolas, monospace;
+      color: var(--accent);
+      font-size: 13.5px;
+      margin-bottom: 2px;
+    }
+    .tree-dir span {
+      font-size: 12.2px;
+      color: var(--text-muted);
+      line-height: 1.45;
+      display: block;
+    }
+
+    /* 表格 */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 14px 0;
+      border-radius: 10px;
+      border: 1px solid var(--border-color);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; text-align: left; }
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-weight: 700;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-color);
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* One Dark 代码块 */
+    .code-block {
+      background: var(--bg-code);
+      color: #abb2bf;
+      border: 1px solid #3b4048;
+      border-radius: 10px;
+      margin: 13px 0 16px;
+      overflow: hidden;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 14px;
+      background: var(--bg-code-head);
+      border-bottom: 1px solid #3b4048;
+      font-size: 12px;
+      color: #8b919d;
+    }
+    .code-head .src { color: #98c379; font-weight: 600; }
+    .copy-btn {
+      background: #323842;
+      border: none;
+      color: #abb2bf;
+      padding: 3px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .copy-btn:hover { background: #61afef; color: #1b1f27; }
+    .copy-btn.done { background: #98c379; color: #1b1f27; }
+
+    pre {
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 13.2px;
+      line-height: 1.66;
+    }
+    pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; word-break: normal; }
+
+    /* 语法高亮（终端/Shell） */
+    .kw { color: #61afef; font-weight: 600; }
+    .opt { color: #c678dd; }
+    .str { color: #98c379; }
+    .num { color: #d19a66; }
+    .var { color: #e06c75; }
+    .cmt { color: #7f848e; font-style: italic; }
+
+    .err-bar {
+      background: var(--red-soft);
+      border: 1px solid var(--red);
+      color: var(--red);
+      border-radius: 8px;
+      padding: 9px 13px;
+      font-family: Consolas, monospace;
+      font-size: 12.8px;
+      margin: 12px 0;
+      overflow-x: auto;
+    }
+
+    /* ======================== 交互式 chmod 权限计算器 ======================== */
+    .chmod-lab {
+      border: 1.5px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px;
+      background: var(--bg-subtle);
+      margin: 16px 0;
+    }
+    .chmod-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .chmod-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+    .chmod-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .preset-btn {
+      padding: 5px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .preset-btn:hover, .preset-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .chmod-controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .chmod-col {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .chmod-col-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 9px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .chmod-col-head strong { font-size: 13.8px; }
+    .chmod-digit-badge {
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 1px 8px;
+      border-radius: 6px;
+    }
+    .chmod-check {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 4px;
+      cursor: pointer;
+      font-size: 13.4px;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+    .chmod-check input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .chmod-check .bit-val {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .chmod-output {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .chmod-out-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .chmod-input-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .chmod-num-input {
+      width: 78px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--accent);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 18px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 2px;
+    }
+    .chmod-sym-box {
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 1.5px;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 5px 12px;
+      border-radius: 8px;
+    }
+    .chmod-cmd-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-code);
+      color: #abb2bf;
+      border-radius: 8px;
+      padding: 8px 11px;
+      font-family: "Cascadia Code", Consolas, monospace;
+      font-size: 12.8px;
+    }
+    .chmod-cmd-bar span { white-space: nowrap; overflow-x: auto; min-width: 0; }
+    .chmod-explain {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .chmod-exp-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .chmod-exp-card > strong { display: block; margin-bottom: 5px; font-size: 13.2px; }
+
+    /* 上一章 / 下一章 */
+    .pager {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 24px;
+    }
+    .pager a {
+      flex: 1;
+      display: block;
+      padding: 12px 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 600;
+      transition: all 0.15s;
+    }
+    .pager a:hover { border-color: var(--accent); color: var(--accent); }
+    .pager a.next { text-align: right; }
+    .pager .lbl { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 400; margin-bottom: 2px; }
+
+    footer.page-footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      margin-top: 28px;
+    }
+
+    /* ======================== 响应式 & 打印 ======================== */
+    @media (max-width: 920px) {
+      .sidebar {
+        position: fixed;
+        left: 0; top: 44px;
+        z-index: 900;
+        transform: translateX(-100%);
+        transition: transform 0.22s ease;
+        box-shadow: var(--shadow-md);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .menu-toggle { display: inline-block; }
+      .content { padding: 18px 14px 60px; }
+      .card-sec { padding: 18px 16px; }
+      .grid-2, .grid-3, .chmod-controls, .chmod-explain { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 600px) {
+      .home-main { padding: calc(16px + env(safe-area-inset-top)) 14px 54px; }
+      .hero { padding: 22px 18px; }
+      .hero h1 { font-size: 22px; }
+      .cards { grid-template-columns: 1fr; }
+      .pager { flex-direction: column; }
+      .pager a.next { text-align: left; }
+      .topbar { padding: calc(8px + env(safe-area-inset-top)) 10px 8px; gap: 5px; }
+      .topbar-btn { padding: 4px 8px; font-size: 11.8px; }
+      .topbar strong { min-width: 0; flex: 1; font-size: 12.5px; }
+      .topbar .spacer, .topbar-hide-sm { display: none; }
+    }
+
+    @media print {
+      .topbar, .sidebar, .pager, .copy-btn, .hero-actions, .lib-bar, #reading-progress { display: none !important; }
+      .layout { display: block; }
+      .content { max-width: none; padding: 0; }
+      article.doc { display: block !important; page-break-after: always; }
+      .card-sec { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="reading-progress"></div>
+
+  <!-- ======================== 封面视图 ======================== -->
+  <div id="home-view">
+    <div class="home-main">
+      <div class="lib-bar">
+        <a class="lib-back" href="../index.html">← 返回手机复习阅读库</a>
+        <button class="btn-ghost" type="button" data-theme-toggle>🌙 切换深色模式</button>
+      </div>
+
+      <section class="hero">
+        <div class="hero-top">
+          <div class="hero-tags">
+            <span class="tag green">Ubuntu OS 实操版</span>
+            <span class="tag">9 大主题 · 28 页讲义全覆盖</span>
+            <span class="tag orange">含 3 处原文勘误 + chmod 计算器</span>
+          </div>
+        </div>
+        <h1>Linux 基础命令与常用操作笔记</h1>
+        <p>
+          按 <strong>Ubuntu 系统命令格式</strong>重写整套 28 页基础与常用操作讲义：覆盖目录结构、文件增删改查、搜索过滤与管道重定向、vi/vim 编辑器、<code>apt</code> 软件与 <code>systemctl</code> 服务、Netplan 固定地址与下载、进程端口监控、环境变量与压缩解压、以及用户与权限管理。每段命令均附<strong>讲解型复习注释</strong>，照着敲就能跑通。
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary" type="button" data-doc="01">从第 01 章开始学习 →</button>
+          <button class="btn-ghost" type="button" id="homeAllBtn">单页长文通读</button>
+          <button class="btn-ghost" type="button" data-doc="09">直达 chmod 权限计算器</button>
+        </div>
+      </section>
+
+      <section class="setup-banner">
+        <div class="setup-banner-title">
+          <span>🐧 Ubuntu 练习前置准备（推荐先跑一次）</span>
+          <span class="pill green">防 command not found</span>
+        </div>
+        <p>Ubuntu 默认镜像偏精简，讲义里的 <code>vim</code>、<code>ifconfig</code>/<code>netstat</code>、<code>iostat</code>/<code>sar</code>、<code>nmap</code>、<code>zip</code> 等工具可能未预装。开始跟着敲之前，执行一次下面命令即可补齐：</p>
+        <div class="code-block" style="margin:8px 0 0;">
+          <div class="code-head">
+            <span class="src">Ubuntu Terminal · 一键补齐常用工具</span>
+            <button class="copy-btn" type="button">复制</button>
+          </div>
+<pre><code><span class="cmt"># ① 先刷新软件源索引（Ubuntu 新装系统或很久没更新时，不先 update 常会报找不到包）</span>
+<span class="kw">sudo</span> apt update
+
+<span class="cmt"># ② 一次装齐本笔记会用到的非内置工具：net-tools 提供 ifconfig/netstat，sysstat 提供 iostat/sar</span>
+<span class="kw">sudo</span> apt install <span class="opt">-y</span> vim net-tools sysstat nmap curl zip unzip</code></pre>
+        </div>
+      </section>
+
+      <section class="cards" aria-label="章节导航">
+        <div class="entry-card" data-doc="01">
+          <div class="entry-top"><span class="entry-num">01</span><span class="entry-sec">P1 ~ P3</span></div>
+          <h3>目录结构与路径导航</h3>
+          <p>一棵树走天下：根目 <code>/</code> 图解、<code>ls -lha</code> 与隐藏文件、<code>pwd</code>/<code>cd</code>、HOME 目录、绝对/相对路径与 <code>.</code> <code>..</code> <code>~</code>。</p>
+          <div class="entry-tags"><span class="pill blue">/ 目录树</span><span class="pill green">ls / cd / pwd</span></div>
+        </div>
+
+        <div class="entry-card" data-doc="02">
+          <div class="entry-top"><span class="entry-num">02</span><span class="entry-sec">P3 ~ P5</span></div>
+          <h3>文件与目录增删改查</h3>
+          <p><code>mkdir -p</code>、<code>touch</code>、<code>cat</code>、<code>more</code>/<code>less</code>、<code>cp -r</code>、<code>mv</code> 移动与改名，以及高危命令 <code>rm -rf</code> 避坑指南。</p>
+          <div class="entry-tags"><span class="pill blue">mkdir / cp / mv</span><span class="pill red">rm -rf 警告</span></div>
+        </div>
+
+        <div class="entry-card" data-doc="03">
+          <div class="entry-top"><span class="entry-num">03</span><span class="entry-sec">P5 ~ P8</span></div>
+          <h3>搜索过滤、管道与重定向</h3>
+          <p><code>which</code>、<code>find -name</code>、<code>grep -n</code>、<code>wc</code>、嵌套管道 <code>|</code>、<code>echo</code>、反引号与 <code>$(...)</code>、<code>head</code>/<code>tail -f</code>、<code>&gt;</code> 与 <code>&gt;&gt;</code>。</p>
+          <div class="entry-tags"><span class="pill purple">管道 |</span><span class="pill blue">find / grep</span><span class="pill orange">&gt; / &gt;&gt;</span></div>
+        </div>
+
+        <div class="entry-card" data-doc="04">
+          <div class="entry-top"><span class="entry-num">04</span><span class="entry-sec">P8 ~ P11</span></div>
+          <h3>vi / vim 编辑器与帮助手册</h3>
+          <p>三模式流转图、命令模式与底线命令全套快捷键（含 <code>G</code> 跳末行勘误），加上 <code>--help</code> 与 <code>man</code> 查文档技巧。</p>
+          <div class="entry-tags"><span class="pill purple">vi / vim</span><span class="pill red">勘误标注</span><span class="pill blue">man / --help</span></div>
+        </div>
+
+        <div class="entry-card" data-doc="05">
+          <div class="entry-top"><span class="entry-num">05</span><span class="entry-sec">P11 ~ P14</span></div>
+          <h3>软件、服务、软链接与时间</h3>
+          <p>Ubuntu <code>apt</code> 装删搜软件、<code>systemctl</code> 启停与自启、<code>ln -s</code> 软链接路径坑、<code>date -d</code> 计算与 <code>timedatectl</code> 时区同步。</p>
+          <div class="entry-tags"><span class="pill green">apt</span><span class="pill blue">systemctl</span><span class="pill orange">timedatectl</span></div>
+        </div>
+
+        <div class="entry-card" data-doc="06">
+          <div class="entry-top"><span class="entry-num">06</span><span class="entry-sec">P15 ~ P19</span></div>
+          <h3>主机联网、固定地址与下载</h3>
+          <p><code>127.0.0.1</code> 与 <code>0.0.0.0</code>、<code>ip a</code>/<code>ifconfig</code>、<code>hostnamectl</code>、Ubuntu Netplan 固定地址配置、<code>ping</code>、<code>wget -b</code> 与 <code>curl -O</code>。</p>
+          <div class="entry-tags"><span class="pill green">Netplan</span><span class="pill blue">ip a / ping</span><span class="pill purple">wget / curl</span></div>
+        </div>
+
+        <div class="entry-card" data-doc="07">
+          <div class="entry-top"><span class="entry-num">07</span><span class="entry-sec">P16 ~ P21</span></div>
+          <h3>进程、端口与系统性能监控</h3>
+          <p><code>ps -ef | grep</code>、<code>kill -9</code>、<code>nmap</code>、<code>ss -tulnp</code>/<code>netstat</code>、<code>top</code> 选项与快捷键、<code>df -h</code>、<code>iostat -x</code> 与 <code>sar -n DEV</code>。</p>
+          <div class="entry-tags"><span class="pill blue">ps / kill</span><span class="pill green">ss / top</span><span class="pill orange">iostat / sar</span></div>
+        </div>
+
+        <div class="entry-card" data-doc="08">
+          <div class="entry-top"><span class="entry-num">08</span><span class="entry-sec">P22 ~ P23, P27</span></div>
+          <h3>环境变量与压缩解压</h3>
+          <p><code>env</code>、临时 <code>export</code>、永久 <code>~/.bashrc</code> 与 <code>/etc/profile</code>、<code>PATH</code> 与 <code>${}</code>；<code>tar</code> 与 <code>zip/unzip</code> 打包解压。</p>
+          <div class="entry-tags"><span class="pill purple">PATH / $</span><span class="pill blue">tar -zcvf</span><span class="pill green">zip / unzip</span></div>
+        </div>
+
+        <div class="entry-card" data-doc="09">
+          <div class="entry-top"><span class="entry-num">09</span><span class="entry-sec">P24 ~ P27</span></div>
+          <h3>用户、用户组与权限管理</h3>
+          <p><code>sudo -i</code> 与 <code>visudo</code>、<code>chmod</code>/<code>chown</code>、Ubuntu <code>useradd -m</code>/<code>adduser</code>、<code>getent</code> 勘误，内置 <strong>chmod 权限计算器</strong>与全篇避坑总表。</p>
+          <div class="entry-tags"><span class="pill green">互动计算器</span><span class="pill red">getent 勘误</span><span class="pill orange">Ubuntu 避坑</span></div>
+        </div>
+      </section>
+
+      <footer class="home-footer">
+        纯静态本地页 · 零外网依赖 · 支持浅色 / One Dark 深色（与首页阅读库主题同步）
+      </footer>
+    </div>
+  </div>
+
+  <!-- ======================== 阅读视图 ======================== -->
+  <div id="reader-view" hidden>
+    <header class="topbar">
+      <button class="topbar-btn menu-toggle" id="menuToggle" type="button">☰ 目录</button>
+      <a class="topbar-btn" href="#home" data-home>封面</a>
+      <strong id="mobileTitle">01 目录结构与路径导航</strong>
+      <span class="spacer"></span>
+      <button class="topbar-btn accent" id="viewModeBtn" type="button">切换单页长文</button>
+      <button class="topbar-btn" type="button" data-theme-toggle>🌙 深色</button>
+      <a class="topbar-btn topbar-hide-sm" href="../index.html">阅读库</a>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        <a class="lib-back" href="../index.html">← 返回手机复习阅读库</a>
+        <div class="brand">
+          <span class="brand-badge">Ubuntu OS 实操版</span>
+          <h2>Linux 基础与常用操作</h2>
+          <p>9 章讲义精编 · 手机优先</p>
+        </div>
+
+        <ul class="nav-list">
+          <li><a href="#doc-01" data-doc="01"><span class="nav-num">01</span>目录结构与路径导航</a></li>
+          <li><a href="#doc-02" data-doc="02"><span class="nav-num">02</span>文件与目录增删改查</a></li>
+          <li><a href="#doc-03" data-doc="03"><span class="nav-num">03</span>搜索过滤、管道与重定向</a></li>
+          <li><a href="#doc-04" data-doc="04"><span class="nav-num">04</span>vi / vim 与帮助手册</a></li>
+          <li><a href="#doc-05" data-doc="05"><span class="nav-num">05</span>软件、服务、链接与时间</a></li>
+          <li><a href="#doc-06" data-doc="06"><span class="nav-num">06</span>主机联网、固定地址与下载</a></li>
+          <li><a href="#doc-07" data-doc="07"><span class="nav-num">07</span>进程、端口与性能监控</a></li>
+          <li><a href="#doc-08" data-doc="08"><span class="nav-num">08</span>环境变量与压缩解压</a></li>
+          <li><a href="#doc-09" data-doc="09"><span class="nav-num">09</span>用户权限与 chmod 计算器</a></li>
+        </ul>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-tip">
+            <strong>复习建议：</strong><br>
+            01–04 章是每天必敲的「文件与编辑基本功」；05–09 章是装软件、排障、管权限的「Ubuntu 实战工具箱」。
+          </div>
+          <button class="btn-ghost" type="button" data-home style="width:100%;">← 返回全部章节封面</button>
+        </div>
+      </aside>
+
+      <main class="content">
+
+        <!-- ======================== 第 01 章 ======================== -->
+        <article class="doc" data-doc="01" id="anchor-01" hidden>
+          <div class="doc-head"><span class="no">01</span><h1>目录结构与路径导航</h1></div>
+          <p class="doc-sub">对应讲义：P1 ~ P3　·　目标：建立 Linux「单根树」心智模型，熟练用 <code>ls</code> / <code>pwd</code> / <code>cd</code> 与相对、绝对路径自由穿梭</p>
+
+          <section class="card-sec">
+            <h2><span class="num">1.1</span>Linux 的目录结构：没有盘符，只有一棵树</h2>
+            <p>
+              Windows 把磁盘分成 <code>C:</code>、<code>D:</code>、<code>E:</code> 多个顶级入口；而 Linux（包括 Ubuntu）<strong>只有一个顶级目录：根目录 <code>/</code></strong>，所有文件、文件夹甚至硬盘和外设都挂在这棵树下面。路径之间的层级关系同样用正斜杠 <code>/</code> 分隔（不是 Windows 的反斜杠 <code>\</code>）。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">Linux 根目录 <code>/</code> 常见一级目录分工（对照讲义 P1 目录树）</div>
+              <div class="tree-root">/ 根目录（唯一顶级入口）</div>
+              <div class="tree-grid">
+                <div class="tree-dir"><strong>/home</strong><span>普通用户的个人目录集合，如 <code>/home/你的用户名</code></span></div>
+                <div class="tree-dir"><strong>/root</strong><span>超级管理员 <code>root</code> 的专属 HOME 目录</span></div>
+                <div class="tree-dir"><strong>/etc</strong><span>系统与软件配置文件（如 Netplan、SSH、apt 源）</span></div>
+                <div class="tree-dir"><strong>/var</strong><span>经常变化的数据，如日志 <code>/var/log</code>、缓存</span></div>
+                <div class="tree-dir"><strong>/usr</strong><span>用户级软件、命令本体、库与共享数据（如时区文件）</span></div>
+                <div class="tree-dir"><strong>/bin &amp; /sbin</strong><span>基础命令与系统管理命令（Ubuntu 中已软链到 <code>/usr/bin</code>）</span></div>
+                <div class="tree-dir"><strong>/tmp</strong><span>临时文件目录，所有人可写，重启后常被清空</span></div>
+                <div class="tree-dir"><strong>/boot</strong><span>开机启动与内核相关文件</span></div>
+                <div class="tree-dir"><strong>/dev</strong><span>设备文件（硬盘、终端、鼠标在 Linux 里皆文件）</span></div>
+                <div class="tree-dir"><strong>/run</strong><span>系统启动后的运行时临时状态文件（如进程 PID）</span></div>
+              </div>
+            </div>
+
+            <div class="callout">
+              <span class="callout-title">📌 路径读法示例</span>
+              <code>/home/alice/a.txt</code> 的意思是：从最顶级的根目录 <code>/</code> 出发 → 进入 <code>home</code> 目录 → 进入 <code>alice</code> 目录 → 找到里面的 <code>a.txt</code> 文件。<strong>开头第一个 <code>/</code> 代表根目录，后面的 <code>/</code> 是层级分隔符。</strong>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">1.2</span>ls 命令与隐藏文件</h2>
+            <p><code>ls</code>（list）用来列出目录里的文件和子目录。语法：<code>ls [-a -l -h] [目标目录]</code>。如果不传目录参数，默认查看<strong>当前工作目录</strong>。</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>选项</th><th>作用</th><th>使用要点</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>-a</code></td><td>all：显示<strong>全部</strong>文件，包含隐藏文件</td><td>Linux 里以英文句点 <code>.</code> 开头的文件/目录默认隐藏（如 <code>.bashrc</code>），必须加 <code>-a</code> 才能看见</td></tr>
+                  <tr><td><code>-l</code></td><td>long：以<strong>竖向列表</strong>展示详细信息</td><td>会列出权限、所属用户/组、字节大小、修改时间、文件名</td></tr>
+                  <tr><td><code>-h</code></td><td>human-readable：人性化显示文件大小</td><td><strong>必须配合 <code>-l</code> 使用</strong>，把纯字节（如 <code>4096</code>）换算成 <code>K / M / G</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · ls 常见组合（选项可自由拼接）</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 不带参数：平铺列出当前工作目录里的可见文件（不含 . 开头的隐藏项）</span>
+<span class="kw">ls</span>
+
+<span class="cmt"># ② 选项可以合并写：-la、-al、-l -a 效果完全一样，同时显示隐藏项与详细权限</span>
+<span class="kw">ls</span> <span class="opt">-la</span>
+
+<span class="cmt"># ③ 最常用的组合：查看指定目录 /etc，用列表形式并把大小转换成 K/M/G</span>
+<span class="kw">ls</span> <span class="opt">-lh</span> /etc
+
+<span class="cmt"># ④ Ubuntu 快捷别名提示：终端里通常预置了 ll，等价于 ls -alF（可直接敲着试试）</span>
+<span class="kw">ll</span></code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">1.3</span>pwd、cd 与 HOME 目录</h2>
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4><code>pwd</code> 查看当前位置 <span class="pill blue">无参数</span></h4>
+                <p>Print Work Directory：在命令行里迷路时，第一时间敲 <code>pwd</code>，它会输出你此刻所在的完整绝对路径。</p>
+              </div>
+              <div class="mini-card">
+                <h4><code>cd [目标目录]</code> 切换目录 <span class="pill green">Change Dir</span></h4>
+                <p>进入目标目录；<strong>如果后面什么都不写直接敲 <code>cd</code></strong>，会立刻切回当前登录用户的 <strong>HOME 目录</strong>。</p>
+              </div>
+            </div>
+
+            <ul>
+              <li><strong>普通用户的 HOME 目录</strong>：默认在 <code>/home/你的用户名</code>（打开 Ubuntu 终端或 SSH 登录后默认就在这里，提示符里的 <code>~</code> 就是它的缩写）。</li>
+              <li><strong>root 用户的 HOME 目录</strong>：固定在 <code>/root</code>（不在 <code>/home</code> 下）。</li>
+            </ul>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 目录穿梭常用套路</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 打印当前所在目录，例如输出 /home/你的用户名</span>
+<span class="kw">pwd</span>
+
+<span class="cmt"># ② 切换到根目录下的 /etc 目录（以 / 开头，无论当前在哪都能直达）</span>
+<span class="kw">cd</span> /etc
+
+<span class="cmt"># ③ 切回刚才离开的上一个目录（在两个目录之间来回切换时极好用）</span>
+<span class="kw">cd</span> <span class="opt">-</span>
+
+<span class="cmt"># ④ 不带参数（或写成 cd ~），一键回到当前用户的 HOME 目录</span>
+<span class="kw">cd</span></code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">1.4</span>绝对路径、相对路径与特殊路径符</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>概念 / 符号</th><th>判定规则与含义</th><th>示例（假设当前目录为 <code>/home/user</code>）</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>绝对路径</strong></td><td>以 <code>/</code> 开头，从根目录出发描述，<strong>不受当前位置影响</strong></td><td><code>/home/user/test/a.txt</code></td></tr>
+                  <tr><td><strong>相对路径</strong></td><td><strong>不以 <code>/</code> 开头</strong>，以当前工作目录作为起点</td><td><code>test/a.txt</code>（等价于上面的绝对路径）</td></tr>
+                  <tr><td><code>.</code></td><td>表示<strong>当前目录</strong></td><td><code>./a.txt</code> 或执行当前目录脚本 <code>./run.sh</code></td></tr>
+                  <tr><td><code>..</code></td><td>表示<strong>上一级目录</strong>（可连续拼接）</td><td><code>cd ..</code> 回上级；<code>cd ../..</code> 连续上退两级</td></tr>
+                  <tr><td><code>~</code></td><td>表示当前登录用户的 <strong>HOME 目录</strong></td><td><code>cd ~/Desktop</code> 进入当前用户桌面目录</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout ok">
+              <span class="callout-title">✅ 避坑提醒（高频手滑）</span>
+              敲路径时善用 <kbd>Tab</kbd> 键自动补全：按一次补全唯一项，连按两次列出所有候选项，能避开 90% 的拼写报错与大小写错误（<strong>Linux 路径严格区分大小写</strong>，<code>Test</code> 和 <code>test</code> 是两个不同目录）。
+            </div>
+          </section>
+        </article>
+
+        <!-- ======================== 第 02 章 ======================== -->
+        <article class="doc" data-doc="02" id="anchor-02" hidden>
+          <div class="doc-head"><span class="no">02</span><h1>文件与目录增删改查</h1></div>
+          <p class="doc-sub">对应讲义：P3 ~ P5　·　目标：掌握目录/文件的创建、查看、复制、移动改名与删除，牢记 <code>-p</code> / <code>-r</code> / <code>-f</code> 的触发场景</p>
+
+          <section class="card-sec">
+            <h2><span class="num">2.1</span>创建目录 <code>mkdir</code> 与创建文件 <code>touch</code></h2>
+            <p>
+              <code>mkdir [-p] 目录路径</code> 用于新建文件夹；<code>touch 文件路径</code> 用于新建空文件（如果文件已存在，只会刷新它的修改时间，<strong>不会清空原内容</strong>）。
+            </p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 创建目录与文件（含报错原因演示）</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 先在 HOME 下建一个单层目录，用来做本章练习</span>
+<span class="kw">mkdir</span> ~/demo
+
+<span class="cmt"># ② 反面演示：直接创建多级目录 a/b/c，因为父目录 a 和 a/b 还不存在，必然报错：</span>
+<span class="cmt">#    mkdir: cannot create directory ‘...’: No such file or directory</span>
+<span class="kw">mkdir</span> ~/demo/a/b/c
+
+<span class="cmt"># ③ 正确写法：加 -p（parents）自动把不存在的前置父目录一并建出来</span>
+<span class="kw">mkdir</span> <span class="opt">-p</span> ~/demo/a/b/c
+
+<span class="cmt"># ④ 一次创建多个空文件（空格分隔）；若文件已存在仅更新时间，内容不受影响</span>
+<span class="kw">touch</span> ~/demo/a.txt ~/demo/b.txt</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.2</span>查看文件内容：<code>cat</code> 与 <code>more</code>（附 <code>less</code>）</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>命令</th><th>语法</th><th>适用场景</th><th>常用按键</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>cat</code></td><td><code>cat 文件路径</code></td><td>内容较少的小文件，一次性全部刷到屏幕上</td><td>无交互（直接输出完毕）</td></tr>
+                  <tr><td><code>more</code></td><td><code>more 文件路径</code></td><td>大文件分屏查看（讲义重点）</td><td><kbd>空格</kbd> 向下翻页，<kbd>回车</kbd> 下一行，<kbd>q</kbd> 退出</td></tr>
+                  <tr><td><code>less</code></td><td><code>less 文件路径</code></td><td>日常实战推荐：比 <code>more</code> 更强，支持上下回翻与搜索</td><td><kbd>↑</kbd>/<kbd>↓</kbd> 滚动，<kbd>/</kbd> 搜关键词，<kbd>q</kbd> 退出</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 查看系统配置文件对比</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 小文件直接 cat 一眼看完（如查看本机主机名文件）</span>
+<span class="kw">cat</span> /etc/hostname
+
+<span class="cmt"># ② 长文件用 more 分屏看（/etc/services 通常有几百行，按空格翻页，按 q 随时退出）</span>
+<span class="kw">more</span> /etc/services
+
+<span class="cmt"># ③ Ubuntu 实战更推荐 less：按 /ssh 回车可直接搜索，按 n 找下一处，按 q 退出</span>
+<span class="kw">less</span> /etc/services</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.3</span>复制 <code>cp</code> 与移动/改名 <code>mv</code></h2>
+            <p>
+              <code>cp [-r] 源路径 目标路径</code> 复制文件或文件夹；<code>mv 源路径 目标路径</code> 移动文件或文件夹，同时承担<strong>重命名</strong>的功能。
+            </p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · cp 复制与 mv 移动/改名的判定逻辑</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="kw">cd</span> ~/demo
+
+<span class="cmt"># ① 复制文件：把 a.txt 复制一份命名为 a_copy.txt（原文件保留）</span>
+<span class="kw">cp</span> a.txt a_copy.txt
+
+<span class="cmt"># ② 复制文件到已有目录：末尾带 / 表达更清晰，结果是 ~/demo/a/a.txt</span>
+<span class="kw">cp</span> a.txt a/
+
+<span class="cmt"># ③ 复制文件夹必须加 -r（recursive 递归）！不加 -r 会报错：cp: -r not specified; omitting directory</span>
+<span class="kw">cp</span> <span class="opt">-r</span> a a_backup
+
+<span class="cmt"># ④ mv 改名：目标 b_new.txt 不存在，所以 mv 直接把 b.txt 原地改名为 b_new.txt</span>
+<span class="kw">mv</span> b.txt b_new.txt
+
+<span class="cmt"># ⑤ mv 移动：目标 a/ 是已存在的文件夹，所以把 b_new.txt 移进去（原位置消失）</span>
+<span class="cmt">#    注意：mv 移动文件夹时不需要加 -r</span>
+<span class="kw">mv</span> b_new.txt a/</code></pre>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ 小心静默覆盖</span>
+              在 Ubuntu 默认配置下，如果目标文件名已经存在，<code>cp</code> 和 <code>mv</code> 会<strong>直接覆盖且不询问</strong>。重要操作建议临时加上 <code>-i</code>（interactive，如 <code>cp -i</code> / <code>mv -i</code>），覆盖前会先让你按 <code>y/n</code> 确认。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.4</span>删除 <code>rm</code> 与通配符（高危红线）</h2>
+            <p>语法：<code>rm [-r -f] 参数1 参数2 ...</code>，支持一次删多个目标（空格隔开），并支持通配符 <code>*</code>（匹配任意内容）。</p>
+            <ul>
+              <li><code>-r</code>：递归删除<strong>文件夹</strong>（删非空目录必填，否则报错 <code>Is a directory</code>）。</li>
+              <li><code>-f</code>：force 强制删除，<strong>不给任何确认提示</strong>，即使文件不存在也不报错。</li>
+            </ul>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · rm 安全练习写法</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="kw">cd</span> ~/demo
+
+<span class="cmt"># ① 一次删除多个文件（用空格隔开）</span>
+<span class="kw">rm</span> a.txt a_copy.txt
+
+<span class="cmt"># ② 删除整个目录及其内部所有子文件（加 -r；无只读保护时一般不需 -f）</span>
+<span class="kw">rm</span> <span class="opt">-r</span> a_backup
+
+<span class="cmt"># ③ 用通配符批量删之前，养成好习惯：先用 ls 看清会命中哪些文件，再换成 rm！</span>
+<span class="kw">ls</span> *.log          <span class="cmt"># 先确认命中范围</span>
+<span class="kw">rm</span> <span class="opt">-f</span> *.log       <span class="cmt"># 确认无误后再删</span></code></pre>
+            </div>
+
+            <div class="callout danger">
+              <span class="callout-title">🚨 Linux 没有回收站！严禁乱敲 <code>sudo rm -rf /</code> 或 <code>rm -rf /*</code></span>
+              命令行 <code>rm</code> 删掉的文件<strong>无法从回收站还原</strong>。尤其在带 <code>sudo</code> 或 <code>root</code> 身份执行 <code>rm -rf</code> 时，一定要检查路径里有没有多余的空格（例如 <code>rm -rf / tmp/test</code> 中间多打一个空格就会变成删根目录 <code>/</code>！）。
+            </div>
+          </section>
+        </article>
+
+        <!-- ======================== 第 03 章 ======================== -->
+        <article class="doc" data-doc="03" id="anchor-03" hidden>
+          <div class="doc-head"><span class="no">03</span><h1>搜索过滤、管道与重定向</h1></div>
+          <p class="doc-sub">对应讲义：P5 ~ P8　·　目标：掌握文件与文本查找、<code>wc</code> 统计、管道串联组合拳，以及 <code>&gt;</code> / <code>&gt;&gt;</code> 与 <code>tail -f</code> 查日志</p>
+
+          <section class="card-sec">
+            <h2><span class="num">3.1</span>找命令本体 <code>which</code> 与找文件 <code>find</code></h2>
+            <p>
+              <code>which 命令名</code> 查看某个命令的可执行程序藏在哪个路径（Linux 命令本质上就是磁盘上的二进制程序）；<code>find 起始路径 -name "模式"</code> 从指定目录递归向下按文件名搜索。
+            </p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · which 与 find 按名搜索</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 查看 ls 和 apt 命令的程序本体路径（Ubuntu 中通常输出 /usr/bin/ls、/usr/bin/apt）</span>
+<span class="kw">which</span> ls
+<span class="kw">which</span> apt
+
+<span class="cmt"># ② 从当前用户 HOME 目录开始，按文件名查找所有以 .txt 结尾的文件</span>
+<span class="cmt">#    关键坑：带通配符 * 时务必用引号包住 "*.txt"，否则当前目录若已有 .txt 文件会被 Shell 提前展开导致报错</span>
+<span class="kw">find</span> ~ <span class="opt">-name</span> <span class="str">"*.txt"</span>
+
+<span class="cmt"># ③ 查找名字包含 test 的文件（*test 匹配结尾，test* 匹配开头，*test* 匹配包含）</span>
+<span class="kw">find</span> ~ <span class="opt">-name</span> <span class="str">"*test*"</span>
+
+<span class="cmt"># ④ 全盘从 / 搜索系统文件时，普通用户遇到无权目录会刷屏 Permission denied，可加 sudo</span>
+<span class="kw">sudo</span> find /etc <span class="opt">-name</span> <span class="str">"*hosts*"</span></code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">3.2</span>过滤文本 <code>grep</code> 与统计 <code>wc</code></h2>
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4><code>grep [-n] 关键字 文件路径</code> <span class="pill blue">按行过滤</span></h4>
+                <ul>
+                  <li><code>-n</code>：在结果前面显示匹配行的<strong>行号</strong>。</li>
+                  <li>关键字含空格或特殊符号时，<strong>务必用双引号 <code>""</code> 包围</strong>。</li>
+                  <li>文件路径可省略，改由管道符 <code>|</code> 传入内容。</li>
+                </ul>
+              </div>
+              <div class="mini-card">
+                <h4><code>wc [-c -m -l -w] 文件路径</code> <span class="pill purple">数量统计</span></h4>
+                <ul>
+                  <li><code>-c</code>：统计 bytes（字节数）</li>
+                  <li><code>-m</code>：统计字符数（中文 UTF-8 通常 1 字符 = 3 字节）</li>
+                  <li><code>-l</code>：统计<strong>行数</strong>（最常用！）</li>
+                  <li><code>-w</code>：统计单词数（空白分隔）</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · grep 过滤与 wc 统计</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 过滤 /etc/passwd 中包含 bash 的行，并显示行号（可快速找出允许登录终端的用户）</span>
+<span class="kw">grep</span> <span class="opt">-n</span> <span class="str">"bash"</span> /etc/passwd
+
+<span class="cmt"># ② 关键字中间有空格时必须加引号，否则 grep 会把后面的词误当成文件路径并报错</span>
+<span class="kw">grep</span> <span class="opt">-n</span> <span class="str">"hello world"</span> ~/demo/test.txt
+
+<span class="cmt"># ③ wc 不带选项时，依次输出：行数、单词数、字节数、文件名</span>
+<span class="kw">wc</span> /etc/passwd
+
+<span class="cmt"># ④ 只统计行数（最常用，比如看日志或配置一共有多少行）</span>
+<span class="kw">wc</span> <span class="opt">-l</span> /etc/passwd</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">3.3</span>管道符 <code>|</code>：把多条命令串成流水线</h2>
+            <p>
+              管道符 <code>|</code> 的作用非常直白：<strong>把左边命令的标准输出结果，直接当作右边命令的输入</strong>，并且支持无限级嵌套串联。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">嵌套管道数据流示例：先读文件 → 第一次过滤 → 第二次过滤 → 统计行数</div>
+              <div class="flow">
+                <div class="node primary">cat app.log</div>
+                <div class="arrow">── | ──▶</div>
+                <div class="node warn">grep "ERROR"</div>
+                <div class="arrow">── | ──▶</div>
+                <div class="node purple">grep "timeout"</div>
+                <div class="arrow">── | ──▶</div>
+                <div class="node ok">wc -l（输出命中条数）</div>
+              </div>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 管道符实战组合</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 统计 /etc 目录下有多少个文件/子目录（ls -1 让结果每行一个，再用 wc -l 数行数）</span>
+<span class="kw">ls</span> <span class="opt">-1</span> /etc <span class="opt">|</span> <span class="kw">wc</span> <span class="opt">-l</span>
+
+<span class="cmt"># ② 嵌套管道：过滤出 /etc/passwd 中同时包含 home 和 bash 的行，再数一共有几个普通登录账号</span>
+<span class="kw">cat</span> /etc/passwd <span class="opt">|</span> <span class="kw">grep</span> home <span class="opt">|</span> <span class="kw">grep</span> bash <span class="opt">|</span> <span class="kw">wc</span> <span class="opt">-l</span></code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">3.4</span><code>echo</code>、命令替换、<code>head</code>/<code>tail</code> 与重定向</h2>
+            <p>这一组命令负责<strong>输出文本、把命令结果塞进字符串、看文件头尾（尤其是盯实时日志）以及把输出写入文件</strong>。</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>命令 / 符号</th><th>语法</th><th>核心功能与避坑</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>echo</code></td><td><code>echo "内容"</code></td><td>在终端打印指定内容，含空格/特殊符号建议用双引号包起来</td></tr>
+                  <tr><td>反引号 `` ` `` / <code>$()</code></td><td>`` echo `pwd` `` 或 <code>echo $(pwd)</code></td><td><strong>命令替换</strong>：先把里面的内容当作命令执行，再把结果拼到外层。推荐现代写法 <code>$(...)</code>，易读且支持嵌套</td></tr>
+                  <tr><td><code>head</code></td><td><code>head [-n 行数] 文件</code></td><td>查看文件头部内容，不写 <code>-n</code> 默认看前 <strong>10 行</strong></td></tr>
+                  <tr><td><code>tail</code></td><td><code>tail [-n 行数] [-f] 文件</code></td><td>查看文件尾部内容（默认后 10 行）；<code>-f</code> <strong>持续跟踪</strong>文件新增内容（看实时日志神器，按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 退出）</td></tr>
+                  <tr><td><code>&gt;</code></td><td><code>命令 &gt; 文件</code></td><td><strong>覆盖重定向</strong>：把左侧输出写入右侧文件（文件不存在会自动建；<strong>已存在会清空原内容！</strong>）</td></tr>
+                  <tr><td><code>&gt;&gt;</code></td><td><code>命令 &gt;&gt; 文件</code></td><td><strong>追加重定向</strong>：把左侧输出追加到右侧文件末尾，保留原有内容</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · echo、命令替换、重定向与 tail -f 串联演练</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 反引号写法（讲义原写法）：先执行 pwd，再把路径打印出来</span>
+<span class="kw">echo</span> <span class="str">"当前目录是：`pwd`"</span>
+
+<span class="cmt"># ② 等价的现代写法 $(...)：不会和单引号看混，日常脚本更推荐</span>
+<span class="kw">echo</span> <span class="str">"当前用户是：$(whoami)，目录是：$(pwd)"</span>
+
+<span class="cmt"># ③ 覆盖写入（>）：若 note.txt 已有内容会被全部清空重写！</span>
+<span class="kw">echo</span> <span class="str">"第 1 行：初始化日志"</span> <span class="opt">&gt;</span> ~/demo/note.txt
+
+<span class="cmt"># ④ 追加写入（>>）：在末尾新增一行，不破坏上面的第 1 行</span>
+<span class="kw">echo</span> <span class="str">"第 2 行：追加记录"</span> <span class="opt">&gt;&gt;</span> ~/demo/note.txt
+
+<span class="cmt"># ⑤ 查看前 5 行 / 后 5 行</span>
+<span class="kw">head</span> <span class="opt">-n</span> <span class="num">5</span> /etc/passwd
+<span class="kw">tail</span> <span class="opt">-n</span> <span class="num">5</span> /etc/passwd
+
+<span class="cmt"># ⑥ 持续跟踪文件末尾变化（例如开两个 Ubuntu 终端，一边 tail -f，另一边 echo >> 追加即可看到实时刷出）</span>
+<span class="kw">tail</span> <span class="opt">-f</span> ~/demo/note.txt</code></pre>
+            </div>
+          </section>
+        </article>
+
+        <!-- ======================== 第 04 章 ======================== -->
+        <article class="doc" data-doc="04" id="anchor-04" hidden>
+          <div class="doc-head"><span class="no">04</span><h1>vi / vim 编辑器与帮助手册</h1></div>
+          <p class="doc-sub">对应讲义：P8 ~ P11　·　目标：理解 vim 三种模式的切换闭环，背熟高频编辑/保存退出快捷键，并学会用 <code>--help</code> 和 <code>man</code> 自救</p>
+
+          <section class="card-sec">
+            <h2><span class="num">4.1</span>vi / vim 三种工作模式（先懂切换，再背按键）</h2>
+            <p>
+              <code>vim</code> 是 <code>vi</code> 的增强版（支持语法高亮、撤销栈等，完全兼容 <code>vi</code> 快捷键）。在 Ubuntu 上建议先装完整版：<code>sudo apt install -y vim</code>，然后用 <code>vim 文件名</code> 打开（文件不存在时保存后会自动新建）。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">vi / vim 三模式核心流转图（核心原则：输入模式和底线模式不能直通，必须经由命令模式中转）</div>
+              <div class="flow">
+                <div class="node ok">输入模式（正常打字编辑）</div>
+                <div class="arrow">◀── i / a / o / I / A / O ──</div>
+                <div class="node primary">命令模式（打开后默认在此）</div>
+                <div class="arrow">── 输入 : ──▶</div>
+                <div class="node purple">底线命令模式（保存 / 退出 / 行号）</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node warn">任何时候不确定自己在哪个模式？连按两下 Esc 就一定回到「命令模式」！</div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.2</span>命令模式快捷键全表（按场景记忆）</h2>
+
+            <h3>A. 进入输入模式 &amp; 返回命令模式</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>快捷键</th><th>作用（在哪里开始打字）</th></tr></thead>
+                <tbody>
+                  <tr><td><kbd>i</kbd></td><td>在当前光标<strong>前面</strong>进入输入模式（最常用）</td></tr>
+                  <tr><td><kbd>a</kbd></td><td>在当前光标<strong>后面</strong>进入输入模式</td></tr>
+                  <tr><td><kbd>I</kbd>（大写）</td><td>跳到当前行<strong>开头</strong>并进入输入模式</td></tr>
+                  <tr><td><kbd>A</kbd>（大写）</td><td>跳到当前行<strong>结尾</strong>并进入输入模式</td></tr>
+                  <tr><td><kbd>o</kbd></td><td>在当前行<strong>下方新开一行</strong>并进入输入模式</td></tr>
+                  <tr><td><kbd>O</kbd>（大写）</td><td>在当前行<strong>上方新开一行</strong>并进入输入模式</td></tr>
+                  <tr><td><kbd>Esc</kbd></td><td>在输入模式中按它，立刻退回<strong>命令模式</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>B. 光标移动、翻页与搜索</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>快捷键</th><th>作用</th><th>记忆技巧 / 注意</th></tr></thead>
+                <tbody>
+                  <tr><td><kbd>k</kbd> / <kbd>j</kbd> / <kbd>h</kbd> / <kbd>l</kbd></td><td>上 / 下 / 左 / 右移动光标（方向键也可用）</td><td><code>j</code> 像向下的钩子，<code>h</code> 在最左，<code>l</code> 在最右</td></tr>
+                  <tr><td><kbd>0</kbd> / <kbd>$</kbd></td><td>跳到当前行<strong>开头</strong> / 当前行<strong>结尾</strong></td><td>正则里 <code>$</code> 也表示行尾</td></tr>
+                  <tr><td><kbd>gg</kbd> / <kbd>G</kbd></td><td>跳到文件<strong>第一行（首行）</strong> / <strong>最后一行（末行）</strong></td><td>看下面红色勘误框！</td></tr>
+                  <tr><td><kbd>PgUp</kbd> / <kbd>PgDn</kbd></td><td>向上翻页 / 向下翻页</td><td>讲义 P9 误拼为 <code>pangdown</code>，应为 <code>pagedown</code></td></tr>
+                  <tr><td><kbd>/</kbd> + 词 + <kbd>Enter</kbd></td><td>进入搜索模式（向下查找指定关键词）</td><td>找到后按 <kbd>n</kbd> 找下一个，<kbd>N</kbd>（大写）找上一个</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout danger">
+              <span class="callout-title">🔧 讲义原文勘误（第 9 页）</span>
+              讲义表格中把 <kbd>G</kbd> 写成了「跳到行尾」，这是笔误！在 vi/vim 中：<br>
+              · <kbd>$</kbd> 才是<strong>跳到当前行的行尾</strong>；<br>
+              · <kbd>G</kbd>（大写）是<strong>跳到整个文件的最后一行（末行）</strong>，与 <kbd>gg</kbd>（跳到首行）正好成对（所以下面的 <code>dG</code> 才会是「从当前行向下删到文件末尾」）。
+            </div>
+
+            <h3>C. 删除、复制、粘贴与撤销（命令模式下直接敲）</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>快捷键</th><th>作用</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td><kbd>dd</kbd> / <kbd>ndd</kbd></td><td>删除当前行 / 删除从当前行起向下 <code>n</code> 行</td><td>例如 <code>3dd</code> 删 3 行（实际是剪切，可 <code>p</code> 粘贴）</td></tr>
+                  <tr><td><kbd>yy</kbd> / <kbd>nyy</kbd></td><td>复制当前行 / 复制从当前行起向下 <code>n</code> 行</td><td>例如 <code>5yy</code> 复制 5 行</td></tr>
+                  <tr><td><kbd>p</kbd></td><td>在当前行下方<strong>粘贴</strong>刚才复制或删除的内容</td><td>—</td></tr>
+                  <tr><td><kbd>u</kbd> / <kbd>Ctrl+r</kbd></td><td><strong>撤销</strong>上一步修改 / <strong>反撤销</strong>（重做）</td><td>改坏了别慌，按 <code>Esc</code> 再按 <code>u</code> 即可退回</td></tr>
+                  <tr><td><kbd>dG</kbd> / <kbd>dgg</kbd></td><td>从当前行向下全部删除 / 从当前行向上全部删除</td><td>清整个文件：先按 <code>gg</code> 回首行，再按 <code>dG</code></td></tr>
+                  <tr><td><kbd>d$</kbd> / <kbd>d0</kbd></td><td>从光标处删到本行结尾 / 从光标处删到本行开头</td><td>组合规律：<code>d</code>（删除）+ 位置符号</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.3</span>底线命令模式快捷键</h2>
+            <p>先确保处于命令模式（不放心就按一下 <kbd>Esc</kbd>），再输入英文冒号 <code>:</code>，光标会跳到屏幕最底端：</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>底线命令</th><th>作用</th><th>高频使用场景</th></tr></thead>
+                <tbody>
+                  <tr><td><code>:wq</code></td><td><strong>保存并退出</strong></td><td>正常改完配置文件后退出</td></tr>
+                  <tr><td><code>:w</code></td><td>仅保存（不退出）</td><td>长文件写一半先存一下</td></tr>
+                  <tr><td><code>:q</code></td><td>仅退出（前提是文件未被修改）</td><td>只看不改时退出；若改过会报错提示</td></tr>
+                  <tr><td><code>:q!</code></td><td><strong>强制退出且不保存</strong></td><td>不小心改乱了配置文件，放弃所有改动直接跑路</td></tr>
+                  <tr><td><code>:set nu</code></td><td>显示行号（取消用 <code>:set nonu</code>）</td><td>核对报错行号、改 YAML/代码时极好用</td></tr>
+                  <tr><td><code>:set paste</code></td><td>开启粘贴模式</td><td>从 Windows/网页复制带缩进代码贴进 vim 前先开它，防止缩进变成阶梯乱码</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.4</span>查看命令帮助：<code>--help</code> 与 <code>man</code></h2>
+            <p>
+              Linux 单个命令往往有几十个选项（如 <code>ls</code> 就有 40 多个选项），<strong>不需要死记硬背</strong>，记住常用项 + 会查内置手册就够用：
+            </p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 快速自查任意命令的选项</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 精简帮助（最快捷）：打印所有选项的简短说明，直接输出在终端里</span>
+<span class="kw">ls</span> <span class="opt">--help</span>
+
+<span class="cmt"># ② 完整说明书（manual）：分屏详细讲解原理、示例和返回值</span>
+<span class="cmt">#    浏览按键与 less 一致：空格翻页、/关键词 搜索、按 q 退出手册</span>
+<span class="kw">man</span> ls
+
+<span class="cmt"># ③ 小技巧：在 --help 里直接用管道过滤自己关心的选项（比如找 tar 的 -C 说明）</span>
+<span class="kw">tar</span> <span class="opt">--help</span> <span class="opt">|</span> <span class="kw">grep</span> <span class="str">"\-C"</span></code></pre>
+            </div>
+          </section>
+        </article>
+
+        <!-- ======================== 第 05 章 ======================== -->
+        <article class="doc" data-doc="05" id="anchor-05" hidden>
+          <div class="doc-head"><span class="no">05</span><h1>软件安装、服务、软链接与时间</h1></div>
+          <p class="doc-sub">对应讲义：P11 ~ P14（纯 Ubuntu 实操版）　·　目标：掌握 Ubuntu <code>apt</code> 软件管理、<code>systemctl</code> 服务控制、<code>ln -s</code> 软链接与 <code>date</code> / <code>timedatectl</code> 时间时区</p>
+
+          <section class="card-sec">
+            <h2><span class="num">5.1</span>Ubuntu 软件安装：<code>apt</code></h2>
+            <p>
+              在 Ubuntu 系统中，统一使用 <code>apt</code>（Advanced Package Tool）进行软件的搜索、安装、卸载和升级。因为安装/卸载会改动系统目录，<strong>需要加上 <code>sudo</code> 获取 root 权限</strong>（仅搜索 <code>apt search</code> 不需要 <code>sudo</code>）。
+            </p>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>常用命令</th><th>作用</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td><code>sudo apt update</code></td><td>刷新本地软件源索引</td><td><strong>装软件前建议先跑一次</strong>，只是拉取最新包列表，不会升级已装软件</td></tr>
+                  <tr><td><code>sudo apt install -y 软件名</code></td><td>安装软件</td><td><code>-y</code> 表示自动确认，跳过「是否继续 [Y/n]」提示</td></tr>
+                  <tr><td><code>sudo apt remove 软件名</code></td><td>卸载软件（保留配置文件）</td><td>若想连同配置一起彻底删干净，用 <code>sudo apt purge 软件名</code></td></tr>
+                  <tr><td><code>apt search 关键词</code></td><td>在软件源中搜索安装包</td><td>不知道准确包名时先搜一下</td></tr>
+                  <tr><td><code>sudo apt autoremove</code></td><td>清理无用的孤儿依赖</td><td>卸载软件后顺手释放空间</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · apt 完整装删流程演示（以 tree 为例）</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 刷新软件源目录（新系统不执行这一步，直接 install 往往报错 Unable to locate package）</span>
+<span class="kw">sudo</span> apt update
+
+<span class="cmt"># ② 搜索与目录树相关的软件包</span>
+<span class="kw">apt</span> search tree
+
+<span class="cmt"># ③ 自动确认安装 tree（装完后可直接敲 tree ~ 看酷炫的树形目录结构）</span>
+<span class="kw">sudo</span> apt install <span class="opt">-y</span> tree
+
+<span class="cmt"># ④ 不需要时卸载（-y 自动确认）</span>
+<span class="kw">sudo</span> apt remove <span class="opt">-y</span> tree</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.2</span>系统服务管理：<code>systemctl</code></h2>
+            <p>
+              很多后台程序（如 SSH 远程连接服务 <code>ssh</code>、定时任务 <code>cron</code>、防火墙 <code>ufw</code>、数据库 <code>mysql</code>、Web 服务器 <code>nginx</code>）在 Ubuntu 中都以<strong>系统服务</strong>的方式运行，统一由 <code>systemctl</code> 控制。
+            </p>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>子命令</th><th>作用</th><th>是否需要 <code>sudo</code></th></tr></thead>
+                <tbody>
+                  <tr><td><code>systemctl status 服务名</code></td><td>查看运行状态（是否 <code>active (running)</code> 与近期日志）</td><td>普通查看不需要</td></tr>
+                  <tr><td><code>sudo systemctl start 服务名</code></td><td>立即启动服务（仅本次生效）</td><td>需要</td></tr>
+                  <tr><td><code>sudo systemctl stop 服务名</code></td><td>立即停止服务</td><td>需要</td></tr>
+                  <tr><td><code>sudo systemctl restart 服务名</code></td><td>重启服务（<strong>改完配置文件后必做</strong>）</td><td>需要</td></tr>
+                  <tr><td><code>sudo systemctl enable 服务名</code></td><td>开启<strong>开机自启</strong>（不影响当前是否运行）</td><td>需要</td></tr>
+                  <tr><td><code>sudo systemctl disable 服务名</code></td><td>关闭开机自启</td><td>需要</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · systemctl 控制服务实操</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 查看定时任务 cron 服务的运行状态（按 q 退出状态页）</span>
+<span class="kw">systemctl</span> status cron
+
+<span class="cmt"># ② 重启 SSH 服务（Ubuntu 下 SSH 服务名通常是 ssh；改完 /etc/ssh/sshd_config 后需重启生效）</span>
+<span class="kw">sudo</span> systemctl restart ssh
+
+<span class="cmt"># ③ 小技巧：enable --now 可以一步同时完成「设置开机自启 + 立刻启动」</span>
+<span class="kw">sudo</span> systemctl enable <span class="opt">--now</span> ssh</code></pre>
+            </div>
+
+            <div class="callout">
+              <span class="callout-title">📌 区分 start 和 enable</span>
+              <code>start</code> 管的是「<strong>现在</strong>跑不跑」，重启电脑就没了；<code>enable</code> 管的是「<strong>下次开机</strong>自己跑不跑」，不会立刻把服务拉起来。两者各司其职，或者用 <code>enable --now</code> 一步到位。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.3</span>软链接（快捷方式）：<code>ln -s</code></h2>
+            <p>
+              软链接（Symbolic Link）类似 Windows 的<strong>快捷方式</strong>，可以把一个藏得很深的文件或文件夹映射到顺手的位置。语法：<code>ln -s 原目标路径 快捷方式路径</code>。
+            </p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 创建与验证软链接（附防断链要点）</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 给系统的 /etc/hosts 在当前用户 HOME 下创建一个快捷方式 ~/my_hosts</span>
+<span class="cmt">#    关键规律：参数1 是【真实存在的文件/目录】，参数2 是【要新建的快捷方式】</span>
+<span class="cmt">#    避坑：参数1 强烈建议写【绝对路径】，写相对路径一旦移动链接位置就会变成红字断链！</span>
+<span class="kw">ln</span> <span class="opt">-s</span> /etc/hosts ~/my_hosts
+
+<span class="cmt"># ② 用 ls -l 查看：首字母为 l，且会出现 -> 指向真实目标路径</span>
+<span class="kw">ls</span> <span class="opt">-l</span> ~/my_hosts
+<span class="cmt"># 预期输出类似：lrwxrwxrwx 1 user user 10 ... /home/user/my_hosts -> /etc/hosts</span>
+
+<span class="cmt"># ③ 删除软链接：只删快捷方式本身，不会删掉原文件 /etc/hosts</span>
+<span class="cmt">#    特别提醒：如果软链接指向的是文件夹，删除时千万不要在链接名末尾加 /，直接 rm 链接名</span>
+<span class="kw">rm</span> ~/my_hosts</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.4</span>日期计算 <code>date</code>、时区与时间同步 <code>timedatectl</code></h2>
+
+            <h3>A. <code>date</code> 格式化显示与 <code>-d</code> 日期计算</h3>
+            <p>语法：<code>date [-d "偏移描述"] [+格式化字符串]</code>。常用格式标记如下：</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>标记</th><th>含义</th><th>示例输出</th></tr></thead>
+                <tbody>
+                  <tr><td><code>%Y</code> / <code>%y</code></td><td>4 位年份 / 2 位年份</td><td><code>2026</code> / <code>26</code></td></tr>
+                  <tr><td><code>%m</code> / <code>%d</code></td><td>月份 (01..12) / 日期 (01..31)</td><td><code>12</code> / <code>03</code></td></tr>
+                  <tr><td><code>%H</code> / <code>%M</code> / <code>%S</code></td><td>24 小时制时 (00..23) / 分 / 秒</td><td><code>14</code> / <code>30</code> / <code>05</code></td></tr>
+                  <tr><td><code>%s</code></td><td>Unix 时间戳（自 1970-01-01 00:00:00 UTC 至今秒数）</td><td><code>1796280000</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · date 格式化（含空格报错反例）与 -d 计算</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 仅日期（中间没有空格，不加引号也能运行）</span>
+<span class="kw">date</span> +%Y-%m-%d
+<span class="cmt"># 输出示例：2026-12-03</span>
+
+<span class="cmt"># ② 反面演示：日期和时间中间有空格，不加引号会被当成两个参数而报错！</span>
+<span class="kw">date</span> +%Y-%m-%d %H:%M:%S
+<span class="cmt"># 报错：date: extra operand ‘%H:%M:%S’</span>
+
+<span class="cmt"># ③ 正确写法：含空格的格式串必须用双引号包围</span>
+<span class="kw">date</span> <span class="str">"+%Y-%m-%d %H:%M:%S"</span>
+
+<span class="cmt"># ④ 使用 -d 做日期加减（支持 year / month / day / hour / minute / second，常用于脚本按天归档日志）</span>
+<span class="kw">date</span> <span class="opt">-d</span> <span class="str">"+1 day"</span> +%Y%m%d        <span class="cmt"># 明天，例如 20261204</span>
+<span class="kw">date</span> <span class="opt">-d</span> <span class="str">"-1 day"</span> +%Y%m%d        <span class="cmt"># 昨天，例如 20261202</span>
+<span class="kw">date</span> <span class="opt">-d</span> <span class="str">"-1 month"</span> +%Y-%m-%d    <span class="cmt"># 上个月今天</span>
+<span class="kw">date</span> <span class="opt">-d</span> <span class="str">"+1 year"</span> +%Y-%m-%d     <span class="cmt"># 明年今天</span></code></pre>
+            </div>
+
+            <h3>B. Ubuntu 修改中国时区与自动时间同步</h3>
+            <p>
+              在 Ubuntu 中，不需要手动删改 <code>/etc/localtime</code>，系统原生自带 <code>timedatectl</code> 工具，一条命令即可安全切换中国时区并开启自动 NTP 网络校时（底层会自动维护 <code>/etc/localtime → /usr/share/zoneinfo/Asia/Shanghai</code> 软链接并由 <code>systemd-timesyncd</code> 持续同步）。
+            </p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · timedatectl 改中国时区与网络时间同步</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 查看当前本地时间、时区、以及 NTP 自动同步状态</span>
+<span class="kw">timedatectl</span> status
+
+<span class="cmt"># ② 修改系统时区为中国上海（CST, +0800），立刻生效且重启保留</span>
+<span class="kw">sudo</span> timedatectl set-timezone Asia/Shanghai
+
+<span class="cmt"># ③ 开启 Ubuntu 自带的网络自动时间同步（NTP）</span>
+<span class="kw">sudo</span> timedatectl set-ntp true
+
+<span class="cmt"># ④ 查看 NTP 同步详情（可确认连接到的时间服务器与偏差值）</span>
+<span class="kw">timedatectl</span> timesync-status
+
+<span class="cmt"># ⑤ 可选：如果时间偏差太大想立刻手动向阿里云 NTP 校时一次</span>
+<span class="kw">sudo</span> apt install <span class="opt">-y</span> ntpdate
+<span class="kw">sudo</span> ntpdate <span class="opt">-u</span> ntp.aliyun.com</code></pre>
+            </div>
+          </section>
+        </article>
+
+        <!-- ======================== 第 06 章 ======================== -->
+        <article class="doc" data-doc="06" id="anchor-06" hidden>
+          <div class="doc-head"><span class="no">06</span><h1>主机联网、固定地址与下载</h1></div>
+          <p class="doc-sub">对应讲义：P15 ~ P19（纯 Ubuntu 实操版）　·　目标：理解特殊地址含义，掌握 <code>ip a</code>、<code>hostnamectl</code>、Ubuntu Netplan 固定地址配置，以及 <code>ping</code> / <code>wget</code> / <code>curl</code></p>
+
+          <section class="card-sec">
+            <h2><span class="num">6.1</span>IP 地址与两个高频特殊地址</h2>
+            <p>IPv4 地址格式为 <code>a.b.c.d</code>（4 段 <code>0~255</code> 的数字）。日常排障和启动服务时，一定要分清这两个特殊地址：</p>
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4><code>127.0.0.1</code> <span class="pill blue">本机回环 localhost</span></h4>
+                <p>永远指代<strong>当前这台机器自己</strong>。如果一个服务只监听 <code>127.0.0.1</code>，那么只有本机能访问，局域网里的手机或其他电脑连不进来。</p>
+              </div>
+              <div class="mini-card">
+                <h4><code>0.0.0.0</code> <span class="pill green">监听所有网卡 / 任意来源</span></h4>
+                <p>视使用场景而定：① 启动服务绑定 <code>0.0.0.0</code> 表示<strong>本机所有网卡地址都能接通</strong>（局域网/公网可访问）；② 在防火墙白名单规则中表示允许<strong>任意来源</strong>。</p>
+              </div>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 查看本机地址与修改主机名</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① Ubuntu 原生推荐命令：查看全部网卡与 IPv4 地址（找 ens33 / eth0 / wlan0 下的 inet 行）</span>
+<span class="kw">ip</span> a
+
+<span class="cmt"># ② 如果习惯讲义里的 ifconfig（需先装 sudo apt install -y net-tools）</span>
+<span class="kw">ifconfig</span>
+
+<span class="cmt"># ③ 查看当前主机名</span>
+<span class="kw">hostname</span>
+
+<span class="cmt"># ④ 永久修改主机名（例如改为 ubuntu-dev；修改后重新打开终端即可看到提示符变化）</span>
+<span class="kw">sudo</span> hostnamectl set-hostname ubuntu-dev</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.2</span>Ubuntu 配置固定 IP（Netplan 实操）</h2>
+            <p>
+              虚拟机默认通过 DHCP 动态分配地址，每次重启可能变来变去，导致 SSH 客户端连不上。Ubuntu（18.04 / 20.04 / 22.04 / 24.04）统一使用 <strong>Netplan</strong> 的 YAML 文件管理网卡，配置文件位于 <code>/etc/netplan/</code> 目录下。
+            </p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 第一步：查清网卡名、现有配置文件名与当前网关</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 先看清你自己的网卡名（如 ens33、enp0s3、eth0）以及当前网段</span>
+<span class="kw">ip</span> a
+
+<span class="cmt"># ② 查看当前默认网关（default via 后面的地址就是网关，例如 192.168.88.2）</span>
+<span class="kw">ip</span> route
+
+<span class="cmt"># ③ 查看 /etc/netplan/ 下的配置文件名（常见为 00-installer-config.yaml 或 01-network-manager-all.yaml）</span>
+<span class="kw">ls</span> /etc/netplan/
+
+<span class="cmt"># ④ 修改前先备份原文件，改坏了随时能恢复！</span>
+<span class="kw">sudo</span> cp /etc/netplan/00-installer-config.yaml /etc/netplan/00-installer-config.yaml.bak</code></pre>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">YAML · 编辑 /etc/netplan/00-installer-config.yaml（按你的实际网段替换）</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ⚠️ YAML 语法铁律：层级缩进只能用【空格】，绝对不能按 Tab 键；冒号后面必须留一个空格！</span>
+<span class="kw">network</span>:
+  <span class="kw">version</span>: <span class="num">2</span>
+  <span class="kw">ethernets</span>:
+    <span class="kw">ens33</span>:                       <span class="cmt"># ← 改成 ip a 查到的实际网卡名</span>
+      <span class="kw">dhcp4</span>: <span class="opt">false</span>               <span class="cmt"># ← 关闭自动获取，启用静态固定地址</span>
+      <span class="kw">addresses</span>:
+        - <span class="str">192.168.88.131/24</span>      <span class="cmt"># ← 固定地址/子网掩码位数（/24 等价于 255.255.255.0）</span>
+      <span class="kw">routes</span>:                    <span class="cmt"># ← Ubuntu 22.04+ 推荐写法（取代旧版 gateway4）</span>
+        - <span class="kw">to</span>: default
+          <span class="kw">via</span>: <span class="str">192.168.88.2</span>      <span class="cmt"># ← 网关地址，须与虚拟机 NAT/路由器网段一致</span>
+      <span class="kw">nameservers</span>:
+        <span class="kw">addresses</span>: [<span class="str">223.5.5.5</span>, <span class="str">192.168.88.2</span>]  <span class="cmt"># ← 阿里公共 DNS + 本地网关兜底</span></code></pre>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 第二步：安全试运行并生效</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 强烈推荐先用 netplan try：会自动校验语法并试运行 120 秒</span>
+<span class="cmt">#    如果改错了导致 SSH 断连，120 秒不按回车会自动回滚，不会把机器锁死！</span>
+<span class="kw">sudo</span> netplan try
+
+<span class="cmt"># ② 确认无误后直接应用（或按 try 提示直接敲回车确认）</span>
+<span class="kw">sudo</span> netplan apply
+
+<span class="cmt"># ③ 验证新地址是否生效、外网能否连通</span>
+<span class="kw">ip</span> a <span class="opt">&amp;&amp;</span> <span class="kw">ping</span> <span class="opt">-c</span> <span class="num">3</span> baidu.com</code></pre>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ Ubuntu 桌面版（Desktop）额外提示</span>
+              如果你用的是带图形界面的 Ubuntu Desktop，也可以直接在系统「设置 → 网络 → IPv4 → 手动」里填固定地址，或者在 Netplan 里加上 <code>renderer: NetworkManager</code>，避免和桌面网络管理器打架。
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.3</span>连通测试 <code>ping</code> 与命令行下载 <code>wget</code> / <code>curl</code></h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>命令</th><th>语法</th><th>核心选项与避坑</th></tr></thead>
+                <tbody>
+                  <tr><td><code>ping</code></td><td><code>ping [-c 次数] 目标地址或域名</code></td><td><strong>Linux 下不加 <code>-c</code> 会无限刷屏</strong>（按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 停）；日常建议总是写 <code>ping -c 4</code></td></tr>
+                  <tr><td><code>wget</code></td><td><code>wget [-b] 下载链接</code></td><td>非交互下载器；<code>-b</code> 放后台下载，进度写入当前目录的 <code>wget-log</code>（可配 <code>tail -f wget-log</code> 盯进度）</td></tr>
+                  <tr><td><code>curl</code></td><td><code>curl [-O / -o] 请求地址</code></td><td>发送 HTTP 请求测接口或下载文件；<strong>大写 <code>-O</code></strong> 按 URL 原名保存，<strong>小写 <code>-o 名字</code></strong> 自定义文件名</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · ping / wget / curl 实操演练</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 测试到 baidu.com 的连通性和延迟，只发 3 个包就自动停止</span>
+<span class="kw">ping</span> <span class="opt">-c</span> <span class="num">3</span> baidu.com
+
+<span class="cmt"># ② 用 curl 发起普通 HTTP 请求：查当前出口公网地址（结果直接打印到终端）</span>
+<span class="kw">curl</span> cip.cc
+
+<span class="cmt"># ③ 用 curl 下载文件：大写 -O 沿用远程文件名保存到当前目录</span>
+<span class="kw">curl</span> <span class="opt">-O</span> https://example.com/index.html
+
+<span class="cmt"># ④ 用 wget 后台下载大文件（-b 切后台，不影响你继续敲其他命令）</span>
+<span class="kw">wget</span> <span class="opt">-b</span> https://archive.apache.org/dist/hadoop/common/hadoop-3.3.0/hadoop-3.3.0.tar.gz
+
+<span class="cmt"># ⑤ 实时查看后台 wget 的下载进度（按 Ctrl+C 退出查看，不会中断后台下载）</span>
+<span class="kw">tail</span> <span class="opt">-f</span> wget-log</code></pre>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ wget 半成品文件提醒（讲义 P18 要点）</span>
+              不管 <code>wget</code> 下载有没有完成，它一开始就会在目录里创建目标文件。如果中途被你 <kbd>Ctrl</kbd>+<kbd>C</kbd> 打断，残留的是<strong>残缺不可用的文件</strong>，记得及时 <code>rm</code> 删掉，或后续加 <code>wget -c 链接</code> 断点续传。
+            </div>
+          </section>
+        </article>
+
+        <!-- ======================== 第 07 章 ======================== -->
+        <article class="doc" data-doc="07" id="anchor-07" hidden>
+          <div class="doc-head"><span class="no">07</span><h1>进程、端口与系统性能监控</h1></div>
+          <p class="doc-sub">对应讲义：P16 ~ P21（纯 Ubuntu 实操版）　·　目标：会查进程杀进程、会查端口占用，会看懂 <code>top</code> / <code>df</code> / <code>iostat</code> / <code>sar</code> 指标</p>
+
+          <section class="card-sec">
+            <h2><span class="num">7.1</span>进程查看 <code>ps</code> 与终止进程 <code>kill</code></h2>
+            <p>
+              每一个运行中的程序在系统里都对应一个进程和唯一的 <strong>PID（进程号）</strong>。用 <code>ps -ef</code> 列出全部进程，几乎总是配合管道 <code>grep</code> 精准定位目标进程，再用 <code>kill</code> 关掉它。
+            </p>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 查进程 → 分清 grep 自身 → 精准 kill</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 查出所有包含 tail 的进程（-e 显示全部进程，-f 显示完整格式含 UID/PID/PPID/CMD）</span>
+<span class="kw">ps</span> <span class="opt">-ef</span> <span class="opt">|</span> <span class="kw">grep</span> tail
+<span class="cmt"># 典型输出会有两行（注意第 2 列才是进程 PID，第 3 列是父进程 PPID）：</span>
+<span class="cmt"># user   2339  8021  0 19:00 pts/0  00:00:00 tail -f note.txt         ← 目标进程！</span>
+<span class="cmt"># user   2659 46758  0 19:00 pts/2  00:00:00 grep --color=auto tail   ← 这是 grep 自己，别误杀！</span>
+
+<span class="cmt"># ② 常规关闭（发送 SIGTERM 信号，允许程序做收尾清理后退出，首选）</span>
+<span class="kw">kill</span> <span class="num">2339</span>
+
+<span class="cmt"># ③ 强制杀死（发送 SIGKILL 信号，无条件立刻终止，程序卡死关不掉时再用）</span>
+<span class="kw">kill</span> <span class="opt">-9</span> <span class="num">2339</span></code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.2</span>端口扫描 <code>nmap</code> 与端口占用 <code>ss</code> / <code>netstat</code></h2>
+            <p>
+              当启动项目报「端口已被占用（Address already in use）」或排查服务是否对外开放时，按下面三招查端口：
+            </p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 查端口占用与开放情况</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① Ubuntu 原生最快查监听端口：ss（取代老旧 netstat，无需额外装包）</span>
+<span class="cmt">#    -t TCP  -u UDP  -l 仅看监听中(LISTEN)  -n 显示数字端口  -p 显示进程名/PID（加 sudo 才能看全）</span>
+<span class="kw">sudo</span> ss <span class="opt">-tulnp</span> <span class="opt">|</span> <span class="kw">grep</span> <span class="num">22</span>
+
+<span class="cmt"># ② 讲义命令 netstat（Ubuntu 需先装 sudo apt install -y net-tools）</span>
+<span class="cmt">#    -a 全部连接  -n 数字格式  -p 显示 PID 与程序名（同样建议加 sudo）</span>
+<span class="kw">sudo</span> netstat <span class="opt">-anp</span> <span class="opt">|</span> <span class="kw">grep</span> <span class="num">22</span>
+
+<span class="cmt"># ③ nmap 扫描指定主机开放了哪些端口（需先装 sudo apt install -y nmap）</span>
+<span class="cmt">#    例如扫描本机 127.0.0.1，常见能看到 22/tcp open ssh（远程连接端口）</span>
+<span class="kw">nmap</span> <span class="num">127.0.0.1</span></code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.3</span>系统资源总览：<code>top</code>（Linux 版任务管理器）</h2>
+            <p>直接敲 <code>top</code> 会全屏实时刷新 CPU、内存、负载与各进程资源占用（默认每 3~5 秒刷新，按 <kbd>q</kbd> 退出）。</p>
+
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4>常用启动选项 <span class="pill blue">敲命令时带</span></h4>
+                <ul>
+                  <li><code>-p PID</code>：只盯某个指定进程</li>
+                  <li><code>-u 用户名</code>：只看特定用户启动的进程</li>
+                  <li><code>-d 秒数</code>：自定义刷新间隔（如 <code>top -d 2</code>）</li>
+                  <li><code>-c</code>：显示产生进程的完整命令路径</li>
+                  <li><code>-i</code>：隐藏闲置（idle）和僵尸（zombie）进程</li>
+                  <li><code>-b -n 3</code>：非交互批次模式，刷新 3 次自动退出，适合重定向存文件：<code>top -b -n 3 &gt; /tmp/top.tmp</code></li>
+                </ul>
+              </div>
+              <div class="mini-card">
+                <h4>交互界面快捷键 <span class="pill purple">进入 top 后直接按</span></h4>
+                <ul>
+                  <li><kbd>P</kbd>（大写）：按 <strong>CPU 占用</strong>从高到低排序</li>
+                  <li><kbd>M</kbd>（大写）：按<strong>驻留内存 RES</strong> 从高到低排序</li>
+                  <li><kbd>T</kbd>（大写）：按累计 CPU 时间排序</li>
+                  <li><kbd>c</kbd> / <kbd>i</kbd>：切换显示完整命令 / 隐藏闲置进程</li>
+                  <li><kbd>E</kbd> / <kbd>e</kbd>：切换顶部汇总 / 进程列表的内存单位（KB/MB/GB）</li>
+                  <li><kbd>l</kbd> / <kbd>t</kbd> / <kbd>m</kbd>：开关顶部负载 / CPU / 内存栏</li>
+                  <li><kbd>f</kbd> / <kbd>h</kbd> / <kbd>q</kbd>：自定义展示列 / 帮助 / 退出</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.4</span>磁盘空间 <code>df</code>、磁盘 I/O <code>iostat</code> 与网卡统计 <code>sar</code></h2>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 磁盘容量、I/O 瓶颈与网卡吞吐排查</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 查看各磁盘分区容量与挂载点：务必加 -h 转成 G/M 单位（重点盯挂载点 / 的 已用%）</span>
+<span class="kw">df</span> <span class="opt">-h</span>
+
+<span class="cmt"># ② 查看 CPU 与磁盘 I/O 统计（iostat 和 sar 均由 sysstat 提供，未安装先运行：sudo apt install -y sysstat）</span>
+<span class="cmt">#    语法：iostat [-x] [刷新间隔秒] [刷新次数]；-x 展开详细磁盘排队与利用率指标</span>
+<span class="kw">iostat</span> <span class="opt">-x</span> <span class="num">2</span> <span class="num">3</span>
+
+<span class="cmt"># ③ 查看网卡实时收发包与吞吐量（-n DEV 表示按网络接口统计，每 3 秒刷一次，共看 2 次并给平均值）</span>
+<span class="kw">sar</span> <span class="opt">-n</span> DEV <span class="num">3</span> <span class="num">2</span></code></pre>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>工具</th><th>最该盯紧的核心指标</th><th>含义与异常信号</th></tr></thead>
+                <tbody>
+                  <tr><td><code>iostat</code></td><td><code>tps</code> / <code>rkB/s</code> / <code>wkB/s</code></td><td>每秒 I/O 传输次数、每秒读取/写入 KB 数</td></tr>
+                  <tr><td><code>iostat -x</code></td><td><code>%util</code> / <code>await</code> / <code>avgqu-sz</code></td><td><strong><code>%util</code> 接近 100%</strong> 说明磁盘已打满；<code>await</code>（毫秒）是每次 I/O 平均等待+处理时间；<code>avgqu-sz</code> 队列越短越好</td></tr>
+                  <tr><td><code>sar -n DEV</code></td><td><code>IFACE</code> / <code>rxkB/s</code> / <code>txkB/s</code></td><td>网卡名、每秒<strong>接收(rx)</strong>/<strong>发送(tx)</strong>的 KB 流量（<code>rxpck/s</code>、<code>txpck/s</code> 为每秒包数）</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </article>
+
+        <!-- ======================== 第 08 章 ======================== -->
+        <article class="doc" data-doc="08" id="anchor-08" hidden>
+          <div class="doc-head"><span class="no">08</span><h1>环境变量与压缩解压</h1></div>
+          <p class="doc-sub">对应讲义：P22 ~ P23, P27　·　目标：掌握环境变量的临时/永久配置与 <code>PATH</code> 原理，熟练使用 <code>tar</code> 与 <code>zip/unzip</code></p>
+
+          <section class="card-sec">
+            <h2><span class="num">8.1</span>环境变量、<code>PATH</code> 与 <code>$</code> 取值</h2>
+            <p>
+              环境变量是操作系统运行时维护的 <code>Key=Value</code> 键值对（如记录命令搜索路径的 <code>PATH</code>、记录当前家目录的 <code>HOME</code>）。用 <code>env</code> 可查看全部环境变量，用 <code>$变量名</code> 可取出它的值。
+            </p>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>生效级别</th><th>配置方式</th><th>说明</th></tr></thead>
+                <tbody>
+                  <tr><td><strong>临时生效</strong></td><td><code>export 变量名=变量值</code></td><td>仅在当前终端窗口有效，关闭窗口即消失</td></tr>
+                  <tr><td><strong>当前用户永久</strong></td><td>写入 <code>~/.bashrc</code> 末尾</td><td>只对当前登录用户生效（日常开发最常用）</td></tr>
+                  <tr><td><strong>全局永久</strong></td><td>写入 <code>/etc/profile</code>（或 <code>/etc/profile.d/*.sh</code>）</td><td>对系统所有用户生效，修改需加 <code>sudo</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 环境变量取值、PATH 追加与立即生效</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 查看全部环境变量，配合 grep 快速找 PATH</span>
+<span class="kw">env</span> <span class="opt">|</span> <span class="kw">grep</span> PATH
+
+<span class="cmt"># ② $ 取值：变量名后面如果紧跟其他字母/数字，必须用 ${} 划清边界</span>
+<span class="kw">echo</span> <span class="var">$PATH</span>
+<span class="kw">echo</span> <span class="str">"${PATH}ABC"</span>       <span class="cmt"># 若错写成 $PATHABC，Shell 会去找名为 PATHABC 的空变量！</span>
+
+<span class="cmt"># ③ 临时设置一个自定义环境变量（注意等号 = 两边绝对不能有空格！）</span>
+<span class="kw">export</span> MY_APP_ENV=<span class="str">"dev"</span>
+<span class="kw">echo</span> <span class="var">$MY_APP_ENV</span>
+
+<span class="cmt"># ④ 把自定义脚本目录 ~/mybin 加入 PATH（实现在任意目录都能直接敲自定义命令）</span>
+<span class="cmt">#    🚨 致命坑：千万别写成 export PATH=~/mybin，否则会把原来的系统 PATH 覆盖掉导致 ls/vim 全失效！</span>
+<span class="cmt">#    正确写法一定要保留 :$PATH（冒号分隔多个路径）</span>
+<span class="kw">echo</span> <span class="str">'export PATH="$HOME/mybin:$PATH"'</span> <span class="opt">&gt;&gt;</span> ~/.bashrc
+
+<span class="cmt"># ⑤ 改完 ~/.bashrc 不会自动生效，必须执行 source 重新加载（或重开终端）</span>
+<span class="kw">source</span> ~/.bashrc</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">8.2</span>压缩与解压：<code>tar</code> 与 <code>zip / unzip</code></h2>
+            <p>
+              Linux 世界里最常见的两种压缩格式是 <code>.tar.gz</code>（用 <code>tar</code>）和跨 Windows 通用的 <code>.zip</code>（用 <code>zip</code> / <code>unzip</code>，Ubuntu 若未预装先执行 <code>sudo apt install -y zip unzip</code>）。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title"><code>tar</code> 选项拆解助记（记住 5 个字母，不再混淆压缩与解压）</div>
+              <div class="flow">
+                <div class="node primary">-c 创建打包 (Create)</div>
+                <div class="node ok">-x 解包解压 (Extract)</div>
+                <div class="node purple">-z 调用 gzip 压缩/解压</div>
+                <div class="node"> -v 显示详细过程</div>
+                <div class="node bad">-f 指定包名（必须放最后！）</div>
+              </div>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · tar 打包压缩与指定目录解压</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① tar + gzip 压缩（.tar.gz）：把多个文件或目录打进同一个包</span>
+<span class="cmt">#    规则：-f 后面必须紧跟压缩包名；不写 -z 则只打包不压缩（后缀惯例用 .tar）</span>
+<span class="kw">tar</span> <span class="opt">-zcvf</span> backup.tar.gz a.txt b.txt mydir/
+
+<span class="cmt"># ② tar 解压到当前目录</span>
+<span class="kw">tar</span> <span class="opt">-zxvf</span> backup.tar.gz
+
+<span class="cmt"># ③ tar 解压到指定目录：使用【大写 -C】（目标目录必须事先已存在，否则报错）</span>
+<span class="kw">mkdir</span> <span class="opt">-p</span> ~/unpack_dir
+<span class="kw">tar</span> <span class="opt">-zxvf</span> backup.tar.gz <span class="opt">-C</span> ~/unpack_dir</code></pre>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · zip 压缩与 unzip 解压</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 压缩多个纯文件</span>
+<span class="kw">zip</span> test.zip a.txt b.txt
+
+<span class="cmt"># ② 压缩目标中包含文件夹时，必须加 -r 递归（和 cp/rm 一样，漏了 -r 只会压一个空壳目录！）</span>
+<span class="kw">zip</span> <span class="opt">-r</span> project.zip mydir a.txt
+
+<span class="cmt"># ③ 解压到当前目录</span>
+<span class="kw">unzip</span> test.zip
+
+<span class="cmt"># ④ 解压到指定目录：使用【小写 -d】（区别于 tar 的大写 -C；目录不存在时 unzip 会自动建）</span>
+<span class="kw">unzip</span> project.zip <span class="opt">-d</span> ~/unpack_zip</code></pre>
+            </div>
+          </section>
+        </article>
+
+        <!-- ======================== 第 09 章 ======================== -->
+        <article class="doc" data-doc="09" id="anchor-09" hidden>
+          <div class="doc-head"><span class="no">09</span><h1>用户、用户组与权限管理</h1></div>
+          <p class="doc-sub">对应讲义：P24 ~ P27（纯 Ubuntu 实操版）　·　目标：掌握 Ubuntu 提权、<code>chmod</code>/<code>chown</code>、用户与组管理，并避开 <code>useradd</code> 与 <code>getent</code> 高频坑</p>
+
+          <section class="card-sec">
+            <h2><span class="num">9.1</span>切换用户 <code>su</code> 与临时提权 <code>sudo</code>（Ubuntu 核心习惯）</h2>
+            <p>
+              Ubuntu 安装后默认<strong>没有为 root 账号设置密码</strong>，也不推荐长期用 root 身份操作。日常需要管理员权限时，遵循以下规则：
+            </p>
+            <ul>
+              <li><strong>单条命令提权</strong>：在命令前加 <code>sudo</code>（输入你当前登录用户的密码，不是 root 密码）。</li>
+              <li><strong>切到 root 交互环境</strong>：在 Ubuntu 中直接敲 <code>sudo -i</code>（等价于加载 root 环境变量并切到 <code>/root</code>）；如果直接敲讲义里的 <code>su -</code>，没设过 root 密码时会报认证失败。</li>
+              <li><strong>切到其他普通用户</strong>：<code>su - 用户名</code>（带短横线 <code>-</code> 会同步加载目标用户的环境变量与 HOME 目录）；用完敲 <code>exit</code> 或按 <kbd>Ctrl</kbd>+<kbd>D</kbd> 退回原用户。</li>
+            </ul>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 提权、切用户与配置免密 sudo</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 单条命令临时借用 root 权限（Ubuntu 最推荐的做法）</span>
+<span class="kw">sudo</span> apt update
+
+<span class="cmt"># ② Ubuntu 切换到 root 身份（无需提前设 root 密码，输当前用户密码即可；退出敲 exit）</span>
+<span class="kw">sudo</span> <span class="opt">-i</span>
+
+<span class="cmt"># ③ 切换到其他普通用户（加 - 加载对方环境变量）</span>
+<span class="kw">su</span> <span class="opt">-</span> alice
+
+<span class="cmt"># ④ 给普通用户开启 sudo 权限（Ubuntu 管理员组叫 sudo，把用户加入 sudo 组即可）</span>
+<span class="kw">sudo</span> usermod <span class="opt">-aG</span> sudo alice
+
+<span class="cmt"># ⑤ 配置某用户使用 sudo 免输密码：必须用 visudo 打开（保存前会自动检查语法，防止写错锁死 sudo）</span>
+<span class="kw">sudo</span> visudo
+<span class="cmt"># 在文件最末尾追加一行（把 youruser 替换成你的实际 Ubuntu 用户名）：</span>
+<span class="cmt"># youruser ALL=(ALL:ALL) NOPASSWD: ALL</span>
+<span class="cmt"># 提示：Ubuntu 下 visudo 默认用 nano 打开 → 按 Ctrl+O 回车保存，再按 Ctrl+X 退出</span></code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">9.2</span>修改权限 <code>chmod</code> 与交互式权限计算器</h2>
+            <p>
+              用 <code>ls -l</code> 看到的前 10 位权限串，拆成 4 段：<strong>第 1 位是类型</strong>（<code>-</code> 普通文件、<code>d</code> 目录、<code>l</code> 软链接），后面 9 位每 3 位一组，分别对应<strong>所属用户 (u)</strong>、<strong>所属用户组 (g)</strong>、<strong>其他用户 (o)</strong>。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">权限位拆解示例：<code>drwxr-xr-x</code>（对应八进制 <code>755</code>）</div>
+              <div class="flow">
+                <div class="node">d（文件夹）</div>
+                <div class="arrow">|</div>
+                <div class="node primary">rwx = 4+2+1 = 7（所属用户 u）</div>
+                <div class="arrow">|</div>
+                <div class="node ok">r-x = 4+0+1 = 5（所属组 g）</div>
+                <div class="arrow">|</div>
+                <div class="node purple">r-x = 4+0+1 = 5（其他人 o）</div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>数字</th><th>符号</th><th>权限组合</th><th>常见用途</th></tr></thead>
+                <tbody>
+                  <tr><td><code>0</code></td><td><code>---</code></td><td>无任何权限</td><td>彻底屏蔽其他用户（如 <code>600</code> / <code>700</code> 末位）</td></tr>
+                  <tr><td><code>1</code></td><td><code>--x</code></td><td>仅执行 <code>x</code></td><td>—</td></tr>
+                  <tr><td><code>2</code></td><td><code>-w-</code></td><td>仅写入 <code>w</code></td><td>—</td></tr>
+                  <tr><td><code>3</code></td><td><code>-wx</code></td><td>写 + 执行</td><td>—</td></tr>
+                  <tr><td><code>4</code></td><td><code>r--</code></td><td>仅读取 <code>r</code></td><td>只读配置或文档（如 <code>644</code> 的组/其他位）</td></tr>
+                  <tr><td><code>5</code></td><td><code>r-x</code></td><td>读 + 执行</td><td>可执行脚本与目录的标准共享位（如 <code>755</code>）</td></tr>
+                  <tr><td><code>6</code></td><td><code>rw-</code></td><td>读 + 写</td><td>普通文本文件所有者默认位（如 <code>644</code> / <code>600</code>）</td></tr>
+                  <tr><td><code>7</code></td><td><code>rwx</code></td><td>读 + 写 + 执行</td><td>脚本或目录所有者权限（如 <code>755</code> / <code>700</code>）</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 交互式 chmod 权限计算器 -->
+            <div class="chmod-lab" id="chmodLab" aria-label="chmod 权限计算器">
+              <div class="chmod-head">
+                <span class="chmod-title">🧮 交互式 chmod 权限计算器</span>
+                <span class="pill green">勾选 / 输数字双向联动</span>
+              </div>
+
+              <div class="chmod-presets">
+                <button class="preset-btn active" type="button" data-preset="755">755 脚本/目录</button>
+                <button class="preset-btn" type="button" data-preset="644">644 普通文件</button>
+                <button class="preset-btn" type="button" data-preset="700">700 私密目录</button>
+                <button class="preset-btn" type="button" data-preset="600">600 私钥/密钥</button>
+                <button class="preset-btn" type="button" data-preset="777">777 全开放(慎用)</button>
+              </div>
+
+              <div class="chmod-controls">
+                <div class="chmod-col" data-role="u">
+                  <div class="chmod-col-head"><strong>所属用户 (u)</strong><span class="chmod-digit-badge" id="digit-u">7</span></div>
+                  <label class="chmod-check"><span><input type="checkbox" data-role="u" data-bit="4" checked> 读 r</span><span class="bit-val">+4</span></label>
+                  <label class="chmod-check"><span><input type="checkbox" data-role="u" data-bit="2" checked> 写 w</span><span class="bit-val">+2</span></label>
+                  <label class="chmod-check"><span><input type="checkbox" data-role="u" data-bit="1" checked> 执行 x</span><span class="bit-val">+1</span></label>
+                </div>
+
+                <div class="chmod-col" data-role="g">
+                  <div class="chmod-col-head"><strong>所属用户组 (g)</strong><span class="chmod-digit-badge" id="digit-g">5</span></div>
+                  <label class="chmod-check"><span><input type="checkbox" data-role="g" data-bit="4" checked> 读 r</span><span class="bit-val">+4</span></label>
+                  <label class="chmod-check"><span><input type="checkbox" data-role="g" data-bit="2"> 写 w</span><span class="bit-val">+2</span></label>
+                  <label class="chmod-check"><span><input type="checkbox" data-role="g" data-bit="1" checked> 执行 x</span><span class="bit-val">+1</span></label>
+                </div>
+
+                <div class="chmod-col" data-role="o">
+                  <div class="chmod-col-head"><strong>其他用户 (o)</strong><span class="chmod-digit-badge" id="digit-o">5</span></div>
+                  <label class="chmod-check"><span><input type="checkbox" data-role="o" data-bit="4" checked> 读 r</span><span class="bit-val">+4</span></label>
+                  <label class="chmod-check"><span><input type="checkbox" data-role="o" data-bit="2"> 写 w</span><span class="bit-val">+2</span></label>
+                  <label class="chmod-check"><span><input type="checkbox" data-role="o" data-bit="1" checked> 执行 x</span><span class="bit-val">+1</span></label>
+                </div>
+              </div>
+
+              <div class="chmod-output">
+                <div class="chmod-out-row">
+                  <div class="chmod-input-group">
+                    <label for="chmodNumInput" style="font-size:13.5px;font-weight:700;color:var(--text-primary);">八进制数字：</label>
+                    <input id="chmodNumInput" class="chmod-num-input" type="text" inputmode="numeric" maxlength="3" value="755" aria-label="输入三位八进制权限数字" />
+                  </div>
+                  <div class="chmod-sym-box" id="chmodSymText">rwxr-xr-x</div>
+                </div>
+
+                <div class="chmod-cmd-bar">
+                  <span id="chmodCmdText">chmod 755 target_file</span>
+                  <button class="copy-btn" type="button" id="chmodCopyBtn">复制</button>
+                </div>
+
+                <div class="chmod-explain">
+                  <div class="chmod-exp-card">
+                    <strong>📄 对「普通文件」的含义</strong>
+                    <span id="chmodFileDesc"></span>
+                  </div>
+                  <div class="chmod-exp-card">
+                    <strong>📁 对「文件夹」的含义</strong>
+                    <span id="chmodDirDesc"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · chmod 实操（注意 -R 递归）</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 给脚本加上可执行权限（所有者读写执行 7，组和其他人只读执行 5）</span>
+<span class="kw">chmod</span> <span class="num">755</span> deploy.sh
+
+<span class="cmt"># ② SSH 私钥必须收紧为 600（仅本人可读写），否则 ssh 会直接拒绝使用该私钥！</span>
+<span class="kw">chmod</span> <span class="num">600</span> ~/.ssh/id_rsa
+
+<span class="cmt"># ③ 批量修改整个目录及其内部所有子文件权限：加【大写 -R】递归生效</span>
+<span class="kw">chmod</span> <span class="opt">-R</span> <span class="num">755</span> ~/project_dir</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">9.3</span>修改所属用户与用户组：<code>chown</code></h2>
+            <p>
+              语法：<code>sudo chown [-R] [用户][:][用户组] 文件或文件夹</code>。冒号 <code>:</code> 用来分隔用户和用户组，且更改文件归属通常需要 <strong>root / <code>sudo</code> 权限</strong>。
+            </p>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · chown 四种经典写法</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 只改所属用户为 root（所属组保持不变）</span>
+<span class="kw">sudo</span> chown root hello.txt
+
+<span class="cmt"># ② 只改所属用户组为 root（冒号前面留空，所属用户保持不变）</span>
+<span class="kw">sudo</span> chown :root hello.txt
+
+<span class="cmt"># ③ 同时把所属用户改为 root，把所属用户组改为你的用户组（例如 $USER）</span>
+<span class="kw">sudo</span> chown root:<span class="var">$USER</span> hello.txt
+
+<span class="cmt"># ④ 递归把整个文件夹及内部全部文件归还给当前用户（常用：不小心用 sudo 创建了文件导致当前用户改不了时）</span>
+<span class="kw">sudo</span> chown <span class="opt">-R</span> <span class="var">$USER</span>:<span class="var">$USER</span> ~/demo</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">9.4</span>用户组、用户管理与 <code>getent</code>（含 Ubuntu 大坑与原稿勘误）</h2>
+            <p>创建、删除和修改用户/用户组都需要 <code>sudo</code> 权限；查看信息（<code>id</code>、<code>getent</code>）普通用户就能直接执行。</p>
+
+            <div class="callout warn">
+              <span class="callout-title">⚠️ Ubuntu 下 <code>useradd</code> 必避大坑！</span>
+              在 Ubuntu 中，如果你像讲义那样裸敲 <code>sudo useradd alice</code>：<br>
+              1. <strong>不会自动创建</strong> <code>/home/alice</code> 家目录；<br>
+              2. 默认登录 Shell 会被设成简陋的 <code>/bin/sh</code>（按方向键会出乱码、没有 Tab 补全）。<br>
+              <strong>Ubuntu 正确做法二选一</strong>：要么加上 <code>-m -s /bin/bash</code>，要么直接用 Ubuntu 友好的交互命令 <code>sudo adduser 用户名</code>（会自动建家目录、设密码、配好 bash）！
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 用户组与用户增删改查全套命令</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># === 1. 用户组管理 ===</span>
+<span class="kw">sudo</span> groupadd devteam                    <span class="cmt"># 创建名为 devteam 的用户组</span>
+<span class="kw">sudo</span> groupdel devteam                    <span class="cmt"># 删除用户组（若该组仍是某用户的主组，需先处理用户）</span>
+
+<span class="cmt"># === 2. 创建用户（Ubuntu 推荐写法） ===</span>
+<span class="cmt"># 方式 A（非交互脚本化）：必须加 -m 创建家目录，-s /bin/bash 指定好用终端</span>
+<span class="cmt"># 可选：-g 指定已有主组（若同名组已存在必须用 -g）；-d 自定义家目录路径</span>
+<span class="kw">sudo</span> useradd <span class="opt">-m -s</span> /bin/bash alice
+<span class="kw">sudo</span> passwd alice                        <span class="cmt"># 给新建用户设置登录密码</span>
+
+<span class="cmt"># 方式 B（Ubuntu 日常最省心）：交互式引导填密码，自动建 /home/bob 和配置 bash</span>
+<span class="kw">sudo</span> adduser bob
+
+<span class="cmt"># === 3. 查看与修改所属组 ===</span>
+<span class="kw">id</span>                                       <span class="cmt"># 不传参数：查看当前登录用户的 UID、GID 与所属全部组</span>
+<span class="kw">id</span> alice                                 <span class="cmt"># 查看指定用户 alice 的组信息</span>
+
+<span class="cmt"># 把 alice 追加到附加组 devteam（-a 表示 append 追加，千万不能漏掉 -a，否则会覆盖掉她原本的其他附加组！）</span>
+<span class="kw">sudo</span> usermod <span class="opt">-aG</span> devteam alice
+
+<span class="cmt"># === 4. 删除用户 ===</span>
+<span class="cmt"># 加 -r 会连同 /home/alice 家目录一起删干净；不加 -r 则只删账号、保留家目录文件</span>
+<span class="kw">sudo</span> userdel <span class="opt">-r</span> alice</code></pre>
+            </div>
+
+            <h3>查看系统全部用户与用户组：<code>getent</code></h3>
+            <div class="callout danger">
+              <span class="callout-title">🔧 讲义原文勘误（第 26 ~ 27 页）</span>
+              讲义标题和正文误写成了 <code>genenv命令</code>、<code>getenv group</code>、<code>getenv passwd</code>——终端里敲 <code>getenv</code> 会直接报 <code>command not found</code>！<br>
+              仔细看讲义第 27 页的黑框终端截图，真正执行的命令其实是 <strong><code>getent</code></strong>（get entries，查询系统数据库条目）：
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Ubuntu Terminal · 正确命令 getent 查询全部用户与用户组</span>
+                <button class="copy-btn" type="button">复制</button>
+              </div>
+<pre><code><span class="cmt"># ① 查看系统全部用户组（格式：组名:密码占位x:组ID:组内成员）</span>
+<span class="kw">getent</span> group
+
+<span class="cmt"># ② 查看系统全部用户（7 段冒号分隔：用户名:x:UID:GID:描述:HOME目录:登录Shell）</span>
+<span class="kw">getent</span> passwd
+
+<span class="cmt"># ③ 配合管道快速确认某个用户是否存在</span>
+<span class="kw">getent</span> passwd <span class="opt">|</span> <span class="kw">grep</span> <span class="var">$USER</span></code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">9.5</span>全篇总览：3 处讲义勘误 &amp; Ubuntu 实操避坑卡</h2>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>类别</th><th>容易踩的坑 / 讲义原稿写法</th><th>正确做法（Ubuntu 实操）</th></tr></thead>
+                <tbody>
+                  <tr><td><span class="pill red">原稿勘误 1</span></td><td>P26–27 写成了 <code>genenv</code> / <code>getenv</code></td><td>正确命令是 <code>getent group</code> 和 <code>getent passwd</code></td></tr>
+                  <tr><td><span class="pill red">原稿勘误 2</span></td><td>P9 写成了 <code>G</code> 跳到行尾</td><td><code>G</code> 是跳到<strong>最后一行</strong>，<code>$</code> 才是跳到当前行尾</td></tr>
+                  <tr><td><span class="pill red">原稿勘误 3</span></td><td>P9 拼写 <code>pangdown</code> / P3 漏点</td><td>应为 <code>pagedown(PgDn)</code>；上级目录是两个点 <code>..</code> 和 <code>../..</code></td></tr>
+                  <tr><td><span class="pill orange">Ubuntu 避坑</span></td><td>直接 <code>sudo apt install</code> 报找不到包</td><td>先运行 <code>sudo apt update</code> 刷新索引</td></tr>
+                  <tr><td><span class="pill orange">Ubuntu 避坑</span></td><td>默认缺 <code>ifconfig</code> / <code>netstat</code> / <code>iostat</code></td><td>原生用 <code>ip a</code> 与 <code>sudo ss -tulnp</code>；需旧命令/监控装 <code>net-tools</code> 与 <code>sysstat</code></td></tr>
+                  <tr><td><span class="pill orange">Ubuntu 避坑</span></td><td>裸敲 <code>sudo useradd 用户名</code> 无家目录</td><td>改用 <code>sudo useradd -m -s /bin/bash 用户名</code> 或 <code>sudo adduser 用户名</code></td></tr>
+                  <tr><td><span class="pill orange">Ubuntu 避坑</span></td><td>裸敲 <code>su -</code> 切 root 密码总错</td><td>Ubuntu 默认无 root 密码，切 root 直接用 <code>sudo -i</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </article>
+
+        <nav class="pager" id="pager" aria-label="章节翻页"></nav>
+        <footer class="page-footer">
+          Linux 基础命令与常用操作（Ubuntu 实操版） · 纯静态离线友好 · <a href="../index.html">返回手机复习阅读库</a>
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ======================== 1. 分章路由与单页长文切换 ======================== */
+      const home = document.getElementById("home-view");
+      const reader = document.getElementById("reader-view");
+      const docs = document.querySelectorAll("article.doc");
+      const navLinks = document.querySelectorAll(".nav-list a");
+      const pager = document.getElementById("pager");
+      const sidebar = document.getElementById("sidebar");
+      const mobileTitle = document.getElementById("mobileTitle");
+      const viewModeBtn = document.getElementById("viewModeBtn");
+      const progress = document.getElementById("reading-progress");
+
+      const titles = {
+        "01": "目录结构与路径导航",
+        "02": "文件与目录增删改查",
+        "03": "搜索过滤、管道与重定向",
+        "04": "vi / vim 与帮助手册",
+        "05": "软件、服务、链接与时间",
+        "06": "主机联网、固定地址与下载",
+        "07": "进程、端口与性能监控",
+        "08": "环境变量与压缩解压",
+        "09": "用户权限与 chmod 计算器"
+      };
+      const order = ["01", "02", "03", "04", "05", "06", "07", "08", "09"];
+
+      let allInOneMode = false;
+      let currentDocId = "01";
+
+      function buildPager(id) {
+        if (allInOneMode) {
+          pager.innerHTML = "";
+          return;
+        }
+        const i = order.indexOf(id);
+        const prev = i > 0 ? order[i - 1] : null;
+        const next = i > -1 && i < order.length - 1 ? order[i + 1] : null;
+        let html = "";
+        html += prev
+          ? `<a class="prev" href="#doc-${prev}" data-doc="${prev}"><span class="lbl">上一章</span>← ${prev} ${titles[prev]}</a>`
+          : `<a class="prev" href="#home" data-home><span class="lbl">返回</span>← 全部章节封面</a>`;
+        html += next
+          ? `<a class="next" href="#doc-${next}" data-doc="${next}"><span class="lbl">下一章</span>${next} ${titles[next]} →</a>`
+          : `<a class="next" href="#home" data-home><span class="lbl">学完了</span>返回封面 →</a>`;
+        pager.innerHTML = html;
+      }
+
+      function highlightNav(id) {
+        navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("data-doc") === id));
+      }
+
+      function showDoc(id) {
+        if (!titles[id]) return;
+        currentDocId = id;
+        home.hidden = true;
+        reader.hidden = false;
+
+        if (allInOneMode) {
+          docs.forEach(d => (d.hidden = false));
+          mobileTitle.textContent = "Linux 笔记 · 单页全文模式";
+          document.title = "Linux 基础命令与常用操作（全文）";
+          highlightNav(id);
+          buildPager(id);
+          const target = document.getElementById("anchor-" + id);
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          docs.forEach(d => (d.hidden = d.getAttribute("data-doc") !== id));
+          highlightNav(id);
+          mobileTitle.textContent = id + " " + titles[id];
+          document.title = titles[id] + " · Linux 笔记";
+          buildPager(id);
+          window.scrollTo(0, 0);
+          progress.style.width = "0%";
+        }
+        sidebar.classList.remove("open");
+      }
+
+      function showHome() {
+        home.hidden = false;
+        reader.hidden = true;
+        docs.forEach(d => (d.hidden = true));
+        navLinks.forEach(a => a.classList.remove("active"));
+        document.title = "Linux 基础命令与常用操作（Ubuntu 实操版）";
+        window.scrollTo(0, 0);
+        progress.style.width = "0%";
+      }
+
+      function toggleAllMode() {
+        allInOneMode = !allInOneMode;
+        viewModeBtn.textContent = allInOneMode ? "切回分章阅读" : "切换单页长文";
+        showDoc(currentDocId);
+      }
+
+      viewModeBtn.addEventListener("click", toggleAllMode);
+      document.getElementById("homeAllBtn").addEventListener("click", function () {
+        allInOneMode = true;
+        viewModeBtn.textContent = "切回分章阅读";
+        if (location.hash !== "#doc-01") location.hash = "doc-01";
+        showDoc("01");
+      });
+
+      document.addEventListener("click", function (e) {
+        const docTrigger = e.target.closest("a[data-doc], .entry-card[data-doc], button[data-doc]");
+        if (docTrigger) {
+          e.preventDefault();
+          const id = docTrigger.getAttribute("data-doc");
+          if (location.hash !== "#doc-" + id) location.hash = "doc-" + id;
+          showDoc(id);
+          return;
+        }
+        if (e.target.closest("[data-home]")) {
+          e.preventDefault();
+          if (location.hash !== "#home") location.hash = "home";
+          showHome();
+          return;
+        }
+        if (e.target.closest("[data-theme-toggle]")) {
+          toggleTheme();
+        }
+      });
+
+      function route() {
+        const hash = location.hash.replace("#", "");
+        if (hash.startsWith("doc-") && titles[hash.slice(4)]) {
+          showDoc(hash.slice(4));
+        } else {
+          showHome();
+        }
+      }
+      window.addEventListener("hashchange", route);
+
+      /* ======================== 2. 双主题切换（与首页同步） ======================== */
+      const THEME_KEY = "reading-library-theme";
+      const LEGACY_THEME_KEY = "linux_notes_theme_v1";
+
+      function applyTheme(theme) {
+        if (theme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
+            btn.textContent = btn.classList.contains("topbar-btn") ? "☀️ 浅色" : "☀️ 切换浅色模式";
+          });
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
+            btn.textContent = btn.classList.contains("topbar-btn") ? "🌙 深色" : "🌙 切换深色模式";
+          });
+        }
+      }
+
+      function toggleTheme() {
+        const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        applyTheme(next);
+        try {
+          localStorage.setItem(THEME_KEY, next);
+          localStorage.setItem(LEGACY_THEME_KEY, next);
+        } catch (e) {}
+      }
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+
+      /* ======================== 3. 代码块一键复制 ======================== */
+      function copyText(text, btn, defaultLabel) {
+        const ok = () => {
+          btn.textContent = "已复制 ✓";
+          btn.classList.add("done");
+          setTimeout(() => { btn.textContent = defaultLabel; btn.classList.remove("done"); }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(ok, ok);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (err) {}
+          document.body.removeChild(ta);
+          ok();
+        }
+      }
+
+      document.querySelectorAll(".code-block .copy-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+          const code = btn.closest(".code-block").querySelector("pre").innerText;
+          copyText(code, btn, "复制");
+        });
+      });
+
+      /* ======================== 4. 移动端目录与滚动进度 ======================== */
+      document.getElementById("menuToggle").addEventListener("click", () => {
+        sidebar.classList.toggle("open");
+      });
+      document.addEventListener("click", e => {
+        if (window.innerWidth <= 920 && !sidebar.contains(e.target) && !e.target.closest("#menuToggle")) {
+          sidebar.classList.remove("open");
+        }
+      });
+
+      window.addEventListener("scroll", () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+        progress.style.width = pct + "%";
+
+        if (allInOneMode && !reader.hidden) {
+          let activeId = order[0];
+          docs.forEach(d => {
+            if (d.getBoundingClientRect().top <= 130) activeId = d.getAttribute("data-doc");
+          });
+          highlightNav(activeId);
+        }
+      }, { passive: true });
+
+      /* ======================== 5. 交互式 chmod 权限计算器 ======================== */
+      const chmodLab = document.getElementById("chmodLab");
+      if (chmodLab) {
+        const boxes = Array.from(chmodLab.querySelectorAll("input[type='checkbox']"));
+        const presets = Array.from(chmodLab.querySelectorAll(".preset-btn"));
+        const numInput = document.getElementById("chmodNumInput");
+        const symText = document.getElementById("chmodSymText");
+        const cmdText = document.getElementById("chmodCmdText");
+        const copyBtn = document.getElementById("chmodCopyBtn");
+        const fileDesc = document.getElementById("chmodFileDesc");
+        const dirDesc = document.getElementById("chmodDirDesc");
+        const roles = ["u", "g", "o"];
+        const roleLabels = { u: "所有者", g: "同组", o: "其他人" };
+
+        function digitToSym(d) {
+          return ((d & 4) ? "r" : "-") + ((d & 2) ? "w" : "-") + ((d & 1) ? "x" : "-");
+        }
+
+        function describeRole(d, isDir) {
+          const parts = [];
+          if (isDir) {
+            if (d & 4) parts.push("ls 查看列表");
+            if (d & 2) parts.push("增删/重命名目录内文件");
+            if (d & 1) parts.push("cd 进入");
+          } else {
+            if (d & 4) parts.push("读取内容");
+            if (d & 2) parts.push("修改内容");
+            if (d & 1) parts.push("作为程序/脚本运行");
+          }
+          return parts.length ? parts.join("、") : "无权限";
+        }
+
+        function syncFromBoxes(updateInput) {
+          const vals = { u: 0, g: 0, o: 0 };
+          boxes.forEach(b => {
+            if (b.checked) vals[b.dataset.role] += Number(b.dataset.bit);
+          });
+          roles.forEach(r => {
+            document.getElementById("digit-" + r).textContent = vals[r];
+          });
+          const oct = "" + vals.u + vals.g + vals.o;
+          if (updateInput) numInput.value = oct;
+          symText.textContent = digitToSym(vals.u) + digitToSym(vals.g) + digitToSym(vals.o);
+          cmdText.textContent = "chmod " + oct + " target_file";
+          presets.forEach(p => p.classList.toggle("active", p.dataset.preset === oct));
+
+          fileDesc.innerHTML = roles.map(r => `<strong>${roleLabels[r]}</strong>：${describeRole(vals[r], false)}`).join("<br>");
+          dirDesc.innerHTML = roles.map(r => `<strong>${roleLabels[r]}</strong>：${describeRole(vals[r], true)}`).join("<br>");
+        }
+
+        function setFromOctal(oct, updateInput) {
+          if (!/^[0-7]{3}$/.test(oct)) return;
+          const map = { u: Number(oct[0]), g: Number(oct[1]), o: Number(oct[2]) };
+          boxes.forEach(b => {
+            const bit = Number(b.dataset.bit);
+            b.checked = Boolean(map[b.dataset.role] & bit);
+          });
+          syncFromBoxes(updateInput);
+        }
+
+        boxes.forEach(b => b.addEventListener("change", () => syncFromBoxes(true)));
+
+        presets.forEach(btn => {
+          btn.addEventListener("click", () => setFromOctal(btn.dataset.preset, true));
+        });
+
+        numInput.addEventListener("input", () => {
+          const cleaned = numInput.value.replace(/[^0-7]/g, "").slice(0, 3);
+          if (cleaned !== numInput.value) numInput.value = cleaned;
+          if (cleaned.length === 3) setFromOctal(cleaned, false);
+        });
+
+        copyBtn.addEventListener("click", () => copyText(cmdText.textContent, copyBtn, "复制"));
+
+        syncFromBoxes(true);
+      }
+
+      // 初始化路由
+      route();
+    })();
+  </script>
+</body>
+</html>

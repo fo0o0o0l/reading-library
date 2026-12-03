@@ -1,0 +1,2432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>MySQL InnoDB 引擎学习笔记（6.1 ~ 6.4 原理图解 + 互动实验）</title>
+  <script>(function(){try{var t=localStorage.getItem('reading-library-theme')||localStorage.getItem('mysql_innodb_notes_theme_v1');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches){t='dark';}if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+  <style>
+    /* ======================== 双主题变量（浅色清爽 / One Dark 深色） ======================== */
+    :root {
+      --bg-page: #f6f7fb;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f3f6fc;
+      --bg-stage: #fbfcff;
+      --bg-code: #282c34;
+      --bg-code-head: #21252b;
+      --text-primary: #1f2430;
+      --text-secondary: #434c5e;
+      --text-muted: #6b7280;
+      --border-color: #e3e6ef;
+      --accent: #2f6fed;
+      --accent-soft: #e8f0ff;
+      --green: #15803d;
+      --green-soft: #e7f7ed;
+      --orange: #b45309;
+      --orange-soft: #fff4e5;
+      --red: #b42318;
+      --red-soft: #fdecec;
+      --purple: #6d28d9;
+      --purple-soft: #f1eafe;
+      --hero-bg: linear-gradient(135deg, #ffffff 0%, #f1f6ff 55%, #f6f0ff 100%);
+      --topbar-bg: rgba(246, 247, 251, 0.92);
+      --code-inline-bg: #eef1f8;
+      --node-bg: #ffffff;
+      --node-border: #dfe5f3;
+      --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.05);
+      --shadow-md: 0 8px 22px rgba(16, 24, 40, 0.09);
+      --radius: 14px;
+      --sidebar-width: 268px;
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #21252b;
+      --bg-surface: #282c34;
+      --bg-subtle: #2c313a;
+      --bg-stage: #23272f;
+      --bg-code: #1b1f27;
+      --bg-code-head: #21252b;
+      --text-primary: #d7dae0;
+      --text-secondary: #abb2bf;
+      --text-muted: #7f848e;
+      --border-color: #3e4451;
+      --accent: #61afef;
+      --accent-soft: rgba(97, 175, 239, 0.14);
+      --green: #98c379;
+      --green-soft: rgba(152, 195, 121, 0.14);
+      --orange: #d19a66;
+      --orange-soft: rgba(209, 154, 102, 0.14);
+      --red: #e06c75;
+      --red-soft: rgba(224, 108, 117, 0.14);
+      --purple: #c678dd;
+      --purple-soft: rgba(198, 120, 221, 0.14);
+      --hero-bg: linear-gradient(135deg, #282c34 0%, #242b38 58%, #2b2638 100%);
+      --topbar-bg: rgba(33, 37, 43, 0.92);
+      --code-inline-bg: #323842;
+      --node-bg: #2c313a;
+      --node-border: #434a58;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    [hidden] { display: none !important; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.76;
+      font-size: 15px;
+      transition: background-color 0.22s, color 0.22s;
+    }
+
+    ::selection { background: var(--accent-soft); color: var(--accent); }
+
+    #reading-progress {
+      position: fixed;
+      top: 0; left: 0;
+      height: 3px; width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--purple));
+      z-index: 1000;
+      transition: width 0.1s linear;
+    }
+
+    /* ======================== 通用排版 ======================== */
+    p { margin: 10px 0; color: var(--text-secondary); }
+    ul, ol { padding-left: 22px; margin: 10px 0 14px; color: var(--text-secondary); }
+    li { margin-bottom: 6px; }
+    strong, b { color: var(--text-primary); }
+    a { color: var(--accent); }
+
+    code {
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--code-inline-bg);
+      color: var(--accent);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .tag {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 3px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .pill.blue { background: var(--accent-soft); color: var(--accent); }
+    .pill.green { background: var(--green-soft); color: var(--green); }
+    .pill.orange { background: var(--orange-soft); color: var(--orange); }
+    .pill.red { background: var(--red-soft); color: var(--red); }
+    .pill.purple { background: var(--purple-soft); color: var(--purple); }
+
+    /* ======================== 返回阅读库入口 ======================== */
+    .lib-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .lib-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 9px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .lib-back:hover { border-color: var(--accent); background: var(--accent-soft); }
+    .sidebar .lib-back { width: 100%; justify-content: center; font-size: 12.5px; }
+
+    /* ======================== 首页卡片入口 ======================== */
+    .home-main { max-width: 1080px; margin: 0 auto; padding: calc(24px + env(safe-area-inset-top)) 20px 72px; }
+
+    .hero {
+      background: var(--hero-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 28px 32px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::after {
+      content: "InnoDB";
+      position: absolute;
+      right: 24px; bottom: -14px;
+      font-size: 74px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--accent);
+      opacity: 0.07;
+      pointer-events: none;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero h1 { font-size: 27px; line-height: 1.3; margin: 4px 0 10px; color: var(--text-primary); }
+    .hero p { margin: 0; max-width: 780px; color: var(--text-secondary); font-size: 14.5px; }
+
+    .hero-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+    .btn-primary, .btn-ghost {
+      border-radius: 9px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .btn-primary { background: var(--accent); color: #ffffff; border: 1px solid var(--accent); }
+    [data-theme="dark"] .btn-primary { color: #1b1f27; }
+    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
+    .btn-ghost { background: var(--bg-surface); color: var(--text-primary); border: 1px solid var(--border-color); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
+      gap: 16px;
+    }
+
+    .entry-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      cursor: pointer;
+      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+    }
+    .entry-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--accent); }
+    .entry-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .entry-num {
+      background: var(--accent);
+      color: #ffffff;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 9px;
+    }
+    [data-theme="dark"] .entry-num { color: #1b1f27; }
+    .entry-sec { font-size: 12px; color: var(--text-muted); font-family: Consolas, monospace; }
+    .entry-card h3 { margin: 0 0 6px; font-size: 16.5px; color: var(--text-primary); }
+    .entry-card p { margin: 0; font-size: 13.5px; color: var(--text-muted); flex: 1; }
+    .entry-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .home-footer { text-align: center; color: var(--text-muted); font-size: 12.5px; padding: 28px 0 0; }
+
+    /* ======================== 阅读页布局 ======================== */
+    .topbar {
+      position: sticky;
+      top: 0; z-index: 800;
+      background: var(--topbar-bg);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border-color);
+      padding: calc(9px + env(safe-area-inset-top)) 16px 9px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .topbar-btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .topbar-btn.accent { color: var(--accent); }
+    .topbar strong { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .topbar .spacer { flex: 1; }
+    .menu-toggle { display: none; }
+
+    .layout { display: flex; align-items: flex-start; }
+
+    .sidebar {
+      position: sticky;
+      top: 44px;
+      flex: 0 0 var(--sidebar-width);
+      width: var(--sidebar-width);
+      height: calc(100vh - 44px);
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .brand { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); }
+    .brand-badge {
+      display: inline-block;
+      font-size: 11px; font-weight: 700;
+      color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .brand h2 { font-size: 16px; color: var(--text-primary); margin-bottom: 2px; }
+    .brand p { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+    .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+    .nav-list a {
+      display: flex; gap: 9px; align-items: center;
+      padding: 7px 10px; border-radius: 8px;
+      text-decoration: none; color: var(--text-secondary);
+      font-size: 13.2px; font-weight: 500;
+      transition: all 0.15s;
+    }
+    .nav-list a:hover { background: var(--bg-subtle); color: var(--accent); }
+    .nav-list a.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+
+    .nav-num {
+      width: 21px; height: 21px; border-radius: 6px;
+      background: var(--bg-subtle); color: var(--text-muted);
+      font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+    }
+    .nav-list a.active .nav-num { background: var(--accent); color: #ffffff; }
+    [data-theme="dark"] .nav-list a.active .nav-num { color: #1b1f27; }
+
+    .sidebar-footer {
+      margin-top: auto; padding-top: 12px;
+      border-top: 1px solid var(--border-color);
+      display: flex; flex-direction: column; gap: 9px;
+    }
+
+    .mastery-box { background: var(--bg-subtle); padding: 9px 11px; border-radius: 10px; font-size: 12.2px; }
+    .mastery-header { display: flex; justify-content: space-between; margin-bottom: 5px; color: var(--text-secondary); font-weight: 600; }
+    .progress-track { height: 7px; border-radius: 999px; background: var(--border-color); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.3s ease; }
+
+    .content { flex: 1; min-width: 0; padding: 24px 30px 72px; max-width: 980px; margin: 0 auto; }
+
+    .doc-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap; }
+    .doc-head .no { background: var(--accent); color: #ffffff; font-weight: 800; font-size: 13px; padding: 3px 10px; border-radius: 8px; }
+    [data-theme="dark"] .doc-head .no { color: #1b1f27; }
+    .doc-head h1 { font-size: 24px; color: var(--text-primary); }
+    .doc-sub { color: var(--text-muted); margin: 0 0 14px; font-size: 13.5px; }
+
+    /* 正文卡片节 */
+    .card-sec {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      margin-top: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-sec h2 {
+      font-size: 19px;
+      margin: 0 0 14px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--bg-subtle);
+      display: flex; align-items: center; gap: 10px;
+      color: var(--text-primary); flex-wrap: wrap;
+    }
+    .card-sec h2 .num {
+      min-width: 28px; height: 26px; padding: 0 8px;
+      border-radius: 8px; background: var(--accent); color: #ffffff;
+      font-size: 12.5px; font-weight: 800;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    [data-theme="dark"] .card-sec h2 .num { color: #1b1f27; }
+
+    .card-sec h3 {
+      font-size: 16px; color: var(--text-primary);
+      margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .card-sec h3::before {
+      content: ""; display: inline-block; width: 4px; height: 15px;
+      border-radius: 2px; background: var(--orange);
+    }
+
+    /* 提示框与折叠进阶块 */
+    .callout {
+      padding: 13px 16px; border-radius: 10px; margin: 14px 0;
+      border-left: 4px solid var(--accent); background: var(--accent-soft);
+      font-size: 14px; color: var(--text-secondary);
+    }
+    .callout.ok { border-left-color: var(--green); background: var(--green-soft); }
+    .callout.warn { border-left-color: var(--orange); background: var(--orange-soft); }
+    .callout.danger { border-left-color: var(--red); background: var(--red-soft); }
+    .callout.deep { border-left-color: var(--purple); background: var(--purple-soft); }
+    .callout-title { font-weight: 700; color: var(--text-primary); display: block; margin-bottom: 4px; }
+
+    details.deep-fold {
+      margin: 14px 0;
+      border: 1px solid var(--purple);
+      border-left: 4px solid var(--purple);
+      background: var(--purple-soft);
+      border-radius: 10px;
+      padding: 11px 15px;
+    }
+    details.deep-fold summary {
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 14.2px;
+      color: var(--text-primary);
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    details.deep-fold summary::-webkit-details-marker { display: none; }
+    details.deep-fold summary::after {
+      content: "展开延伸 ▾";
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--purple);
+    }
+    details.deep-fold[open] summary::after { content: "收起 ▴"; }
+    details.deep-fold .fold-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-color);
+      font-size: 13.8px;
+      color: var(--text-secondary);
+    }
+
+    /* 栅格卡片 */
+    .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin: 14px 0; }
+    .kv > div {
+      background: var(--bg-subtle); border: 1px solid var(--border-color);
+      border-radius: 10px; padding: 13px 15px; font-size: 13.8px; color: var(--text-secondary);
+    }
+    .kv b { display: block; margin-bottom: 5px; font-size: 14.5px; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+
+    .mini-card {
+      background: var(--bg-subtle); border: 1px solid var(--border-color);
+      border-radius: 11px; padding: 15px 16px;
+    }
+    .mini-card h4 {
+      font-size: 15px; color: var(--text-primary); margin-bottom: 7px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+    }
+    .mini-card p, .mini-card ul { font-size: 13.6px; margin-bottom: 0; }
+
+    /* 图解舞台与嵌套层级 */
+    .stage {
+      background: var(--bg-stage);
+      border: 1px dashed var(--border-color);
+      border-radius: 12px;
+      padding: 16px;
+      margin: 13px 0;
+      overflow-x: auto;
+    }
+    .stage-title { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 10px; }
+
+    .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+    .node {
+      background: var(--node-bg); border: 1px solid var(--node-border);
+      border-radius: 8px; padding: 6px 12px; font-size: 13px; color: var(--text-primary);
+      white-space: nowrap;
+    }
+    .node.primary { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    .node.ok { background: var(--green-soft); border-color: var(--green); color: var(--green); font-weight: 600; }
+    .node.warn { background: var(--orange-soft); border-color: var(--orange); color: var(--orange); font-weight: 600; }
+    .node.bad { background: var(--red-soft); border-color: var(--red); color: var(--red); font-weight: 600; }
+    .node.purple { background: var(--purple-soft); border-color: var(--purple); color: var(--purple); font-weight: 600; }
+    .arrow { color: var(--text-muted); font-size: 15px; font-weight: 700; }
+
+    /* 5层逻辑存储嵌套盒子 */
+    .nest-box {
+      border-radius: 11px;
+      padding: 12px 14px;
+      margin-top: 8px;
+      border: 1.8px solid var(--border-color);
+    }
+    .nest-l1 { border-color: var(--purple); background: var(--purple-soft); margin-top: 0; }
+    .nest-l2 { border-color: var(--accent); background: var(--accent-soft); }
+    .nest-l3 { border-color: var(--orange); background: var(--orange-soft); }
+    .nest-l4 { border-color: var(--green); background: var(--green-soft); }
+    .nest-l5 { border-color: var(--red); background: var(--bg-surface); }
+    .nest-head { font-size: 13.5px; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .nest-sub { font-size: 12.6px; color: var(--text-secondary); margin-top: 3px; }
+
+    /* 行格式横条 */
+    .row-strip {
+      display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;
+      font-family: Consolas, monospace; font-size: 12.2px;
+    }
+    .row-cell {
+      padding: 5px 10px; border-radius: 6px; border: 1px solid var(--border-color);
+      background: var(--bg-subtle); color: var(--text-primary); font-weight: 700;
+    }
+    .row-cell.hid { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+    .row-cell.opt { border-style: dashed; border-color: var(--orange); background: var(--orange-soft); color: var(--orange); }
+
+    /* 版本链图示 */
+    .vchain { display: flex; flex-direction: column; gap: 8px; }
+    .vnode {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding: 10px 13px; border-radius: 9px;
+      border: 1.8px solid var(--border-color); background: var(--bg-surface);
+      font-family: Consolas, monospace; font-size: 12.8px;
+      transition: all 0.2s ease;
+    }
+    .vnode.cur { border-color: var(--accent); background: var(--accent-soft); }
+    .vnode.undo { border-color: var(--orange); background: var(--orange-soft); }
+    .vnode.checking { border-color: var(--purple); box-shadow: 0 0 0 3px var(--purple-soft); transform: translateX(3px); }
+    .vnode.matched { border-color: var(--green); background: var(--green-soft); box-shadow: 0 0 0 3px var(--green-soft); }
+    .vnode.rejected { opacity: 0.55; }
+    .vchain-arrow { text-align: center; font-size: 12px; color: var(--text-muted); font-family: Consolas, monospace; line-height: 1.2; }
+
+    /* 表格 */
+    .table-wrap { overflow-x: auto; margin: 14px 0; border-radius: 10px; border: 1px solid var(--border-color); }
+    table { width: 100%; border-collapse: collapse; font-size: 13.8px; text-align: left; }
+    th {
+      background: var(--bg-subtle); color: var(--text-primary); font-weight: 700;
+      padding: 10px 12px; border-bottom: 1px solid var(--border-color); white-space: nowrap;
+    }
+    td { padding: 9px 12px; border-bottom: 1px solid var(--border-color); color: var(--text-secondary); vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+
+    /* One Dark 代码块 */
+    .code-block {
+      background: var(--bg-code); color: #abb2bf;
+      border: 1px solid #3b4048; border-radius: 10px;
+      margin: 13px 0 16px; overflow: hidden;
+    }
+    .code-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 7px 14px; background: var(--bg-code-head); border-bottom: 1px solid #3b4048;
+      font-size: 12px; color: #8b919d;
+    }
+    .code-head .src { color: #98c379; font-weight: 600; }
+    .copy-btn {
+      background: #323842; border: none; color: #abb2bf;
+      padding: 3px 10px; border-radius: 5px; cursor: pointer; font-size: 12px;
+      transition: background 0.15s;
+    }
+    .copy-btn:hover { background: #61afef; color: #1b1f27; }
+    .copy-btn.done { background: #98c379; color: #1b1f27; }
+    pre {
+      padding: 14px 16px; overflow-x: auto;
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 13.2px; line-height: 1.66;
+    }
+    pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+    .kw { color: #c678dd; font-weight: 600; }
+    .str { color: #98c379; }
+    .num { color: #d19a66; }
+    .fn { color: #61afef; }
+    .type { color: #e5c07b; }
+    .var { color: #e06c75; }
+    .cmt { color: #5c6370; font-style: italic; }
+
+    /* ======================== 互动实验室 ======================== */
+    .lab-box {
+      border: 1.8px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px;
+      background: var(--bg-subtle);
+      margin: 16px 0;
+    }
+    .lab-title {
+      font-size: 15.5px; font-weight: 800; color: var(--text-primary);
+      margin-bottom: 6px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    }
+    .lab-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0 14px; }
+    .lab-btn {
+      padding: 6px 12px; border-radius: 8px;
+      border: 1px solid var(--border-color); background: var(--bg-surface);
+      color: var(--text-primary); cursor: pointer; font-size: 12.8px; font-weight: 600;
+      transition: all 0.15s;
+    }
+    .lab-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .lab-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    [data-theme="dark"] .lab-btn.active { color: #1b1f27; }
+    .lab-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .lab-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 15px;
+    }
+
+    /* Lab 1: 四区域状态板 */
+    .tx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+    .tx-pane {
+      border: 1.5px solid var(--border-color); border-radius: 10px;
+      padding: 11px 13px; background: var(--bg-subtle); transition: all 0.2s;
+    }
+    .tx-pane.hi-blue { border-color: var(--accent); background: var(--accent-soft); }
+    .tx-pane.hi-green { border-color: var(--green); background: var(--green-soft); }
+    .tx-pane.hi-orange { border-color: var(--orange); background: var(--orange-soft); }
+    .tx-pane.hi-red { border-color: var(--red); background: var(--red-soft); }
+    .tx-pane-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-size: 12.5px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;
+    }
+    .tx-pane-body { font-family: Consolas, monospace; font-size: 12.5px; color: var(--text-secondary); line-height: 1.6; }
+
+    /* Lab 2: MVCC ReadView 与规则板 */
+    .mvcc-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; margin-top: 12px; }
+    .rv-card {
+      border: 1.5px solid var(--accent); border-radius: 10px;
+      padding: 12px 14px; background: var(--bg-subtle); margin-bottom: 10px;
+    }
+    .rv-kv {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px;
+      margin-top: 8px; font-family: Consolas, monospace; font-size: 12.5px;
+    }
+    .rv-kv div { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 6px; padding: 5px 8px; }
+    .rule-list { display: flex; flex-direction: column; gap: 6px; }
+    .rule-row {
+      padding: 7px 10px; border-radius: 8px;
+      border: 1px solid var(--border-color); background: var(--bg-subtle);
+      font-size: 12.6px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .rule-row.pass { border-color: var(--green); background: var(--green-soft); color: var(--green); font-weight: 700; }
+    .rule-row.fail { border-color: var(--red); background: var(--red-soft); color: var(--red); }
+
+    /* 避坑卡片 & 自测卡片 */
+    .pitfall-card {
+      border: 1px solid var(--border-color); border-radius: 10px;
+      padding: 14px 16px; margin-bottom: 12px; background: var(--bg-subtle);
+    }
+    .pitfall-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .pitfall-title { font-weight: 700; font-size: 14.8px; color: var(--text-primary); }
+    .compare-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+    .bad-box, .good-box {
+      padding: 9px 12px; border-radius: 8px;
+      font-size: 13px; line-height: 1.55; color: var(--text-primary);
+    }
+    .bad-box { background: var(--red-soft); border: 1px solid rgba(224, 108, 117, 0.35); }
+    .good-box { background: var(--green-soft); border: 1px solid rgba(152, 195, 121, 0.35); }
+    .pitfall-note { font-size: 13.5px; margin: 0; }
+
+    .quiz-item {
+      border: 1px solid var(--border-color); border-radius: 10px;
+      padding: 15px 17px; margin-bottom: 12px; background: var(--bg-subtle);
+    }
+    .quiz-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .quiz-q { font-weight: 700; color: var(--text-primary); font-size: 14.6px; }
+    .quiz-check {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12.5px; color: var(--text-muted); cursor: pointer; white-space: nowrap; user-select: none;
+    }
+    .quiz-actions { margin-top: 10px; }
+    .toggle-ans-btn {
+      padding: 5px 12px; font-size: 12.5px; font-weight: 600; border-radius: 6px;
+      border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer;
+      transition: all 0.15s;
+    }
+    .toggle-ans-btn:hover { background: var(--accent); color: #ffffff; }
+    [data-theme="dark"] .toggle-ans-btn:hover { color: #1b1f27; }
+    .quiz-ans {
+      display: none; margin-top: 11px; padding-top: 11px;
+      border-top: 1px dashed var(--border-color); font-size: 13.8px; color: var(--text-secondary);
+    }
+    .quiz-ans.open { display: block; }
+
+    /* 上一章 / 下一章 */
+    .pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 24px; }
+    .pager a {
+      flex: 1; display: block; padding: 12px 16px;
+      background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 10px;
+      text-decoration: none; color: var(--text-secondary); font-size: 13.5px; font-weight: 600;
+      transition: all 0.15s;
+    }
+    .pager a:hover { border-color: var(--accent); color: var(--accent); }
+    .pager a.next { text-align: right; }
+    .pager .lbl { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 400; margin-bottom: 2px; }
+    footer.page-footer { text-align: center; color: var(--text-muted); font-size: 12.5px; margin-top: 28px; }
+
+    /* ======================== 响应式 & 打印 ======================== */
+    @media (max-width: 920px) {
+      .sidebar {
+        position: fixed; left: 0; top: 44px; z-index: 900;
+        transform: translateX(-100%); transition: transform 0.22s ease; box-shadow: var(--shadow-md);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .menu-toggle { display: inline-block; }
+      .content { padding: 18px 14px 60px; }
+      .card-sec { padding: 18px 16px; }
+      .grid-2, .grid-3, .grid-4, .compare-row, .tx-grid, .mvcc-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .home-main { padding: calc(16px + env(safe-area-inset-top)) 14px 54px; }
+      .hero { padding: 22px 18px; }
+      .hero h1 { font-size: 22px; }
+      .cards { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar, .topbar, .lib-bar, #reading-progress, .copy-btn, .lab-controls, .pager { display: none !important; }
+      .content { padding: 0; max-width: 100%; }
+      .quiz-ans { display: block !important; }
+      details.deep-fold { display: block; }
+      .card-sec { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="reading-progress"></div>
+
+  <!-- ==================== 首页：卡片总览入口 ==================== -->
+  <div id="view-home">
+    <div class="home-main">
+      <div class="lib-bar">
+        <a class="lib-back" href="../index.html">← 返回阅读库</a>
+      </div>
+      <header class="hero">
+        <div class="hero-top">
+          <div class="hero-tags">
+            <span class="tag">2.进阶 · 第 6 章</span>
+            <span class="tag">InnoDB 底层原理（6.1 ~ 6.4）</span>
+            <span class="tag">理解优先 · 图解 + 双互动实验</span>
+          </div>
+          <button class="btn-ghost" data-theme-toggle>🌙 切换深色模式</button>
+        </div>
+        <h1>MySQL InnoDB 存储引擎学习笔记</h1>
+        <p>
+          紧扣讲义 <strong>6. InnoDB 引擎</strong>（逻辑存储结构 → 内存与磁盘架构 → 事务原理 Redo/Undo → MVCC 完整推演），拆分为 <strong>7 个模块</strong>。以「画清机制、讲透因果」为主，配有 <strong>Redo/Undo 事务流模拟器</strong> 与 <strong>MVCC ReadView 步进模拟器</strong>，并附精简的观察命令与课后自测打卡。
+        </p>
+        <div class="hero-actions">
+          <button class="btn-primary" data-doc="01">从第 01 章开始理解 →</button>
+          <button class="btn-ghost" data-doc="06">直达 MVCC 互动推演</button>
+          <button class="btn-ghost" data-doc="07">速查表 &amp; 10 题自测</button>
+        </div>
+      </header>
+
+      <div class="cards">
+        <div class="entry-card" data-doc="01">
+          <div class="entry-top"><span class="entry-num">01</span><span class="entry-sec">6.1</span></div>
+          <h3>逻辑存储结构</h3>
+          <p>从大到小拆解五层嵌套：表空间 → 段 → 区（1MB）→ 页（16KB）→ 行（含隐藏列），理解磁盘如何组织 B+ 树数据。</p>
+          <div class="entry-tags">
+            <span class="pill purple">Tablespace</span>
+            <span class="pill orange">Extent 1MB</span>
+            <span class="pill green">Page 16KB</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="02">
+          <div class="entry-top"><span class="entry-num">02</span><span class="entry-sec">6.2.1 ~ 6.2.2</span></div>
+          <h3>内存结构四大核心区</h3>
+          <p>Buffer Pool 三种页状态、Change Buffer 为何只管非唯一二级索引、自适应哈希 AHI，以及 Log Buffer 的 0/1/2 刷盘策略。</p>
+          <div class="entry-tags">
+            <span class="pill blue">Buffer Pool</span>
+            <span class="pill orange">Change Buffer</span>
+            <span class="pill purple">AHI / Log Buffer</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="03">
+          <div class="entry-top"><span class="entry-num">03</span><span class="entry-sec">6.2.3 ~ 6.2.4</span></div>
+          <h3>磁盘结构与后台线程</h3>
+          <p>7 大磁盘文件各司其职（系统/独立/通用/Undo/临时表空间、双写缓冲区防半页写、Redo Log）+ 4 类后台线程协同分工。</p>
+          <div class="entry-tags">
+            <span class="pill blue">7 大表空间/日志</span>
+            <span class="pill purple">Doublewrite</span>
+            <span class="pill green">4 类后台线程</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="04">
+          <div class="entry-top"><span class="entry-num">04</span><span class="entry-sec">6.3</span></div>
+          <h3>事务原理：ACID、Redo 与 Undo</h3>
+          <p>搞懂 ACID 四特性各自靠谁落地、WAL 顺序写为何快于刷脏页、物理日志 vs 逻辑日志，附事务更新/断电恢复/回滚模拟器。</p>
+          <div class="entry-tags">
+            <span class="pill red">Redo / WAL</span>
+            <span class="pill orange">Undo 逻辑日志</span>
+            <span class="pill blue">🧪 事务流模拟器</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="05">
+          <div class="entry-top"><span class="entry-num">05</span><span class="entry-sec">6.4.1 ~ 6.4.3</span></div>
+          <h3>MVCC 基石：隐藏字段与版本链</h3>
+          <p>分清当前读与快照读、用 ibd2sdi 看透 3 个隐藏字段（何时有 DB_ROW_ID），还原 id=30 经事务 2~4 修改形成的 Undo 版本链。</p>
+          <div class="entry-tags">
+            <span class="pill blue">当前读 vs 快照读</span>
+            <span class="pill red">3 隐藏字段</span>
+            <span class="pill orange">Undo 版本链</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="06">
+          <div class="entry-top"><span class="entry-num">06</span><span class="entry-sec">6.4.4 ~ 6.4.5</span></div>
+          <h3>MVCC 核心：ReadView 与 RC/RR 推演</h3>
+          <p>吃透 ReadView 4 字段与 4 条匹配规则，亲手步进模拟 PDF 事务 2~5 在 RC 与 RR 下的两次快照读，收束 ACID 全景图。</p>
+          <div class="entry-tags">
+            <span class="pill purple">ReadView 4 规则</span>
+            <span class="pill green">RC vs RR</span>
+            <span class="pill orange">🧪 MVCC 步进器</span>
+          </div>
+        </div>
+
+        <div class="entry-card" data-doc="07">
+          <div class="entry-top"><span class="entry-num">07</span><span class="entry-sec">复盘与自测</span></div>
+          <h3>易混避坑、参数速查与课后自测</h3>
+          <p>8 张 InnoDB 高频易混概念避坑卡片（含 PDF 两处笔误提示）、核心参数与诊断命令一页速查，以及 10 道概念自测题打卡。</p>
+          <div class="entry-tags">
+            <span class="pill red">8 大易混避坑</span>
+            <span class="pill blue">参数命令速查</span>
+            <span class="pill green">10 题打卡</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="home-footer">
+        参考来源：MySQL 进阶篇《6. InnoDB引擎.pdf》（共 27 页） · 离线单文件 HTML · 按 <code>Ctrl + P</code> 可导出 PDF
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 阅读页：侧边栏 + 正文 ==================== -->
+  <div id="view-reader" hidden>
+    <div class="topbar">
+      <a class="topbar-btn accent" href="../index.html">← 阅读库</a>
+      <button class="topbar-btn accent" data-home>全部章节</button>
+      <strong id="mobileTitle">InnoDB 引擎笔记</strong>
+      <span class="spacer"></span>
+      <button class="topbar-btn" id="viewModeBtn" onclick="toggleAllMode()">切换单页长文</button>
+      <button class="topbar-btn" data-theme-toggle>🌙 深色</button>
+      <button class="topbar-btn menu-toggle" id="menuToggle">目录</button>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar" id="sidebar">
+        <a class="lib-back" href="../index.html">← 返回阅读库</a>
+        <div class="brand">
+          <span class="brand-badge">6.1 ~ 6.4 · 全 7 章</span>
+          <h2>InnoDB 引擎笔记</h2>
+          <p>底层原理 · 交互模拟 · 易混避坑</p>
+        </div>
+
+        <ul class="nav-list" id="navList">
+          <li><a href="#doc-01" data-doc="01"><span class="nav-num">01</span>逻辑存储结构</a></li>
+          <li><a href="#doc-02" data-doc="02"><span class="nav-num">02</span>内存结构四大核心区</a></li>
+          <li><a href="#doc-03" data-doc="03"><span class="nav-num">03</span>磁盘结构与后台线程</a></li>
+          <li><a href="#doc-04" data-doc="04"><span class="nav-num">04</span>事务原理：Redo 与 Undo</a></li>
+          <li><a href="#doc-05" data-doc="05"><span class="nav-num">05</span>MVCC 基石：隐藏字段与版本链</a></li>
+          <li><a href="#doc-06" data-doc="06"><span class="nav-num">06</span>MVCC 核心：ReadView 与推演</a></li>
+          <li><a href="#doc-07" data-doc="07"><span class="nav-num">07</span>避坑、速查与课后自测</a></li>
+        </ul>
+
+        <div class="sidebar-footer">
+          <div class="mastery-box">
+            <div class="mastery-header">
+              <span>自测掌握进度</span>
+              <span id="mastery-text">0 / 10</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="mastery-fill"></div>
+            </div>
+          </div>
+          <button class="topbar-btn" style="width:100%;" data-theme-toggle>🌙 切换深色模式</button>
+        </div>
+      </aside>
+
+      <main class="content" id="contentArea">
+
+        <!-- ==================== 第 01 章：逻辑存储结构 ==================== -->
+        <article class="doc" data-doc="01" id="anchor-01" hidden>
+          <div class="doc-head"><span class="no">01</span><h1>逻辑存储结构</h1></div>
+          <p class="doc-sub">对应讲义：6.1 逻辑存储结构　·　目标：建立“表空间 → 段 → 区 → 页 → 行”的空间层级心智模型</p>
+
+          <section class="card-sec">
+            <h2><span class="num">1.1</span>五层嵌套全景图：数据到底怎么一层层装进 <code>.ibd</code> 的？</h2>
+            <p>
+              可以把 InnoDB 的存储想象成一座图书馆：<strong>表空间</strong>是一栋楼，<strong>段</strong>是按用途划分的楼层区（索引区/数据区/回滚区），<strong>区</strong>是一排排连在一起的书架（1MB），<strong>页</strong>是书架上的每一格（16KB，每次读写最少搬一整格），<strong>行</strong>才是格子里放着的一本本书（每条记录）。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">InnoDB 五层逻辑存储结构（由外到内严格嵌套）</div>
+              <div class="nest-box nest-l1">
+                <div class="nest-head"><span class="pill purple">第 1 层</span> 表空间 Tablespace（<code>xxx.ibd</code>）</div>
+                <div class="nest-sub">最高层逻辑容器。开启 <code>innodb_file_per_table</code>（MySQL 8.0 默认开启）后，每张表独占一个独立的 <code>.ibd</code> 文件，存放该表的记录与索引。</div>
+                <div class="nest-box nest-l2">
+                  <div class="nest-head"><span class="pill blue">第 2 层</span> 段 Segment（数据段 / 索引段 / 回滚段）</div>
+                  <div class="nest-sub">InnoDB 是索引组织表：<strong>数据段</strong>（Leaf node segment）= B+ 树叶子节点，<strong>索引段</strong>（Non-leaf node segment）= B+ 树非叶子节点，<strong>回滚段</strong>（Rollback segment）= 存放 Undo Log。一个段管理多个区。</div>
+                  <div class="nest-box nest-l3">
+                    <div class="nest-head"><span class="pill orange">第 3 层</span> 区 Extent（固定大小 = 1 MB）</div>
+                    <div class="nest-sub">表空间的分配单元。每个区正好包含 <strong>64 个物理连续的页</strong>（<code>64 × 16KB = 1024KB = 1MB</code>）。为保证页的连续性、减少磁盘寻道，InnoDB 每次向磁盘申请 <strong>4 ~ 5 个区</strong>。</div>
+                    <div class="nest-box nest-l4">
+                      <div class="nest-head"><span class="pill green">第 4 层</span> 页 Page（默认大小 = 16 KB）</div>
+                      <div class="nest-sub"><strong>InnoDB 磁盘管理的最小读写单元</strong>！哪怕只查 1 行数据，也要把该行所在的整页 16KB 读进内存（Buffer Pool）。页与页之间通过双向指针相连（呼应《02.SQL优化》里的页分裂与页合并）。</div>
+                      <div class="nest-box nest-l5">
+                        <div class="nest-head"><span class="pill red">第 5 层</span> 行 Row（按行存放记录 + 隐藏字段）</div>
+                        <div class="nest-sub">每条记录除业务列外，默认携带两个事务级隐藏字段（无主键时再多 1 个隐藏主键 <code>DB_ROW_ID</code>）：</div>
+                        <div class="row-strip">
+                          <span class="row-cell hid">Trx_id（最近修改事务ID）</span>
+                          <span class="row-cell hid">Roll_pointer（回滚指针 → Undo）</span>
+                          <span class="row-cell opt">Row_id（仅无主键时生成）</span>
+                          <span class="row-cell">col1</span>
+                          <span class="row-cell">col2</span>
+                          <span class="row-cell">...</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">1.2</span>记住三个关键数字与设计动机</h2>
+            <div class="kv">
+              <div><b>页 = 16 KB（最小 I/O 单元）</b>操作系统和硬盘读写成块更快。按 16KB 整页读取，顺便把相邻主键记录也带进内存，利用了“空间局部性”，后续范围扫描直接命中内存。</div>
+              <div><b>区 = 1 MB（= 64 个连续页）</b>如果每次零散申请单个 16KB 页，同一张表的数据会在磁盘上东一块西一块（随机 I/O）。按 1MB 的“区”成片申请，才能保证双向链表遍历时尽量是顺序 I/O。</div>
+              <div><b>行内两隐藏列 = MVCC 伏笔</b><code>Trx_id</code> 记“谁最后改了我”，<code>Roll_pointer</code> 指“改之前我长啥样（Undo Log 地址）”。第 05、06 章讲 MVCC 全靠它俩！</div>
+            </div>
+
+            <h3>精简验证命令：查看本机表空间开关与页大小</h3>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 验证独立表空间开关与默认页大小</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 1. 查看是否开启“每张表独立一个 .ibd 表空间文件”</span>
+<span class="cmt">-- 预期输出：ON（MySQL 8.0 默认开启；关闭时表数据会全挤进共享系统表空间 ibdata1）</span>
+<span class="kw">show variables like</span> <span class="str">'innodb_file_per_table'</span>;
+
+<span class="cmt">-- 2. 查看 InnoDB 单个数据页的字节大小</span>
+<span class="cmt">-- 预期输出：16384（即 16384 字节 ÷ 1024 = 16 KB，初始化实例后不可随意在线修改）</span>
+<span class="kw">show variables like</span> <span class="str">'innodb_page_size'</span>;</code></pre>
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 02 章：内存结构 ==================== -->
+        <article class="doc" data-doc="02" id="anchor-02" hidden>
+          <div class="doc-head"><span class="no">02</span><h1>内存结构四大核心区</h1></div>
+          <p class="doc-sub">对应讲义：6.2.1 概述 &amp; 6.2.2 内存结构　·　目标：理解 InnoDB 如何用内存缓冲化解磁盘 I/O 瓶颈</p>
+
+          <section class="card-sec">
+            <h2><span class="num">2.1</span>为什么要有庞大的内存结构？</h2>
+            <p>
+              内存读写速度是机械/固态硬盘的成百上千倍。如果每条 <code>SELECT / UPDATE</code> 都直接去读写磁盘上的 <code>.ibd</code>，数据库瞬间就会被 I/O 拖垮。因此 InnoDB 把架构分成左右两大半：<strong>左侧内存结构</strong>负责扛住高频读写，<strong>右侧磁盘结构</strong>负责持久化兜底，中间靠<strong>后台线程</strong>异步搬运。
+            </p>
+
+            <div class="grid-4">
+              <div class="mini-card">
+                <h4>1. Buffer Pool <span class="pill blue">占比最大</span></h4>
+                <p>缓存磁盘数据页、索引页、Undo 页、锁信息等，通常占专用服务器 <strong>80%</strong> 物理内存。</p>
+              </div>
+              <div class="mini-card">
+                <h4>2. Change Buffer <span class="pill orange">写缓冲</span></h4>
+                <p>专门缓存<strong>非唯一二级索引页</strong>的 DML 变更，避免每次改二级索引都随机读盘。</p>
+              </div>
+              <div class="mini-card">
+                <h4>3. 自适应哈希 AHI <span class="pill purple">自动提速</span></h4>
+                <p>监控高频等值查询，自动为热点索引页建立内存 Hash 表，无需人工建索引。</p>
+              </div>
+              <div class="mini-card">
+                <h4>4. Log Buffer <span class="pill green">日志缓冲</span></h4>
+                <p>暂存要落盘的 Redo/Undo 日志（默认 <strong>16MB</strong>），按策略顺序刷进磁盘日志文件。</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.2</span>Buffer Pool（缓冲池）与页的三种状态</h2>
+            <p>
+              执行增删改查时，<strong>一律先操作 Buffer Pool 里的页</strong>（内存里没有，就先从磁盘把对应的 16KB 页加载进来缓存），改完的页并不立刻写回磁盘，而是由后台线程按一定频率刷盘。
+            </p>
+
+            <div class="stage">
+              <div class="stage-title">Buffer Pool 内部以 Page 为单位用链表管理，按状态分为三类</div>
+              <div class="flow">
+                <div class="node"><strong>free page</strong>（空闲页，尚未被使用）</div>
+                <div class="arrow">─ 从磁盘加载页 ─▶</div>
+                <div class="node ok"><strong>clean page</strong>（干净页，内存与磁盘一致）</div>
+                <div class="arrow">─ 执行增删改 ─▶</div>
+                <div class="node warn"><strong>dirty page</strong>（脏页，内存已改、磁盘未更新）</div>
+                <div class="arrow">─ 后台刷盘 ─▶</div>
+                <div class="node ok">变回 clean page</div>
+              </div>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 查看缓冲池大小与自适应哈希开关</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 查看 Buffer Pool 大小（默认 128MB = 134217728 字节；生产专用数据库服务器通常调到物理内存的 60%~80%）</span>
+<span class="kw">show variables like</span> <span class="str">'innodb_buffer_pool_size'</span>;
+
+<span class="cmt">-- 查看自适应哈希索引开关（默认 ON，系统自动评估是否建立，无需人工干预）</span>
+<span class="kw">show variables like</span> <span class="str">'innodb_adaptive_hash_index'</span>;</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.3</span>Change Buffer（更改缓冲区）与自适应哈希 AHI</h2>
+
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4>Change Buffer 工作流 <span class="pill orange">减少随机 I/O</span></h4>
+                <p>对<strong>非唯一二级索引</strong>做增删改时，如果目标索引页当前<strong>不在 Buffer Pool 里</strong>：</p>
+                <ol style="margin-top:6px;">
+                  <li><strong>不立即读盘</strong>，先把变更动作记进 Change Buffer；</li>
+                  <li>等未来有查询真正读取这个数据页时，把页加载进 Buffer Pool，顺便把 Change Buffer 里的变更<strong>合并（merge）</strong>进去；</li>
+                  <li>最终由后台线程把合并后的脏页刷回磁盘。</li>
+                </ol>
+              </div>
+              <div class="mini-card">
+                <h4>Adaptive Hash Index（AHI） <span class="pill purple">热查询加速</span></h4>
+                <p>虽然 InnoDB 不支持手动创建 Hash 索引，但它会在内存里盯着你的查询：</p>
+                <ul style="margin-top:6px;">
+                  <li>B+ 树查找一般需要 3~4 次页匹配，Hash 等值查找只需 <strong>1 次定位</strong>；</li>
+                  <li>一旦发现某张表的某些页被高频做<strong>等值查询</strong>，自动在内存里为其建 Hash 索引；</li>
+                  <li>注意：Hash 依然<strong>不适合范围查询和模糊匹配</strong>，仅优化等值热点。</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">🤔 高频理解题：为什么 Change Buffer 只能用于「非唯一二级索引」，不能用于「唯一索引」？</span>
+              因为给<strong>唯一索引</strong>插入或更新数据时，MySQL 必须立刻判断新值在整张表里是否已经存在重复——这就<strong>必须把对应的索引页从磁盘读进 Buffer Pool 校验唯一性</strong>。既然页都已经读进内存了，直接改 Buffer Pool 就完了，根本用不上 Change Buffer！<br>
+              （这也解释了为什么写多读少的业务表，如果业务层已保证唯一，建普通索引往往比唯一索引写入更快。）
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">2.4</span>Log Buffer（日志缓冲区）与刷盘三策略</h2>
+            <p>
+              <code>Log Buffer</code> 专门暂存准备写入磁盘的 <code>redo log</code> 和 <code>undo log</code>，默认大小 <strong>16MB</strong>（参数 <code>innodb_log_buffer_size</code>）。如果单个大事务要增删改很多行，调大它能减少日志落盘次数。
+            </p>
+            <p>控制日志何时真正落盘的核心参数是 <code>innodb_flush_log_at_trx_commit</code>，它的三个取值决定了<strong>“数据绝对安全”与“写入吞吐性能”之间的权衡</strong>：</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:10%;">取值</th>
+                    <th style="width:36%;">写入 OS 缓存 &amp; 刷盘时机</th>
+                    <th>安全性（断电/宕机风险）</th>
+                    <th style="width:18%;">性能</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong><code>1</code></strong> <span class="pill green">默认</span></td>
+                    <td><strong>每次事务提交</strong>时，立刻写入 OS 缓存并 <code>fsync</code> 刷新到物理磁盘。</td>
+                    <td><span class="pill green">最高</span> 严格满足 ACID 持久性，已提交事务零丢失。</td>
+                    <td>相对最慢（每提交一次刷一次盘）</td>
+                  </tr>
+                  <tr>
+                    <td><strong><code>0</code></strong></td>
+                    <td>事务提交时不写盘；后台线程<strong>每秒 1 次</strong>把 Log Buffer 写入并刷新到磁盘。</td>
+                    <td><span class="pill red">最低</span> MySQL 进程崩溃或机器断电，都可能丢失最近 <strong>1 秒</strong>的数据。</td>
+                    <td>最高</td>
+                  </tr>
+                  <tr>
+                    <td><strong><code>2</code></strong></td>
+                    <td>每次事务提交后立刻写入<strong>操作系统文件缓存（OS Cache）</strong>，后台<strong>每秒 1 次</strong>刷到物理磁盘。</td>
+                    <td><span class="pill orange">折中</span> 仅 MySQL 崩溃不丢数据（OS 会刷盘）；仅当整个操作系统断电时才可能丢最近 1 秒数据。</td>
+                    <td>居中偏快</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 查看 Log Buffer 大小与日志刷盘策略</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 查看日志缓冲区大小（默认 16777216 字节 = 16 MB）</span>
+<span class="kw">show variables like</span> <span class="str">'innodb_log_buffer_size'</span>;
+
+<span class="cmt">-- 查看事务提交时的日志刷盘策略（生产金融/订单库务必保持默认 1，防丢数据）</span>
+<span class="kw">show variables like</span> <span class="str">'innodb_flush_log_at_trx_commit'</span>;</code></pre>
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 03 章：磁盘结构与后台线程 ==================== -->
+        <article class="doc" data-doc="03" id="anchor-03" hidden>
+          <div class="doc-head"><span class="no">03</span><h1>磁盘结构与后台线程</h1></div>
+          <p class="doc-sub">对应讲义：6.2.3 磁盘结构 &amp; 6.2.4 后台线程　·　目标：认全数据目录里的每类文件，理清 4 类后台线程谁干啥</p>
+
+          <section class="card-sec">
+            <h2><span class="num">3.1</span>七大磁盘结构全景对照</h2>
+            <p>翻开 MySQL 的数据目录，看到的 <code>ibdata1</code>、<code>xxx.ibd</code>、<code>undo_001</code>、<code>#ib_16384_0.dblwr</code>、<code>ib_logfile0</code> 分别对应下面这 7 个磁盘组件：</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:24%;">磁盘组件</th>
+                    <th style="width:22%;">典型文件 / 参数</th>
+                    <th>核心作用与理解要点</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>1. 系统表空间</strong><br><small>System Tablespace</small></td>
+                    <td><code>ibdata1</code><br><code>innodb_data_file_path</code></td>
+                    <td>存放 <strong>Change Buffer</strong> 的持久化区域；若未开启独立表空间，表和索引也会存进来。<br><small>注：MySQL 5.x 还把数据字典和 Undo Log 放这里，8.0 已拆分独立出去。</small></td>
+                  </tr>
+                  <tr>
+                    <td><strong>2. 独立表空间</strong><br><small>File-Per-Table</small></td>
+                    <td><code>表名.ibd</code><br><code>innodb_file_per_table</code></td>
+                    <td><strong>默认开启</strong>。每建一张表就单独生成一个 <code>.ibd</code> 文件，存放该表的数据与索引，删表时磁盘空间可直接回收。</td>
+                  </tr>
+                  <tr>
+                    <td><strong>3. 通用表空间</strong><br><small>General Tablespaces</small></td>
+                    <td>自定义 <code>xxx.ibd</code></td>
+                    <td>用 <code>CREATE TABLESPACE</code> 手动创建，可把多张关联表放进同一个自定义表空间统一管理。</td>
+                  </tr>
+                  <tr>
+                    <td><strong>4. 撤销表空间</strong><br><small>Undo Tablespaces</small></td>
+                    <td><code>undo_001</code> / <code>undo_002</code></td>
+                    <td>实例初始化时默认自动创建 <strong>2 个</strong>（初始各 16MB），专门存放 <strong>Undo Log 回滚日志</strong>。</td>
+                  </tr>
+                  <tr>
+                    <td><strong>5. 临时表空间</strong><br><small>Temporary Tablespaces</small></td>
+                    <td><code>ibtmp1</code> / 会话临时文件</td>
+                    <td>分为会话临时表空间和全局临时表空间，用来存用户创建的临时表以及排序/分组产生的内部临时表。</td>
+                  </tr>
+                  <tr>
+                    <td><strong>6. 双写缓冲区</strong><br><small>Doublewrite Buffer</small></td>
+                    <td><code>#ib_16384_0.dblwr</code><br><code>#ib_16384_1.dblwr</code></td>
+                    <td>Buffer Pool 刷脏页到 <code>.ibd</code> 之前，<strong>先把整页写一份到双写缓冲区文件</strong>，防止写一半断电把页写坏，便于异常恢复。</td>
+                  </tr>
+                  <tr>
+                    <td><strong>7. 重做日志</strong><br><small>Redo Log</small></td>
+                    <td><code>ib_logfile0</code> / <code>ib_logfile1</code><br><small>(8.0.30+ 为 <code>#ib_redo*</code>)</small></td>
+                    <td>实现事务<strong>持久性</strong>。事务提交后写入修改记录，两个文件<strong>循环写</strong>；刷脏页失败/宕机时靠它恢复数据。</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <details class="deep-fold">
+              <summary>🔍 进阶理解：有了 Redo Log，为什么还需要 Doublewrite（双写缓冲区）？</summary>
+              <div class="fold-body">
+                <strong>核心原因：解决「部分写失效（Partial Page Write / 半页写）」！</strong><br>
+                InnoDB 一页是 <strong>16KB</strong>，而操作系统文件系统块通常是 <strong>4KB</strong>。刷一个 16KB 脏页到 <code>.ibd</code> 需要分 4 次写 4KB。如果刚写完前 8KB 时突然断电，磁盘上这个页就变成“前半截新、后半截旧”的<strong>损坏页</strong>。<br>
+                注意：<strong>Redo Log 记录的是“对原页的物理增量修改”</strong>（例如偏移量 100 处改成 X），它要求原页本身是完好的；如果原页已经写坏，Redo Log 根本没法在其上重放！<br>
+                有了双写缓冲区后：先顺序写一份完整的 16KB 副本到 <code>.dblwr</code>，再去写 <code>.ibd</code>。万一写 <code>.ibd</code> 半路断电，重启时先拿双写缓冲区里完好的副本覆盖坏页，再重放 Redo Log——万无一失！
+              </div>
+            </details>
+
+            <h3>了解语法：如何手动创建并使用通用表空间</h3>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 讲义 6.2.3 通用表空间语法（了解即可，日常多用默认独立表空间）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 步骤 1：手动创建一个通用表空间 ts_my_demo，对应物理文件 my_demo.ibd</span>
+<span class="kw">create tablespace</span> ts_my_demo <span class="kw">add datafile</span> <span class="str">'my_demo.ibd'</span> <span class="kw">engine</span> = innodb;
+
+<span class="cmt">-- 步骤 2：建表时通过 TABLESPACE 指定把表放进上面建好的通用表空间</span>
+<span class="kw">create table</span> demo_t (
+    id   <span class="type">int primary key auto_increment</span>,
+    name <span class="type">varchar</span>(<span class="num">20</span>)
+) <span class="kw">tablespace</span> ts_my_demo;
+
+<span class="cmt">-- 清理演示：必须先删掉里面的表，才能删空表空间</span>
+<span class="kw">drop table if exists</span> demo_t;
+<span class="kw">drop tablespace</span> ts_my_demo;</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">3.2</span>四大后台线程：内存与磁盘之间的“搬运工”（6.2.4）</h2>
+            <p>内存里改好的脏页、累积的 Change Buffer、不再需要的 Undo Log，全靠以下 4 类后台线程在合适时机异步处理：</p>
+
+            <div class="stage">
+              <div class="stage-title">内存结构 ⇄ 后台线程 ⇄ 磁盘结构 协同关系</div>
+              <div class="flow">
+                <div class="node purple">Master Thread（总调度）</div>
+                <div class="arrow">── 统筹协调 ──▶</div>
+                <div class="node primary">Page Cleaner Thread（专职刷脏页，帮 Master 减负防阻塞）</div>
+              </div>
+              <div class="flow" style="margin-top:8px;">
+                <div class="node ok">IO Thread（处理异步 AIO 回调：Read×4 / Write×4 / Log×1 / Insert Buffer×1）</div>
+                <div class="arrow">｜</div>
+                <div class="node warn">Purge Thread（回收已提交且不再被 MVCC 需要的 Undo Log）</div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:22%;">IO Thread 子类型</th>
+                    <th style="width:14%;">默认个数</th>
+                    <th>具体职责</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>Read thread</code></td><td><strong>4</strong></td><td>负责磁盘数据页的异步读操作</td></tr>
+                  <tr><td><code>Write thread</code></td><td><strong>4</strong></td><td>负责数据页的异步写操作</td></tr>
+                  <tr><td><code>Log thread</code></td><td><strong>1</strong></td><td>负责把 Log Buffer 中的日志刷新到磁盘</td></tr>
+                  <tr><td><code>Insert buffer thread</code></td><td><strong>1</strong></td><td>负责把 Change Buffer（写缓冲区）内容合并刷新到磁盘</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 查看 InnoDB 引擎运行状态（含 IO Thread / 缓冲池 / 锁信息）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 在命令行中加 \G 竖排输出更易读；图形化工具（如 DataGrip）直接去掉 \G 写成 show engine innodb status;</span>
+<span class="cmt">-- 输出结果里找到 FILE I/O 小节，就能亲眼看到 I/O thread 0~9（1 个 insert buffer、1 个 log、4 个 read、4 个 write）</span>
+<span class="kw">show engine innodb status</span> \G</code></pre>
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 04 章：事务原理 ==================== -->
+        <article class="doc" data-doc="04" id="anchor-04" hidden>
+          <div class="doc-head"><span class="no">04</span><h1>事务原理：ACID、Redo Log 与 Undo Log</h1></div>
+          <p class="doc-sub">对应讲义：6.3 事务原理　·　目标：彻底理解两份日志如何撑起事务的原子性、持久性与一致性</p>
+
+          <section class="card-sec">
+            <h2><span class="num">4.1</span>ACID 四大特性分别靠谁保证？</h2>
+            <p>研究事务原理，本质就是回答一个问题：<strong>InnoDB 底层靠什么机制兑现 ACID 这四个承诺？</strong></p>
+
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4>A · 原子性（Atomicity） <span class="pill orange">Undo Log</span></h4>
+                <p>要么全成功，要么全失败。中途出错或手动 <code>ROLLBACK</code> 时，靠 <strong>Undo Log</strong> 反向执行逻辑操作把数据恢复原状。</p>
+              </div>
+              <div class="mini-card">
+                <h4>D · 持久性（Durability） <span class="pill red">Redo Log</span></h4>
+                <p>一旦提交，改动永久生效。提交时先顺序把物理改动写进 <strong>Redo Log</strong>，就算随后宕机也能重放恢复。</p>
+              </div>
+              <div class="mini-card">
+                <h4>I · 隔离性（Isolation） <span class="pill blue">锁 + MVCC</span></h4>
+                <p>并发事务互不干扰。写写冲突靠<strong>锁机制</strong>（见 04.锁笔记），读写并发靠 <strong>MVCC</strong>（见第 05~06 章）。</p>
+              </div>
+              <div class="mini-card">
+                <h4>C · 一致性（Consistency） <span class="pill green">Redo + Undo</span></h4>
+                <p>事务前后数据守恒合法。它不是某一个组件单打独斗，而是由 <strong>Redo Log + Undo Log（以及隔离机制）共同保障的最终结果</strong>。</p>
+              </div>
+            </div>
+
+            <div class="callout warn">
+              <span class="callout-title">🔧 讲义细节纠偏（对照 PDF 第 10 页与第 27 页）</span>
+              PDF 第 10 页正文中有一句笔误写着“而<s>持久性</s>是通过数据库的锁，加上 MVCC 来保证的”——结合上下文与第 27 页总结图可以确认，这里应为<strong>「隔离性」是由锁 + MVCC 保证的</strong>，而<strong>「持久性」是由 Redo Log 保证的</strong>，复习时别被那句笔误绕晕！
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.2</span>Redo Log（重做日志）与 WAL 机制（6.3.2）</h2>
+            <p>
+              <strong>问题引入：如果没有 Redo Log 会怎样？</strong><br>
+              事务执行 <code>UPDATE</code> 时只改了内存里的 Buffer Pool（产生脏页），为了性能不会立刻刷到 <code>.ibd</code>。如果数据库刚告诉用户“提交成功”，后台还没来得及把脏页刷盘机器就断电了——内存清空，<strong>已提交的数据就丢了，持久性被打破！</strong>
+            </p>
+            <p>
+              <strong>解决思路：WAL（Write-Ahead Logging，先写日志）</strong><br>
+              提交事务时，不急着把零散的脏页写回 <code>.ibd</code>，而是先把 <code>Redo Log Buffer</code> 里的物理页修改记录<strong>顺序追加</strong>到磁盘上的 Redo Log 文件。如果随后刷脏页前宕机，重启后读取 Redo Log 重放一遍即可恢复；如果脏页已经顺利落盘，对应的旧 Redo Log 就不再需要，所以两个 Redo Log 文件采用<strong>循环写</strong>覆盖复用。
+            </p>
+
+            <div class="callout deep">
+              <span class="callout-title">⚡ 灵魂一问：既然提交时都要写磁盘，为什么刷 Redo Log 比直接刷脏页快得多？</span>
+              1. <strong>顺序写 vs 随机写：</strong>一个事务可能改了好几张表、十几个不相邻的 B+ 树数据页，直接刷脏页需要磁头四处寻道（大量<strong>随机磁盘 I/O</strong>）；而 Redo Log 永远往文件末尾追加，是纯粹的<strong>顺序 I/O</strong>，速度差出数量级！<br>
+              2. <strong>数据量天差地别：</strong>改一个字段，刷脏页必须把整整 <strong>16KB</strong> 的数据页全写回去；而 Redo Log 只记“某表空间某页偏移量 X 处改为 Y”，往往只有几十个字节！
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">4.3</span>Undo Log（回滚日志）与两份日志对比（6.3.3）</h2>
+            <p>
+              Undo Log 有两大使命：① <strong>提供回滚</strong>（保障原子性）；② <strong>支撑 MVCC 快照读</strong>（构建历史版本链）。它采用段的方式管理，存放在 <code>Rollback Segment</code>（回滚段）中，每个回滚段内部包含 <strong>1024 个 undo log segment</strong>。
+            </p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:18%;">对比项</th>
+                    <th>Redo Log（重做日志）</th>
+                    <th>Undo Log（回滚日志）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>日志类型</strong></td><td><strong>物理日志</strong>（记录“哪个数据页做了什么物理改动”）</td><td><strong>逻辑日志</strong>（记录“相反的逻辑操作”：delete 记 insert，update 记反向 update）</td></tr>
+                  <tr><td><strong>核心作用</strong></td><td>保障<strong>持久性（D）</strong>，用于宕机崩溃恢复</td><td>保障<strong>原子性（A）</strong>用于 <code>ROLLBACK</code> + 支撑 <strong>MVCC</strong></td></tr>
+                  <tr><td><strong>清理时机</strong></td><td>对应脏页刷新落盘后即可被循环写覆盖</td><td><code>INSERT</code> 产生的提交后即可删；<code>UPDATE/DELETE</code> 产生的需等无快照读引用后由 <code>Purge Thread</code> 回收</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <!-- 互动实验室 1：事务更新与 Redo / Undo / 刷盘全流程模拟器 -->
+            <div class="lab-box">
+              <div class="lab-title">🧪 互动实验室 1：事务更新、Redo 恢复与 Undo 回滚全流程模拟器</div>
+              <p style="font-size:13.5px; margin:0 0 8px;">以 <code>UPDATE account SET balance = 900 WHERE id = 1;</code>（原值 1000）为例，切换三种结局并点击「下一步」，观察四个区域的实时联动：</p>
+              <div class="lab-controls">
+                <button class="lab-btn active" id="txModeNormal" onclick="setTxMode('normal')">✅ 正常提交并刷盘</button>
+                <button class="lab-btn" id="txModeCrash" onclick="setTxMode('crash')">💥 刷脏页前断电（Redo 恢复）</button>
+                <button class="lab-btn" id="txModeRollback" onclick="setTxMode('rollback')">↩️ 执行 Rollback（Undo 还原）</button>
+                <button class="btn-primary" id="txStepBtn" onclick="stepTx()">▶ 下一步</button>
+                <button class="lab-btn" onclick="resetTx()">↺ 重置</button>
+              </div>
+              <div class="lab-panel">
+                <div style="font-family:Consolas,monospace; font-size:13px; font-weight:700; color:var(--accent);" id="txHeadline"></div>
+                <div class="tx-grid" id="txGrid"></div>
+                <div style="margin-top:11px; font-size:13.5px; color:var(--text-secondary);" id="txExplain"></div>
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 05 章：MVCC 基石 ==================== -->
+        <article class="doc" data-doc="05" id="anchor-05" hidden>
+          <div class="doc-head"><span class="no">05</span><h1>MVCC 基石：当前读、快照读、隐藏字段与版本链</h1></div>
+          <p class="doc-sub">对应讲义：6.4.1 ~ 6.4.3　·　目标：拆解 MVCC 三大支柱中的前两块——行内隐藏字段与 Undo 版本链</p>
+
+          <section class="card-sec">
+            <h2><span class="num">5.1</span>先分清两种读：当前读 vs 快照读（6.4.1）</h2>
+            <p>
+              <strong>MVCC（Multi-Version Concurrency Control，多版本并发控制）</strong>的核心目的是让数据库同时维护一行数据的多个历史版本，从而实现<strong>读写不冲突、普通查询不加锁（非阻塞读）</strong>。要理解它，先区分两种读法：
+            </p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:16%;">类型</th>
+                    <th>读到什么版本？</th>
+                    <th style="width:14%;">是否加锁</th>
+                    <th>典型 SQL 语句</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>当前读</strong><br><span class="pill red">读最新</span></td>
+                    <td>读取记录的<strong>最新版本</strong>，同时锁住记录防其他并发事务修改。</td>
+                    <td><span class="pill red">加锁</span></td>
+                    <td><code>select ... lock in share mode</code>（S 锁）、<code>select ... for update</code>（X 锁）、<code>insert / update / delete</code>（X 锁）</td>
+                  </tr>
+                  <tr>
+                    <td><strong>快照读</strong><br><span class="pill green">非阻塞</span></td>
+                    <td>读取数据的<strong>可见历史版本</strong>（不一定是最新提交的），直接走 MVCC。</td>
+                    <td><span class="pill green">不加锁</span></td>
+                    <td>普通的 <code>select ... from ...</code>（不带任何加锁子句）</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="kv">
+              <div><b>Read Committed（RC）</b>每次执行普通 <code>SELECT</code>，都重新生成一个快照读（所以能读到别人刚提交的新值）。</div>
+              <div><b>Repeatable Read（RR · 默认）</b>开启事务后的<strong>第一个 <code>SELECT</code></strong> 生成快照，后续普通查询复用该快照（保证可重复读）。</div>
+              <div><b>Serializable（串行化）</b>没有快照读，所有普通 <code>SELECT</code> 都会退化为加共享锁的<strong>当前读</strong>。</div>
+            </div>
+
+            <h3>精简验证 SQL：双窗口体会 RR 下“快照读 vs 当前读”</h3>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">SQL · 双窗口对照实验（默认 RR 隔离级别，假设有 stu 表且 id=1 初始 name='Tom'）</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- ========== 【窗口 A（事务 A）】 ==========</span>
+<span class="kw">begin</span>;
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">1</span>;                   <span class="cmt">-- ① 首次快照读：生成快照，读到 name='Tom'</span>
+
+<span class="cmt">-- ========== 【切换到窗口 B（事务 B）】 ==========</span>
+<span class="kw">begin</span>;
+<span class="kw">update</span> stu <span class="kw">set</span> name = <span class="str">'Jerry'</span> <span class="kw">where</span> id = <span class="num">1</span>;       <span class="cmt">-- ② 修改并提交，磁盘最新版本已变成 'Jerry'</span>
+<span class="kw">commit</span>;
+
+<span class="cmt">-- ========== 【切回窗口 A（事务 A 尚未提交）】 ==========</span>
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">1</span>;                   <span class="cmt">-- ③ 普通快照读：仍读到旧快照 'Tom'（可重复读！）</span>
+<span class="kw">select</span> * <span class="kw">from</span> stu <span class="kw">where</span> id = <span class="num">1</span> <span class="kw">lock in share mode</span>;<span class="cmt">-- ④ 加共享锁变成【当前读】：立刻读到最新提交的 'Jerry'！</span>
+<span class="kw">commit</span>;</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.2</span>MVCC 支柱一：表记录里的三个隐藏字段（6.4.2）</h2>
+            <p>建表时即使只写了 <code>id / name / age</code>，InnoDB 底层也会默默给每一行追加隐藏字段：</p>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:18%;">隐藏字段</th>
+                    <th style="width:16%;">是否必有</th>
+                    <th>含义与作用</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>DB_TRX_ID</code></td><td><span class="pill green">必有</span></td><td><strong>最近修改事务 ID</strong>：记录插入这条记录，或最后一次修改该记录的事务 ID（全局自增）。</td></tr>
+                  <tr><td><code>DB_ROLL_PTR</code></td><td><span class="pill green">必有</span></td><td><strong>回滚指针</strong>：指向这条记录的上一个历史版本在 Undo Log 中的地址（刚插入从未改过时为 <code>null</code>）。</td></tr>
+                  <tr><td><code>DB_ROW_ID</code></td><td><span class="pill orange">看情况</span></td><td><strong>隐藏主键</strong>：仅当表<strong>没有指定主键</strong>（且无非空唯一索引）时，InnoDB 才会自动生成它来建聚簇索引。</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>验证命令：用 <code>ibd2sdi</code> 透视 <code>.ibd</code> 里的隐藏列</h3>
+            <div class="code-block">
+              <div class="code-head">
+                <span class="src">Shell &amp; SQL · 讲义 6.4.2.2 查看有主键 vs 无主键表的隐藏字段</span>
+                <button class="copy-btn">复制</button>
+              </div>
+<pre><code><span class="cmt">-- 1. 在 MySQL 中准备一张“没有主键”的测试表，方便和有主键的 stu 表做对比</span>
+<span class="kw">create table</span> employee (id <span class="type">int</span>, name <span class="type">varchar</span>(<span class="num">10</span>));
+
+<span class="cmt">-- 2. 在 Linux 服务器命令行进入 MySQL 数据目录（通常为 /var/lib/mysql/&lt;你的库名&gt;/）</span>
+<span class="cmt">-- ibd2sdi 是 MySQL 8.0 自带工具，用来把 .ibd 里的表结构元数据导出为 JSON</span>
+<span class="cmt">-- 在输出 JSON 的 "columns" 数组里观察隐藏列：</span>
+
+<span class="cmt"># 查看有主键的 stu 表：除了业务列，只会看到 DB_TRX_ID、DB_ROLL_PTR（没有 DB_ROW_ID）</span>
+ibd2sdi stu.ibd
+
+<span class="cmt"># 查看无主键的 employee 表：会额外多出第 3 个隐藏列 DB_ROW_ID！</span>
+ibd2sdi employee.ibd</code></pre>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">5.3</span>MVCC 支柱二：Undo Log 与版本链的形成（6.4.3）</h2>
+            <p>
+              先记清两类 Undo Log 的生命周期差别：
+              <strong>① <code>INSERT</code> 产生的 Undo Log</strong> 只在回滚时需要，事务一旦提交就可以<strong>立即删除</strong>（因为别人不可能通过快照读去“看插入之前不存在的数据”）；
+              <strong>② <code>UPDATE / DELETE</code> 产生的 Undo Log</strong> 不仅回滚要用，快照读也要顺着它找旧版本，所以事务提交后<strong>不会立刻删除</strong>，而是留着等不再被任何事务需要时再由 <code>Purge Thread</code> 清理。
+            </p>
+
+            <h3>还原 PDF 经典演进：<code>id=30</code> 经事务 2 → 3 → 4 连续修改后的版本链</h3>
+            <p>原始数据由事务 1 插入：<code>(id=30, age=30, name='A30', DB_TRX_ID=1, DB_ROLL_PTR=null)</code>。随后三个并发事务依次修改它：</p>
+            <ol>
+              <li><strong>事务 2</strong> 把 <code>age</code> 改为 <code>3</code>：先把旧版 <code>(30, 30, A30, trx=1)</code> 存进 Undo Log <code>0x000001</code>，再更新当前行并将 <code>DB_TRX_ID=2, DB_ROLL_PTR=0x000001</code>。</li>
+              <li><strong>事务 3</strong> 把 <code>name</code> 改为 <code>'A3'</code>：把 <code>trx=2</code> 的版本压进 Undo Log <code>0x000002</code>（指向 <code>0x000001</code>），当前行变为 <code>DB_TRX_ID=3, DB_ROLL_PTR=0x000002</code>。</li>
+              <li><strong>事务 4</strong> 把 <code>age</code> 改为 <code>10</code>：把 <code>trx=3</code> 的版本压进 Undo Log <code>0x000003</code>（指向 <code>0x000002</code>），当前行变为 <code>DB_TRX_ID=4, DB_ROLL_PTR=0x000003</code>。</li>
+            </ol>
+
+            <div class="stage">
+              <div class="stage-title">最终形成的 Undo Log 版本链（头部是最新旧版本，尾部是最早原始版本）</div>
+              <div class="vchain">
+                <div class="vnode cur">
+                  <span><strong>【聚簇索引当前行】</strong> id=30 | age=<strong>10</strong> | name=<strong>'A3'</strong></span>
+                  <span>DB_TRX_ID = <strong>4</strong> | DB_ROLL_PTR = <strong>0x000003</strong></span>
+                </div>
+                <div class="vchain-arrow">↓ 顺着 DB_ROLL_PTR 找到 0x000003</div>
+                <div class="vnode undo">
+                  <span><strong>[Undo 0x000003]</strong> id=30 | age=3 | name='A3'</span>
+                  <span>DB_TRX_ID = <strong>3</strong> | DB_ROLL_PTR = 0x000002</span>
+                </div>
+                <div class="vchain-arrow">↓ 顺着 DB_ROLL_PTR 找到 0x000002</div>
+                <div class="vnode undo">
+                  <span><strong>[Undo 0x000002]</strong> id=30 | age=3 | name='A30'</span>
+                  <span>DB_TRX_ID = <strong>2</strong> | DB_ROLL_PTR = 0x000001</span>
+                </div>
+                <div class="vchain-arrow">↓ 顺着 DB_ROLL_PTR 找到 0x000001</div>
+                <div class="vnode undo">
+                  <span><strong>[Undo 0x000001]</strong> id=30 | age=30 | name='A30'（原始数据）</span>
+                  <span>DB_TRX_ID = <strong>1</strong> | DB_ROLL_PTR = null</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="callout ok">
+              <span class="callout-title">🔗 承上启下</span>
+              现在一条记录身后已经挂了 4 个历史版本（<code>trx_id = 4, 3, 2, 1</code>）。那么此时并发进来的<strong>事务 5</strong> 执行快照读时，到底该返回这 4 个里的哪一个？答案就在下一章的 <strong>ReadView（读视图）</strong>！
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 06 章：ReadView 与 RC/RR 推演 ==================== -->
+        <article class="doc" data-doc="06" id="anchor-06" hidden>
+          <div class="doc-head"><span class="no">06</span><h1>MVCC 核心：ReadView 与 RC / RR 完整推演</h1></div>
+          <p class="doc-sub">对应讲义：6.4.4 ReadView &amp; 6.4.5 原理分析　·　目标：亲手按 4 条规则算出 RC 与 RR 两次查询为什么结果不同</p>
+
+          <section class="card-sec">
+            <h2><span class="num">6.1</span>MVCC 支柱三：ReadView（读视图）4 字段与 4 规则（6.4.4）</h2>
+            <p>
+              <strong>ReadView</strong> 是快照读执行时拍下的一张“系统活跃事务快照”，记录了此刻还有哪些事务没提交。它包含 <strong>4 个核心字段</strong>：
+            </p>
+
+            <div class="kv">
+              <div><b><code>m_ids</code></b>生成 ReadView 这一刻，系统里所有<strong>活跃（尚未提交）</strong>的事务 ID 集合。</div>
+              <div><b><code>min_trx_id</code></b><code>m_ids</code> 中的<strong>最小活跃事务 ID</strong>（小于它的事务肯定都已提交）。</div>
+              <div><b><code>max_trx_id</code></b><strong>预分配事务 ID</strong> = 当前系统最大事务 ID + 1（大于等于它的都是未来才开启的事务）。</div>
+              <div><b><code>creator_trx_id</code></b>创建这个 ReadView 的<strong>当前事务自身 ID</strong>（自己改的数据自己当然看得见）。</div>
+            </div>
+
+            <h3>版本链可见性 4 条匹配规则（设当前检查节点的事务 ID 为 <code>trx_id</code>）</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:10%;">顺序</th>
+                    <th style="width:30%;">判断条件</th>
+                    <th style="width:16%;">能否访问</th>
+                    <th>大白话解释（为什么？）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>①</strong></td>
+                    <td><code>trx_id == creator_trx_id</code></td>
+                    <td><span class="pill green">✅ 可以</span></td>
+                    <td>这版数据就是<strong>我自己</strong>改的，自己当然能看见！</td>
+                  </tr>
+                  <tr>
+                    <td><strong>②</strong></td>
+                    <td><code>trx_id &lt; min_trx_id</code></td>
+                    <td><span class="pill green">✅ 可以</span></td>
+                    <td>比所有没提交的事务都老，说明生成快照前<strong>早已提交</strong>了，安全可见。</td>
+                  </tr>
+                  <tr>
+                    <td><strong>③</strong></td>
+                    <td><code>trx_id &gt;= max_trx_id</code><br><small>（PDF 简写为 &gt;）</small></td>
+                    <td><span class="pill red">❌ 不可以</span></td>
+                    <td>说明该事务是在 ReadView <strong>生成之后才开启</strong>的“未来事务”，绝不可见，继续找下一条。</td>
+                  </tr>
+                  <tr>
+                    <td><strong>④</strong></td>
+                    <td><code>min_trx_id &lt;= trx_id &lt; max_trx_id</code></td>
+                    <td><strong>看是否在 <code>m_ids</code> 中</strong></td>
+                    <td>• <strong>不在 <code>m_ids</code> 中 → <span class="pill green">✅ 可以</span></strong>（生成快照前已经提交了）；<br>• <strong>在 <code>m_ids</code> 中 → <span class="pill red">❌ 不可以</span></strong>（生成快照时还活跃未提交，继续找下一条）。</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout">
+              <span class="callout-title">📌 边界严谨提示（对照 PDF 第 24 页）</span>
+              因为 <code>max_trx_id</code> 定义为「当前最大事务 ID + 1」（预分配给下一个新事务的 ID），所以如果真有一个事务拿到 <code>trx_id == max_trx_id</code>，它恰好是 ReadView 生成后才新开的事务，严格应归入规则③（<code>&gt;= max_trx_id</code> 不可访问）。PDF 表格里简化写了 <code>&gt;</code> 和 <code>&lt;=</code>，在本例正整数样例中不影响结果，但面试口述时写 <code>&gt;=</code> 和 <code>&lt;</code> 会更精准！
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.2</span>RC 与 RR 的本质差异 + 互动步进推演（6.4.5）</h2>
+            <p>
+              <strong>RC（读已提交）</strong>与 <strong>RR（可重复读）</strong>用的版本链和 4 条规则完全一模一样，<strong>唯一的区别只有“生成 ReadView 的时机”</strong>：
+            </p>
+            <ul>
+              <li><strong>RC 隔离级别：</strong>事务中<strong>每一次</strong>快照读都重新生成一个最新的 ReadView → 第 2 次查询时事务 3 已经提交，不再活跃，所以能读到事务 3 的新改值（<code>age=3, name='A3'</code>）。</li>
+              <li><strong>RR 隔离级别：</strong>仅在事务中<strong>第一次</strong>快照读时生成 ReadView，后续查询<strong>直接复用</strong> → 两次用的 ReadView 一模一样，匹配的规则也一模一样，所以两次都读到事务 2 的版本（<code>age=3, name='A30'</code>），天然实现可重复读！</li>
+            </ul>
+
+            <!-- 互动实验室 2：MVCC ReadView 步进模拟器 -->
+            <div class="lab-box">
+              <div class="lab-title">🧪 互动实验室 2：MVCC 版本链 + ReadView 步进模拟器（100% 还原 PDF 事务 2～5）</div>
+              <p style="font-size:13.5px; margin:0 0 8px;">背景：事务 2、3、4 依次修改了 <code>id=30</code>；事务 5 做了两次快照读（第 1 次时仅事务 2 已提交；第 2 次时事务 2、3 均已提交，事务 4 仍活跃）。切换隔离级别与查询轮次，单步查看版本链匹配过程：</p>
+              <div class="lab-controls">
+                <button class="lab-btn active" id="mvIsoRC" onclick="setMvccIso('RC')">RC（读已提交）</button>
+                <button class="lab-btn" id="mvIsoRR" onclick="setMvccIso('RR')">RR（可重复读）</button>
+                <span style="color:var(--text-muted);">|</span>
+                <button class="lab-btn active" id="mvRead1" onclick="setMvccRead(1)">事务 5 第 1 次快照读</button>
+                <button class="lab-btn" id="mvRead2" onclick="setMvccRead(2)">事务 5 第 2 次快照读</button>
+                <button class="btn-primary" id="mvStepBtn" onclick="stepMvcc()">▶ 匹配下一条版本</button>
+                <button class="lab-btn" onclick="resetMvcc()">↺ 重置</button>
+              </div>
+              <div class="lab-panel">
+                <div style="font-family:Consolas,monospace; font-size:13px; font-weight:700; color:var(--accent);" id="mvHeadline"></div>
+                <div class="mvcc-grid">
+                  <div>
+                    <div style="font-size:12.5px; font-weight:700; color:var(--text-muted); margin-bottom:8px;">Undo Log 版本链（从上往下逐条比对）</div>
+                    <div class="vchain" id="mvChain"></div>
+                  </div>
+                  <div>
+                    <div class="rv-card">
+                      <div style="font-size:13px; font-weight:800; color:var(--text-primary);" id="mvRvTitle">当前生效的 ReadView</div>
+                      <div class="rv-kv" id="mvRvFields"></div>
+                    </div>
+                    <div style="font-size:12.5px; font-weight:700; color:var(--text-muted); margin-bottom:6px;">4 条规则实时代入结果</div>
+                    <div class="rule-list" id="mvRules"></div>
+                  </div>
+                </div>
+                <div id="mvExplain" style="margin-top:12px; font-size:13.5px; color:var(--text-secondary);"></div>
+              </div>
+            </div>
+
+            <details class="deep-fold">
+              <summary>🔍 进阶延伸：RR 级别下，MVCC 能不能彻底解决“幻读”？</summary>
+              <div class="fold-body">
+                <strong>结论：纯靠 MVCC 解决“快照读”下的幻读，加上临键锁（Next-Key Lock）才解决“当前读”下的幻读！</strong><br>
+                1. <strong>全程快照读：</strong>因为 RR 始终复用第一次生成的 ReadView，别人新 <code>INSERT</code> 并提交的行其 <code>DB_TRX_ID &gt;= max_trx_id</code>，统统不可见，所以不会出现幻读。<br>
+                2. <strong>混入当前读 / 自己更新了别人新插的行：</strong>一旦在事务中执行 <code>SELECT ... FOR UPDATE</code>（当前读），就会去读最新数据并加上<strong>临键锁（行锁 + 间隙锁）</strong>阻止别人往区间里插新行；如果事务里先快照读，随后又用 <code>UPDATE</code> 把别人新插入的行改了一遍，该行的 <code>DB_TRX_ID</code> 就变成了当前事务自己的 <code>creator_trx_id</code>，下次快照读满足规则①就会突然看见它（典型幻读场景）。<br>
+                所以完整回答是：<strong>InnoDB 在 RR 下通过「MVCC（解决快照读）+ 临键锁（解决当前读）」很大程度上解决了幻读问题</strong>（可回看《04.锁笔记》第 08 章间隙锁与临键锁）。
+              </div>
+            </details>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.3</span>全景收束：一张图串起整份 InnoDB 笔记（还原 PDF 第 27 页）</h2>
+            <div class="stage">
+              <div class="stage-title">ACID 底层实现终极关系图</div>
+              <div class="flow">
+                <div class="node">隐藏字段</div>
+                <div class="arrow">+</div>
+                <div class="node">Undo 版本链</div>
+                <div class="arrow">+</div>
+                <div class="node">ReadView</div>
+                <div class="arrow">══▶</div>
+                <div class="node primary">MVCC</div>
+                <div class="arrow">+</div>
+                <div class="node warn">锁机制</div>
+                <div class="arrow">══▶</div>
+                <div class="node ok">隔离性（I）</div>
+              </div>
+              <div class="flow" style="margin-top:10px;">
+                <div class="node bad">Redo Log（物理日志 · WAL）</div>
+                <div class="arrow">─▶ 持久性（D）</div>
+                <div class="arrow">｜</div>
+                <div class="node orange">Undo Log（逻辑日志 · 回滚段）</div>
+                <div class="arrow">─▶ 原子性（A）</div>
+                <div class="arrow">══▶ 共同保障 ══▶</div>
+                <div class="node purple">一致性（C）</div>
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <!-- ==================== 第 07 章：避坑、速查与自测 ==================== -->
+        <article class="doc" data-doc="07" id="anchor-07" hidden>
+          <div class="doc-head"><span class="no">07</span><h1>高频易混避坑、参数速查与课后自测</h1></div>
+          <p class="doc-sub">对应讲义：6.1 ~ 6.4 全章复盘　·　目标：扫清 8 个最容易记混的概念，10 道理解题打卡巩固</p>
+
+          <section class="card-sec">
+            <h2><span class="num">7.1</span>InnoDB 8 大高频易混避坑卡片</h2>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">1. 把 Redo Log 和 Undo Log 的日志类型和作用记反</span><span class="pill red">最高频</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ 混为一谈：都是日志，都能回滚也能崩溃恢复</div>
+                <div class="good-box">✅ Redo = 物理日志（持久性 · 崩溃重放）<br>✅ Undo = 逻辑日志（原子性 · 回滚 + MVCC）</div>
+              </div>
+              <p class="pitfall-note">记忆法：<strong>Re-do（重做）</strong>= 断电后把已提交的再做一遍；<strong>Un-do（撤销）</strong>= 没提交想反悔时撤回原样。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">2. 以为 Change Buffer 对所有二级索引都有效</span><span class="pill orange">高频面试</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ 所有二级索引更新都能先暂存 Change Buffer</div>
+                <div class="good-box">✅ 仅针对【非唯一】二级索引页生效</div>
+              </div>
+              <p class="pitfall-note">唯一索引必须先读盘判断有没有重复值，页已经进了内存，自然用不到 Change Buffer。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">3. 混淆 <code>innodb_flush_log_at_trx_commit</code> 的 0、1、2</span><span class="pill orange">常考</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ 以为 2 和 0 一样，MySQL 一崩就丢数据</div>
+                <div class="good-box">✅ 1=提交即刷盘（最安全）｜2=提交写 OS 缓存+每秒刷盘｜0=每秒才写且刷盘</div>
+              </div>
+              <p class="pitfall-note">2 只有在<strong>整个操作系统断电</strong>时才可能丢 1 秒数据，单纯 MySQL 进程崩溃并不会丢。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">4. 以为任何表都会生成 <code>DB_ROW_ID</code></span><span class="pill blue">概念坑</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ 每张 InnoDB 表都固定有 3 个隐藏字段</div>
+                <div class="good-box">✅ DB_TRX_ID、DB_ROLL_PTR 必有；DB_ROW_ID 仅无主键时才生成</div>
+              </div>
+              <p class="pitfall-note">用 <code>ibd2sdi</code> 检查带主键的 <code>stu.ibd</code> 时只能看到 2 个隐藏列，无主键的 <code>employee.ibd</code> 才看到 3 个。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">5. 以为事务一提交，Undo Log 就会立刻全部删除</span><span class="pill orange">理解坑</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ commit 后所有 Undo Log 马上清空</div>
+                <div class="good-box">✅ INSERT 的 Undo 提交即可删；UPDATE/DELETE 的需留给 MVCC 快照读，由 Purge 线程后续回收</div>
+              </div>
+              <p class="pitfall-note">如果还有老事务的 ReadView 在引用旧版本链，过早删掉 Undo Log 会导致老事务快照读崩溃。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">6. 在 RR 级别下误以为所有 <code>SELECT</code> 都看不到别人的新提交</span><span class="pill red">易踩</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ RR 下同一事务里任何查询都永远读旧值</div>
+                <div class="good-box">✅ 普通 SELECT 是快照读（读旧快照）；加了 lock in share mode / for update 是当前读（读最新）</div>
+              </div>
+              <p class="pitfall-note"><code>UPDATE / DELETE / INSERT</code> 本质也都是先做当前读再改最新行。</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">7. 记混 RC 和 RR 生成 ReadView 的时机</span><span class="pill purple">MVCC 核心</span></div>
+              <div class="compare-row">
+                <div class="bad-box">❌ 以为 BEGIN 开启事务那一刻就生成了 ReadView</div>
+                <div class="good-box">✅ 是在执行【快照读 SELECT】时才生成！RC 每次都新建，RR 仅首次新建并复用</div>
+              </div>
+              <p class="pitfall-note">特别注意：<code>BEGIN</code> 不会生成 ReadView，真正触发点是事务里的第一条快照读 SQL！</p>
+            </div>
+
+            <div class="pitfall-card">
+              <div class="pitfall-head"><span class="pitfall-title">8. 核对 PDF 讲义时的两处文字小笔误提醒</span><span class="pill blue">勘误</span></div>
+              <div class="compare-row">
+                <div class="bad-box">⚠️ PDF 第 10 页把“隔离性”误写成了“持久性”；第 24 页规则③写 <code>&gt; max_trx_id</code></div>
+                <div class="good-box">✅ 隔离性 = 锁 + MVCC；持久性 = Redo Log；规则③严格边界为 <code>&gt;= max_trx_id</code></div>
+              </div>
+              <p class="pitfall-note">对照 PDF 第 27 页总图与 <code>max_trx_id = 最大ID + 1</code> 的定义即可一眼印证。</p>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.2</span>核心参数与诊断命令一页速查表</h2>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th style="width:30%;">参数 / 命令</th><th style="width:18%;">默认值 / 归属</th><th>作用与复习要点</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><code>innodb_file_per_table</code></td><td><code>ON</code>（8.0 默认）</td><td>开启后每张表独立一个 <code>.ibd</code> 表空间文件</td></tr>
+                  <tr><td><code>innodb_page_size</code></td><td><code>16384</code>（16KB）</td><td>InnoDB 磁盘最小读写页大小（64 页 = 1 个 1MB 区）</td></tr>
+                  <tr><td><code>innodb_buffer_pool_size</code></td><td>128MB（建议 80% 内存）</td><td>缓冲池内存大小，存放数据页、索引页、Undo 页等</td></tr>
+                  <tr><td><code>innodb_adaptive_hash_index</code></td><td><code>ON</code></td><td>自适应哈希索引开关，系统自动为热点等值查询建 Hash</td></tr>
+                  <tr><td><code>innodb_log_buffer_size</code></td><td><code>16MB</code></td><td>内存日志缓冲区大小，暂存 Redo/Undo 日志</td></tr>
+                  <tr><td><code>innodb_flush_log_at_trx_commit</code></td><td><code>1</code>（0/1/2 可选）</td><td>Redo Log 刷盘时机：1 提交即刷盘，2 写 OS 缓存+每秒刷，0 每秒写且刷</td></tr>
+                  <tr><td><code>innodb_data_file_path</code></td><td><code>ibdata1:12M:autoextend</code></td><td>系统表空间路径与增长配置</td></tr>
+                  <tr><td><code>show engine innodb status \G</code></td><td>SQL 诊断命令</td><td>查看 IO Thread、Buffer Pool、事务与锁状态详情</td></tr>
+                  <tr><td><code>ibd2sdi 表名.ibd</code></td><td>CLI 工具（8.0）</td><td>导出 <code>.ibd</code> 表元数据 JSON，可验证 <code>DB_TRX_ID / DB_ROLL_PTR / DB_ROW_ID</code></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.3</span>课后自测与掌握度打卡（10 题）</h2>
+            <p>点击「查看解析」自查理解是否到位，勾选「已掌握」会自动保存进度到浏览器本地。</p>
+
+            <div class="quiz-item" data-qid="inno_q1">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q1：InnoDB 逻辑存储结构从大到小是哪 5 层？1 个区有多大，包含多少个默认大小的页？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                从大到小依次为：<strong>表空间（Tablespace）→ 段（Segment）→ 区（Extent）→ 页（Page）→ 行（Row）</strong>。<br>
+                1 个区固定为 <strong>1 MB</strong>，默认 1 页为 <strong>16 KB</strong>，因此 1 个区正好包含 <strong>64 个连续页</strong>（<code>64 × 16KB = 1MB</code>）。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="inno_q2">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q2：Buffer Pool 里的 Page 按状态分为哪三类？什么是“脏页”？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                三类分别是：<code>free page</code>（空闲未使用）、<code>clean page</code>（已使用且未修改，与磁盘一致）、<code>dirty page</code>（脏页：已被修改过，内存中的数据与磁盘上的旧数据产生了不一致，等待后台线程刷新落盘）。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="inno_q3">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q3：为什么 Change Buffer 只对「非唯一二级索引」生效，对唯一索引无效？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                因为唯一索引在做插入/更新前必须校验是否存在重复键值，这一步<strong>必须先把目标索引页从磁盘读入 Buffer Pool</strong>。既然页已经被读进内存，直接修改内存页即可，无需再走 Change Buffer 延迟合并。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="inno_q4">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q4：<code>innodb_flush_log_at_trx_commit</code> 取值 <code>0 / 1 / 2</code> 分别怎么刷盘？哪个最安全？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                • <code>1</code>（默认，最安全）：每次事务提交立刻写入并刷到物理磁盘；<br>
+                • <code>2</code>：每次提交写入操作系统缓存，后台每秒刷盘 1 次（仅整机断电可能丢 1 秒）；<br>
+                • <code>0</code>：后台每秒把 Log Buffer 写入并刷盘 1 次（MySQL 崩溃或断电都可能丢 1 秒）。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="inno_q5">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill green">基础</span> Q5：InnoDB 的 4 类后台线程分别是谁？谁负责回收已提交的 Undo Log，谁协助刷脏页？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                4 类后台线程：<code>Master Thread</code>（核心调度）、<code>IO Thread</code>（异步 AIO 回调，默认 Read×4/Write×4/Log×1/Insert buffer×1）、<code>Purge Thread</code>（<strong>负责回收已提交且不再被需要的 Undo Log</strong>）、<code>Page Cleaner Thread</code>（<strong>协助 Master Thread 刷新脏页到磁盘</strong>，减轻主线程压力）。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="inno_q6">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">进阶</span> Q6：为什么提交事务时写 Redo Log（WAL）比直接把 Buffer Pool 脏页刷到磁盘快得多？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                ① <strong>顺序写 vs 随机写</strong>：Redo Log 是日志文件，永远往末尾<strong>顺序追加写</strong>，性能远高于把分散在磁盘各处的数据页做<strong>随机写</strong>；<br>
+                ② <strong>写入体量更小</strong>：Redo Log 只记某页的物理增量变更（几十字节），而刷脏页一次要写整整 16KB。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="inno_q7">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">进阶</span> Q7：Doublewrite Buffer（双写缓冲区）解决了什么 Redo Log 解决不了的问题？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                解决<strong>部分写失效（半页写）</strong>：InnoDB 16KB 页在 OS 4KB 块写入中途断电会变成损坏页，而 Redo Log 是基于完好原页的物理增量修改，无法在坏页上重放。双写缓冲区在写 <code>.ibd</code> 前先留一份完整 16KB 副本，断电后先用副本修复坏页，再重放 Redo Log。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="inno_q8">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">进阶</span> Q8：事务的 ACID 四大特性在 InnoDB 底层分别由哪些机制保证？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                • <strong>原子性（A）</strong>：<code>Undo Log</code>（逻辑回滚日志）<br>
+                • <strong>持久性（D）</strong>：<code>Redo Log</code>（物理重做日志 + WAL）<br>
+                • <strong>隔离性（I）</strong>：<code>锁机制 + MVCC</code><br>
+                • <strong>一致性（C）</strong>：由 <code>Redo Log + Undo Log</code>（以及隔离机制）共同保障的最终状态。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="inno_q9">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">进阶</span> Q9：MVCC 依赖哪三大核心组件？为什么说“开启事务时并不会生成 ReadView”？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                三大组件：<strong>① 表行隐藏字段（<code>DB_TRX_ID</code>、<code>DB_ROLL_PTR</code>）</strong>、<strong>② Undo Log 版本链</strong>、<strong>③ ReadView（读视图）</strong>。<br>
+                ReadView 并不是在执行 <code>BEGIN</code> 时创建的，而是在事务里<strong>真正执行快照读（普通 <code>SELECT</code>）时</strong>才生成的：RC 每次快照读都新建一个，RR 仅第一次快照读新建并全程复用。
+              </div>
+            </div>
+
+            <div class="quiz-item" data-qid="inno_q10">
+              <div class="quiz-top">
+                <div class="quiz-q"><span class="pill purple">进阶</span> Q10：已知某 ReadView 为 <code>m_ids={3,4,5}, min_trx_id=3, max_trx_id=6, creator_trx_id=5</code>，面对版本链 <code>trx_id = 4 → 3 → 2 → 1</code>，最终会返回哪个版本？</div>
+                <label class="quiz-check"><input type="checkbox" onchange="updateMastery()" /> 已掌握</label>
+              </div>
+              <div class="quiz-actions"><button class="toggle-ans-btn" onclick="toggleAnswer(this)">查看解析</button></div>
+              <div class="quiz-ans">
+                从上往下匹配：<br>
+                1. <code>trx_id=4</code>：≠5、不小于3、不大于等于6，且在 <code>m_ids={3,4,5}</code> 中 → ❌ 不可访问，继续；<br>
+                2. <code>trx_id=3</code>：同样在 <code>m_ids</code> 中 → ❌ 不可访问，继续；<br>
+                3. <code>trx_id=2</code>：满足规则② <code>2 &lt; min_trx_id(3)</code> → ✅ <strong>立刻终止匹配并返回 <code>trx_id=2</code> 的版本</strong>（即 PDF 里的 <code>id=30, age=3, name='A30'</code>）。
+              </div>
+            </div>
+          </section>
+        </article>
+
+        <div class="pager" id="pager"></div>
+        <footer class="page-footer">
+          MySQL InnoDB 引擎学习笔记（参考 6.1 ~ 6.4 讲义） · 离线单文件 HTML · 按 <code>Ctrl + P</code> 可导出 PDF
+        </footer>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* ======================== 1. 路由、分章 / 单页双模式 ======================== */
+      const home = document.getElementById("view-home");
+      const reader = document.getElementById("view-reader");
+      const docs = Array.from(document.querySelectorAll(".doc"));
+      const navLinks = Array.from(document.querySelectorAll("#navList a"));
+      const mobileTitle = document.getElementById("mobileTitle");
+      const sidebar = document.getElementById("sidebar");
+      const pager = document.getElementById("pager");
+      const progress = document.getElementById("reading-progress");
+      const viewModeBtn = document.getElementById("viewModeBtn");
+
+      const titles = {
+        "01": "逻辑存储结构",
+        "02": "内存结构四大核心区",
+        "03": "磁盘结构与后台线程",
+        "04": "事务原理：Redo 与 Undo",
+        "05": "MVCC 基石：隐藏字段与版本链",
+        "06": "MVCC 核心：ReadView 与推演",
+        "07": "易混避坑、速查与课后自测"
+      };
+      const order = ["01", "02", "03", "04", "05", "06", "07"];
+
+      let allInOneMode = false;
+      let currentDocId = "01";
+
+      function buildPager(id) {
+        if (allInOneMode) {
+          pager.innerHTML = "";
+          return;
+        }
+        const i = order.indexOf(id);
+        const prev = i > 0 ? order[i - 1] : null;
+        const next = i > -1 && i < order.length - 1 ? order[i + 1] : null;
+        let html = "";
+        html += prev
+          ? `<a class="prev" href="#doc-${prev}" data-doc="${prev}"><span class="lbl">上一章</span>← ${prev} ${titles[prev]}</a>`
+          : `<a class="prev" href="#home" data-home><span class="lbl">返回</span>← 全部章节首页</a>`;
+        html += next
+          ? `<a class="next" href="#doc-${next}" data-doc="${next}"><span class="lbl">下一章</span>${next} ${titles[next]} →</a>`
+          : `<a class="next" href="#home" data-home><span class="lbl">学完了</span>返回首页 →</a>`;
+        pager.innerHTML = html;
+      }
+
+      function highlightNav(id) {
+        navLinks.forEach(a => a.classList.toggle("active", a.getAttribute("data-doc") === id));
+      }
+
+      function showDoc(id) {
+        if (!titles[id]) return;
+        currentDocId = id;
+        home.hidden = true;
+        reader.hidden = false;
+
+        if (allInOneMode) {
+          docs.forEach(d => (d.hidden = false));
+          mobileTitle.textContent = "InnoDB 引擎 · 单页全文模式";
+          document.title = "MySQL InnoDB 引擎学习笔记（全文）";
+          highlightNav(id);
+          buildPager(id);
+          const target = document.getElementById("anchor-" + id);
+          if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          docs.forEach(d => (d.hidden = d.getAttribute("data-doc") !== id));
+          highlightNav(id);
+          mobileTitle.textContent = id + " " + titles[id];
+          document.title = titles[id] + " · InnoDB 引擎笔记";
+          buildPager(id);
+          window.scrollTo(0, 0);
+          progress.style.width = "0%";
+        }
+        sidebar.classList.remove("open");
+      }
+
+      function showHome() {
+        home.hidden = false;
+        reader.hidden = true;
+        docs.forEach(d => (d.hidden = true));
+        navLinks.forEach(a => a.classList.remove("active"));
+        document.title = "MySQL InnoDB 引擎学习笔记（6.1 ~ 6.4 原理图解 + 互动实验）";
+        window.scrollTo(0, 0);
+        progress.style.width = "0%";
+      }
+
+      window.toggleAllMode = function () {
+        allInOneMode = !allInOneMode;
+        viewModeBtn.textContent = allInOneMode ? "切回分章阅读" : "切换单页长文";
+        showDoc(currentDocId);
+      };
+
+      document.addEventListener("click", function (e) {
+        const docTrigger = e.target.closest("a[data-doc], .entry-card[data-doc], button[data-doc]");
+        if (docTrigger) {
+          e.preventDefault();
+          const id = docTrigger.getAttribute("data-doc");
+          if (location.hash !== "#doc-" + id) location.hash = "doc-" + id;
+          showDoc(id);
+          return;
+        }
+        if (e.target.closest("[data-home]")) {
+          e.preventDefault();
+          if (location.hash !== "#home") location.hash = "home";
+          showHome();
+          return;
+        }
+        if (e.target.closest("[data-theme-toggle]")) {
+          toggleTheme();
+        }
+      });
+
+      function route() {
+        const hash = location.hash.replace("#", "");
+        if (hash.startsWith("doc-") && titles[hash.slice(4)]) {
+          showDoc(hash.slice(4));
+        } else {
+          showHome();
+        }
+      }
+      window.addEventListener("hashchange", route);
+
+      /* ======================== 2. 双主题切换（与首页 reading-library-theme 同步） ======================== */
+      const THEME_KEY = "reading-library-theme";
+      const LEGACY_THEME_KEY = "mysql_innodb_notes_theme_v1";
+
+      function applyTheme(theme) {
+        if (theme === "dark") {
+          document.documentElement.setAttribute("data-theme", "dark");
+          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
+            btn.textContent = btn.classList.contains("topbar-btn") && !btn.style.width ? "☀️ 浅色" : "☀️ 切换浅色模式";
+          });
+        } else {
+          document.documentElement.removeAttribute("data-theme");
+          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
+            btn.textContent = btn.classList.contains("topbar-btn") && !btn.style.width ? "🌙 深色" : "🌙 切换深色模式";
+          });
+        }
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+        const next = isDark ? "light" : "dark";
+        applyTheme(next);
+        try {
+          localStorage.setItem(THEME_KEY, next);
+          localStorage.setItem(LEGACY_THEME_KEY, next);
+        } catch (e) {}
+      }
+
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
+
+      /* ======================== 3. 代码块一键复制 ======================== */
+      document.querySelectorAll(".copy-btn").forEach(btn => {
+        btn.addEventListener("click", function () {
+          const code = btn.closest(".code-block").querySelector("pre").innerText;
+          const ok = () => {
+            btn.textContent = "已复制 ✓";
+            btn.classList.add("done");
+            setTimeout(() => { btn.textContent = "复制"; btn.classList.remove("done"); }, 1500);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(ok, ok);
+          } else {
+            const ta = document.createElement("textarea");
+            ta.value = code;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (err) {}
+            document.body.removeChild(ta);
+            ok();
+          }
+        });
+      });
+
+      /* ======================== 4. 移动端目录与滚动进度 ======================== */
+      document.getElementById("menuToggle").addEventListener("click", () => {
+        sidebar.classList.toggle("open");
+      });
+      document.addEventListener("click", e => {
+        if (window.innerWidth <= 920 && !sidebar.contains(e.target) && !e.target.closest("#menuToggle")) {
+          sidebar.classList.remove("open");
+        }
+      });
+
+      window.addEventListener("scroll", () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
+        progress.style.width = pct + "%";
+
+        if (allInOneMode && !reader.hidden) {
+          let activeId = order[0];
+          docs.forEach(d => {
+            if (d.getBoundingClientRect().top <= 130) activeId = d.getAttribute("data-doc");
+          });
+          highlightNav(activeId);
+        }
+      }, { passive: true });
+
+      /* ======================== 5. 互动实验室 1：事务更新 / 断电恢复 / 回滚模拟器 ======================== */
+      const txScenarios = {
+        normal: [
+          {
+            head: "初始状态：准备执行 UPDATE account SET balance = 900 WHERE id = 1;",
+            bp: { state: "clean page", cls: "", text: "Page #12：id=1, balance=1000（已加载至内存，与磁盘一致）" },
+            undo: { state: "空", cls: "", text: "暂无回滚记录" },
+            redo: { state: "空", cls: "", text: "Redo Log Buffer：空\n磁盘 ib_logfile0：空" },
+            disk: { state: "旧数据", cls: "", text: "account.ibd Page #12：id=1, balance=1000" },
+            desc: "点击「下一步」开始事务并执行修改。"
+          },
+          {
+            head: "步骤 1：先写 Undo Log（逻辑日志），记录修改前的样子",
+            bp: { state: "clean page", cls: "", text: "Page #12：id=1, balance=1000（尚未改写）" },
+            undo: { state: "已写入", cls: "hi-orange", text: "反向逻辑操作：UPDATE account SET balance=1000 WHERE id=1" },
+            redo: { state: "空", cls: "", text: "Redo Log Buffer：空\n磁盘 ib_logfile0：空" },
+            disk: { state: "旧数据", cls: "", text: "account.ibd Page #12：id=1, balance=1000" },
+            desc: "修改内存数据前先留好“后悔药” Undo Log，保证随时能回滚（原子性），也供 MVCC 快照读使用。"
+          },
+          {
+            head: "步骤 2：修改 Buffer Pool 数据页（变脏页）并写 Redo Log Buffer",
+            bp: { state: "dirty page（脏页）", cls: "hi-blue", text: "Page #12：id=1, balance=900（内存已变，磁盘仍是 1000！）" },
+            undo: { state: "保留中", cls: "", text: "反向记录：balance=1000" },
+            redo: { state: "已写内存缓冲", cls: "hi-blue", text: "Redo Log Buffer：Page #12 偏移量X 改为 900\n磁盘 ib_logfile0：尚未刷盘" },
+            disk: { state: "旧数据", cls: "", text: "account.ibd Page #12：id=1, balance=1000" },
+            desc: "内存里的数据页已经变成脏页，物理修改记入内存的 Redo Log Buffer。"
+          },
+          {
+            head: "步骤 3：执行 COMMIT → 顺序刷盘 Redo Log（WAL），事务即提交成功！",
+            bp: { state: "dirty page（脏页）", cls: "", text: "Page #12：id=1, balance=900（暂不急着随机刷回 .ibd）" },
+            undo: { state: "等待 Purge", cls: "", text: "反向记录保留供 MVCC，稍后由 Purge Thread 回收" },
+            redo: { state: "已落盘（顺序写）", cls: "hi-green", text: "磁盘 ib_logfile0：[已持久化] Page #12 → balance=900 ✓" },
+            disk: { state: "仍是旧数据", cls: "", text: "account.ibd Page #12：仍是 1000（等待后台异步刷脏页）" },
+            desc: "<strong>WAL 精髓：</strong>只要顺序写完 Redo Log，就立刻向客户端返回 COMMIT 成功，无需等待慢速的随机刷脏页！"
+          },
+          {
+            head: "步骤 4：后台 Page Cleaner 异步刷脏页到 .ibd（经双写缓冲区），旧 Redo 可循环覆盖",
+            bp: { state: "clean page（恢复干净）", cls: "hi-green", text: "Page #12：id=1, balance=900（与磁盘重新一致）" },
+            undo: { state: "Purge 回收", cls: "", text: "无快照读引用后由 Purge Thread 回收" },
+            redo: { state: "可循环覆盖", cls: "", text: "该条 Redo 已完成使命，空间可供后续循环复用" },
+            disk: { state: "已同步最新", cls: "hi-green", text: "account.ibd Page #12：id=1, balance=900 ✓" },
+            desc: "<span class='pill green'>✅ 完美闭环</span> 内存与磁盘重新一致，既保证了持久性，又把随机 I/O 推迟并合并到后台异步完成。"
+          }
+        ],
+        crash: [
+          {
+            head: "初始状态：事务已执行 UPDATE 并完成 COMMIT（Redo Log 已落盘，脏页尚未刷回 .ibd）",
+            bp: { state: "dirty page（脏页）", cls: "hi-blue", text: "Page #12：id=1, balance=900（仅在内存里）" },
+            undo: { state: "保留", cls: "", text: "反向记录：balance=1000" },
+            redo: { state: "已落盘 ✓", cls: "hi-green", text: "磁盘 ib_logfile0：Page #12 → balance=900（COMMIT 标记）" },
+            disk: { state: "仍是旧数据 1000", cls: "", text: "account.ibd Page #12：id=1, balance=1000" },
+            desc: "此时客户端已经收到“提交成功”，但后台线程还没来得及刷脏页。点击「下一步」模拟突然断电！"
+          },
+          {
+            head: "步骤 1：💥 服务器突然断电！内存瞬间清空，脏页全部丢失！",
+            bp: { state: "内存已清空", cls: "hi-red", text: "Buffer Pool 全部丢失！（balance=900 没了）" },
+            undo: { state: "磁盘留存", cls: "", text: "Undo 表空间仍在磁盘" },
+            redo: { state: "磁盘完好 ✓", cls: "hi-green", text: "磁盘 ib_logfile0 完好保留：Page #12 → balance=900" },
+            disk: { state: "仍是旧数据 1000", cls: "hi-red", text: "account.ibd Page #12：id=1, balance=1000（还没收到 900！）" },
+            desc: "如果没有 Redo Log，这里已提交的 900 就彻底丢了！好在磁盘上的 Redo Log 把物理修改全记着。"
+          },
+          {
+            head: "步骤 2：重启 MySQL → 崩溃恢复阶段读取 Redo Log 重放物理修改！",
+            bp: { state: "重放恢复中", cls: "hi-blue", text: "从磁盘加载 Page #12，按 Redo Log 重放 → balance=900" },
+            undo: { state: "无需回滚", cls: "", text: "该事务有 COMMIT 标记，无需 Undo" },
+            redo: { state: "正在重放", cls: "hi-green", text: "读取 ib_logfile0 → 恢复 Page #12 为 balance=900" },
+            disk: { state: "即将同步", cls: "", text: "account.ibd Page #12：待刷回 900" },
+            desc: "重启时 InnoDB 扫描 Redo Log，把已提交但未刷入 .ibd 的页改动重新应用到 Buffer Pool。"
+          },
+          {
+            head: "步骤 3：恢复完成！已提交的 balance=900 完好无损（持久性 D 达成）",
+            bp: { state: "clean page", cls: "hi-green", text: "Page #12：id=1, balance=900 ✓" },
+            undo: { state: "等待清理", cls: "", text: "正常回收" },
+            redo: { state: "恢复完毕", cls: "", text: "Redo Log 完成兜底使命" },
+            disk: { state: "已持久化 900 ✓", cls: "hi-green", text: "account.ibd Page #12：id=1, balance=900 ✓" },
+            desc: "<span class='pill green'>✅ 持久性保住了</span> 这就是 Redo Log 的核心价值：哪怕刷脏页前宕机，已提交的数据绝不会丢！"
+          }
+        ],
+        rollback: [
+          {
+            head: "初始状态：事务已写 Undo 并把内存改成了 900，但尚未 COMMIT",
+            bp: { state: "dirty page（脏页）", cls: "hi-blue", text: "Page #12：id=1, balance=900（未提交）" },
+            undo: { state: "已记录旧值 ✓", cls: "hi-orange", text: "反向逻辑操作：UPDATE account SET balance=1000 WHERE id=1" },
+            redo: { state: "仅在缓冲", cls: "", text: "未提交，无 COMMIT 标记" },
+            disk: { state: "旧数据 1000", cls: "", text: "account.ibd Page #12：id=1, balance=1000" },
+            desc: "假设后续业务校验失败（或余额不足），程序决定执行 <code>ROLLBACK;</code>。点击「下一步」看 Undo 如何撤销！"
+          },
+          {
+            head: "步骤 1：执行 ROLLBACK → 读取 Undo Log 里的反向逻辑操作",
+            bp: { state: "准备回滚", cls: "hi-orange", text: "当前内存是 900，即将被 Undo 还原" },
+            undo: { state: "执行反向 SQL", cls: "hi-orange", text: "读取：把 id=1 的 balance 改回 1000！" },
+            redo: { state: "记录回滚变更", cls: "", text: "回滚操作本身也会记日志，防止回滚中途宕机" },
+            disk: { state: "旧数据 1000", cls: "", text: "account.ibd Page #12：id=1, balance=1000" },
+            desc: "Undo Log 记录的是逻辑逆操作：原操作是改成 900，它就执行“改回 1000”。"
+          },
+          {
+            head: "步骤 2：内存数据恢复原状 1000！整组事务像从未发生过（原子性 A 达成）",
+            bp: { state: "已还原为 1000", cls: "hi-green", text: "Page #12：id=1, balance=1000 ✓" },
+            undo: { state: "回滚完成", cls: "hi-green", text: "事务结束，Undo Log 可被清理" },
+            redo: { state: "无未提交残留", cls: "", text: "状态一致" },
+            disk: { state: "一致为 1000 ✓", cls: "hi-green", text: "account.ibd Page #12：id=1, balance=1000 ✓" },
+            desc: "<span class='pill green'>✅ 原子性保住了</span> 靠 Undo Log 的反向逻辑记录，事务做到“要么全做，要么全不做”！"
+          }
+        ]
+      };
+
+      let txMode = "normal";
+      let txStep = 0;
+
+      window.setTxMode = function (mode) {
+        txMode = mode;
+        txStep = 0;
+        document.getElementById("txModeNormal").classList.toggle("active", mode === "normal");
+        document.getElementById("txModeCrash").classList.toggle("active", mode === "crash");
+        document.getElementById("txModeRollback").classList.toggle("active", mode === "rollback");
+        renderTx();
+      };
+
+      window.stepTx = function () {
+        if (txStep < txScenarios[txMode].length - 1) {
+          txStep++;
+          renderTx();
+        }
+      };
+
+      window.resetTx = function () {
+        txStep = 0;
+        renderTx();
+      };
+
+      function renderTx() {
+        const list = txScenarios[txMode];
+        const cur = list[txStep];
+        document.getElementById("txHeadline").textContent = `[${txStep + 1} / ${list.length}] ${cur.head}`;
+        document.getElementById("txStepBtn").disabled = txStep >= list.length - 1;
+        document.getElementById("txGrid").innerHTML = `
+          <div class="tx-pane ${cur.bp.cls}">
+            <div class="tx-pane-head"><span>1. Buffer Pool（内存数据页）</span><span class="pill blue">${cur.bp.state}</span></div>
+            <div class="tx-pane-body">${cur.bp.text.replace(/\n/g, "<br>")}</div>
+          </div>
+          <div class="tx-pane ${cur.undo.cls}">
+            <div class="tx-pane-head"><span>2. Undo Log（逻辑回滚日志）</span><span class="pill orange">${cur.undo.state}</span></div>
+            <div class="tx-pane-body">${cur.undo.text.replace(/\n/g, "<br>")}</div>
+          </div>
+          <div class="tx-pane ${cur.redo.cls}">
+            <div class="tx-pane-head"><span>3. Redo Log（物理重做日志）</span><span class="pill red">${cur.redo.state}</span></div>
+            <div class="tx-pane-body">${cur.redo.text.replace(/\n/g, "<br>")}</div>
+          </div>
+          <div class="tx-pane ${cur.disk.cls}">
+            <div class="tx-pane-head"><span>4. 磁盘表空间（.ibd）</span><span class="pill green">${cur.disk.state}</span></div>
+            <div class="tx-pane-body">${cur.disk.text.replace(/\n/g, "<br>")}</div>
+          </div>
+        `;
+        document.getElementById("txExplain").innerHTML = cur.desc;
+      }
+
+      /* ======================== 6. 互动实验室 2：MVCC ReadView 步进模拟器 ======================== */
+      const mvVersions = [
+        { tag: "当前行", addr: "聚簇索引", id: 30, age: 10, name: "A3", trx: 4, ptr: "0x000003", cur: true },
+        { tag: "Undo", addr: "0x000003", id: 30, age: 3, name: "A3", trx: 3, ptr: "0x000002", cur: false },
+        { tag: "Undo", addr: "0x000002", id: 30, age: 3, name: "A30", trx: 2, ptr: "0x000001", cur: false },
+        { tag: "Undo", addr: "0x000001", id: 30, age: 30, name: "A30", trx: 1, ptr: "null", cur: false }
+      ];
+
+      let mvIso = "RC";   // 'RC' | 'RR'
+      let mvRead = 1;     // 1 | 2
+      let mvIdx = -1;     // -1: 未开始, 0..3: 当前比对到第 mvIdx 个版本
+      let mvDone = false;
+
+      function getCurrentRV() {
+        // 第1次读：事务2已提交，事务3/4/5活跃 -> m_ids={3,4,5}, min=3, max=6, creator=5
+        // 第2次读：事务2、3已提交，事务4/5活跃
+        //   - RC：重新生成 -> m_ids={4,5}, min=4, max=6, creator=5
+        //   - RR：复用第1次 ReadView -> m_ids={3,4,5}, min=3, max=6, creator=5
+        if (mvRead === 2 && mvIso === "RC") {
+          return {
+            title: "RC 第 2 次快照读：新生成的 ReadView_2",
+            m_ids: [4, 5],
+            min: 4,
+            max: 6,
+            creator: 5
+          };
+        }
+        return {
+          title: mvRead === 1
+            ? `${mvIso} 第 1 次快照读：首次生成 ReadView_1`
+            : "RR 第 2 次快照读：直接复用 ReadView_1（不重新生成！）",
+          m_ids: [3, 4, 5],
+          min: 3,
+          max: 6,
+          creator: 5
+        };
+      }
+
+      function evalRules(trx, rv) {
+        const r1 = trx === rv.creator;
+        const r2 = trx < rv.min;
+        const r3 = trx >= rv.max; // true 代表属于未来事务，不可访问
+        const inRange = trx >= rv.min && trx < rv.max;
+        const r4 = inRange && !rv.m_ids.includes(trx);
+        const canAccess = r1 || r2 || (!r3 && r4);
+        return { r1, r2, r3, r4, canAccess };
+      }
+
+      window.setMvccIso = function (iso) {
+        mvIso = iso;
+        document.getElementById("mvIsoRC").classList.toggle("active", iso === "RC");
+        document.getElementById("mvIsoRR").classList.toggle("active", iso === "RR");
+        resetMvcc();
+      };
+
+      window.setMvccRead = function (readNo) {
+        mvRead = readNo;
+        document.getElementById("mvRead1").classList.toggle("active", readNo === 1);
+        document.getElementById("mvRead2").classList.toggle("active", readNo === 2);
+        resetMvcc();
+      };
+
+      window.resetMvcc = function () {
+        mvIdx = -1;
+        mvDone = false;
+        renderMvcc();
+      };
+
+      window.stepMvcc = function () {
+        if (mvDone) return;
+        if (mvIdx < mvVersions.length - 1) {
+          mvIdx++;
+          const rv = getCurrentRV();
+          const res = evalRules(mvVersions[mvIdx].trx, rv);
+          if (res.canAccess) mvDone = true;
+          renderMvcc();
+        }
+      };
+
+      function renderMvcc() {
+        const rv = getCurrentRV();
+        document.getElementById("mvRvTitle").textContent = rv.title;
+        document.getElementById("mvRvFields").innerHTML = `
+          <div>m_ids = <strong>{${rv.m_ids.join(", ")}}</strong></div>
+          <div>min_trx_id = <strong>${rv.min}</strong></div>
+          <div>max_trx_id = <strong>${rv.max}</strong></div>
+          <div>creator_trx_id = <strong>${rv.creator}</strong></div>
+        `;
+
+        const stepBtn = document.getElementById("mvStepBtn");
+        stepBtn.disabled = mvDone;
+
+        // 渲染版本链
+        let chainHtml = "";
+        mvVersions.forEach((v, i) => {
+          let cls = v.cur ? "vnode cur" : "vnode undo";
+          let badge = "";
+          if (i < mvIdx) {
+            cls += " rejected";
+            badge = `<span class="pill red">✗ 不可见</span>`;
+          } else if (i === mvIdx) {
+            if (mvDone) {
+              cls += " matched";
+              badge = `<span class="pill green">✓ 命中返回！</span>`;
+            } else {
+              cls += " checking";
+              badge = `<span class="pill red">✗ 不满足 → 下一条</span>`;
+            }
+          }
+          chainHtml += `
+            <div class="${cls}">
+              <span><strong>[${v.tag} ${v.addr}]</strong> id=${v.id}, age=<strong>${v.age}</strong>, name=<strong>'${v.name}'</strong></span>
+              <span>trx_id=<strong>${v.trx}</strong> ${badge}</span>
+            </div>
+          `;
+          if (i < mvVersions.length - 1) {
+            chainHtml += `<div class="vchain-arrow">↓ roll_ptr → ${v.ptr}</div>`;
+          }
+        });
+        document.getElementById("mvChain").innerHTML = chainHtml;
+
+        // 渲染 4 条规则
+        const headline = document.getElementById("mvHeadline");
+        const explain = document.getElementById("mvExplain");
+        const rulesEl = document.getElementById("mvRules");
+
+        if (mvIdx === -1) {
+          headline.textContent = `准备开始：${mvIso} 模式下，事务 5 执行第 ${mvRead} 次快照读（SELECT * FROM t WHERE id = 30;）`;
+          rulesEl.innerHTML = `
+            <div class="rule-row"><span>① trx_id == creator_trx_id (${rv.creator})</span><span>待比对</span></div>
+            <div class="rule-row"><span>② trx_id &lt; min_trx_id (${rv.min})</span><span>待比对</span></div>
+            <div class="rule-row"><span>③ trx_id &gt;= max_trx_id (${rv.max})（未来事务）</span><span>待比对</span></div>
+            <div class="rule-row"><span>④ ${rv.min} &lt;= trx_id &lt; ${rv.max} 且不在 {${rv.m_ids.join(",")}}</span><span>待比对</span></div>
+          `;
+          explain.innerHTML = "点击「匹配下一条版本」，从版本链最顶部的当前行（<code>trx_id=4</code>）开始逐条代入判定。";
+        } else {
+          const cur = mvVersions[mvIdx];
+          const res = evalRules(cur.trx, rv);
+          rulesEl.innerHTML = `
+            <div class="rule-row ${res.r1 ? "pass" : "fail"}">
+              <span>① ${cur.trx} == ${rv.creator}（自己改的？）</span>
+              <span>${res.r1 ? "✅ 成立" : "✗ 不成立"}</span>
+            </div>
+            <div class="rule-row ${res.r2 ? "pass" : "fail"}">
+              <span>② ${cur.trx} &lt; ${rv.min}（早已提交？）</span>
+              <span>${res.r2 ? "✅ 成立（可读！）" : "✗ 不成立"}</span>
+            </div>
+            <div class="rule-row ${res.r3 ? "fail" : ""}">
+              <span>③ ${cur.trx} &gt;= ${rv.max}（快照后新开？）</span>
+              <span>${res.r3 ? "❌ 是未来事务" : "否"}</span>
+            </div>
+            <div class="rule-row ${res.r4 ? "pass" : "fail"}">
+              <span>④ ${cur.trx} 不在活跃集合 {${rv.m_ids.join(",")}} 中？</span>
+              <span>${res.r4 ? "✅ 不在（可读！）" : (rv.m_ids.includes(cur.trx) ? "✗ 仍在活跃中" : "不在此区间")}</span>
+            </div>
+          `;
+
+          if (res.canAccess) {
+            headline.textContent = `🎯 匹配命中！返回版本 [trx_id=${cur.trx}] → id=${cur.id}, age=${cur.age}, name='${cur.name}'`;
+            const extraNote = mvRead === 2
+              ? (mvIso === "RC"
+                ? "在 <strong>RC</strong> 下，第 2 次读重新生成了 ReadView（事务 3 已提交不在 m_ids 中），所以读到了事务 3 的新数据 <code>name='A3'</code>（不可重复读）。"
+                : "在 <strong>RR</strong> 下，第 2 次读直接复用第 1 次的 ReadView，所以依然命中 <code>trx_id=2</code> 的 <code>name='A30'</code>，完美保证<strong>可重复读</strong>！")
+              : "第 1 次读时事务 3、4 均未提交，因此跳过 trx_id=4 和 trx_id=3，命中早已提交的 <code>trx_id=2</code>。现在可以点上方「事务 5 第 2 次快照读」对比 RC 和 RR 的区别！";
+            explain.innerHTML = `<span class="pill green">✅ 终止匹配</span> <code>trx_id = ${cur.trx}</code> 满足规则②（<code>${cur.trx} &lt; min_trx_id(${rv.min})</code>），直接返回该版本。${extraNote}`;
+          } else {
+            headline.textContent = `比对第 ${mvIdx + 1} 条 [trx_id=${cur.trx}]：不可访问，继续顺着 DB_ROLL_PTR 往下找…`;
+            explain.innerHTML = `当前节点 <code>trx_id = ${cur.trx}</code> 位于活跃集合 <code>m_ids = {${rv.m_ids.join(", ")}}</code> 中（说明生成该 ReadView 时事务 ${cur.trx} 尚未提交），四条允许条件均不满足，点击「匹配下一条版本」继续往下查 Undo 链！`;
+          }
+        }
+      }
+
+      /* ======================== 7. 自测题展开与进度持久化 ======================== */
+      const MASTERY_KEY = "mysql_innodb_mastery_v1";
+
+      window.toggleAnswer = function (btn) {
+        const ans = btn.closest(".quiz-item").querySelector(".quiz-ans");
+        const open = ans.classList.toggle("open");
+        btn.textContent = open ? "收起解析" : "查看解析";
+      };
+
+      window.updateMastery = function () {
+        const items = document.querySelectorAll(".quiz-item");
+        const state = {};
+        let checked = 0;
+        items.forEach(el => {
+          const qid = el.dataset.qid;
+          const isChecked = el.querySelector("input[type='checkbox']").checked;
+          state[qid] = isChecked;
+          if (isChecked) checked++;
+        });
+        try { localStorage.setItem(MASTERY_KEY, JSON.stringify(state)); } catch (e) {}
+        document.getElementById("mastery-text").textContent = `${checked} / ${items.length}`;
+        document.getElementById("mastery-fill").style.width = `${(checked / items.length) * 100}%`;
+      };
+
+      function loadMastery() {
+        try {
+          const raw = localStorage.getItem(MASTERY_KEY);
+          if (raw) {
+            const state = JSON.parse(raw);
+            document.querySelectorAll(".quiz-item").forEach(el => {
+              if (state[el.dataset.qid]) el.querySelector("input[type='checkbox']").checked = true;
+            });
+          }
+        } catch (e) {}
+        updateMastery();
+      }
+
+      // 初始化
+      renderTx();
+      renderMvcc();
+      loadMastery();
+      route();
+    })();
+  </script>
+</body>
+</html>
