@@ -17,11 +17,11 @@ window.NOTES = [
     id: 'mysql-innodb',
     title: 'MySQL InnoDB 引擎学习笔记（6.1 ~ 6.4）',
     kicker: '数据库 · InnoDB 引擎',
-    desc: '逻辑存储五层结构、内存四大核心区、磁盘结构与后台线程、事务 ACID（Redo/Undo 与 WAL）及 MVCC（隐藏字段、版本链、ReadView），附事务流与 MVCC 双互动模拟器与 10 题打卡。',
+    desc: '10 张矢量图解串联逻辑存储五层结构、内存四大区、磁盘与后台线程、Redo/Undo（WAL）及 MVCC（隐藏字段、版本链、ReadView），附双互动模拟器、10 道高频面试题与 10 题打卡。',
     href: 'notes/mysql-innodb-notes.html',
     tags: ['数据库', 'MySQL', 'InnoDB', 'MVCC', '面试'],
     added: '2026-12-03',
-    minutes: '7 章 · 约 40 分钟'
+    minutes: '7 章 · 约 45 分钟'
   },
   {
     id: 'linux-basics',

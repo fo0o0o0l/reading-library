@@ -449,6 +449,51 @@
     }
     .mini-card p, .mini-card ul { font-size: 13.6px; margin-bottom: 0; }
 
+    /* 四事务时间线表与演进步奏卡 */
+    .tl-table th, .tl-table td { text-align: center; font-size: 13px; padding: 8px 10px; }
+    .tl-table td.tl-t { font-family: Consolas, monospace; font-weight: 800; color: var(--accent); background: var(--bg-subtle); width: 52px; }
+    .tl-table td.tl-act-mod { background: var(--orange-soft); color: var(--orange); font-weight: 700; }
+    .tl-table td.tl-act-cmt { background: var(--green-soft); color: var(--green); font-weight: 700; }
+    .tl-table td.tl-act-read { background: var(--purple-soft); color: var(--purple); font-weight: 800; }
+    .tl-table td.tl-note { text-align: left; font-size: 12.5px; color: var(--text-muted); }
+
+    .evo-step {
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 14px 16px;
+      margin: 12px 0;
+      background: var(--bg-stage);
+    }
+    .evo-head {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      font-size: 14.5px; font-weight: 800; color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+    .evo-mini {
+      display: flex; flex-direction: column; gap: 6px; margin-top: 8px;
+    }
+
+    /* 面试考点卡片 */
+    .interview-card {
+      border: 1.5px solid var(--border-color);
+      border-left: 4px solid var(--purple);
+      border-radius: 11px;
+      padding: 15px 17px;
+      margin-bottom: 13px;
+      background: var(--bg-subtle);
+    }
+    .interview-q {
+      font-size: 15px; font-weight: 800; color: var(--text-primary);
+      margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .interview-a { font-size: 13.8px; color: var(--text-secondary); line-height: 1.75; }
+    .interview-a p { margin: 6px 0; }
+    .interview-a ul, .interview-a ol { margin: 6px 0 4px; }
+    .interview-tip {
+      margin-top: 8px; padding: 7px 11px; border-radius: 7px;
+      background: var(--accent-soft); color: var(--text-primary); font-size: 13px;
+    }
+
     /* 图解舞台与嵌套层级 */
     .stage {
       background: var(--bg-stage);
@@ -459,6 +504,28 @@
       overflow-x: auto;
     }
     .stage-title { font-size: 12px; font-weight: 700; color: var(--text-muted); margin-bottom: 10px; }
+
+    /* 高清矢量 SVG 图解容器（自适应浅/深主题） */
+    .svg-box {
+      background: var(--bg-stage);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 16px 14px 12px;
+      margin: 14px 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+    .svg-box svg {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+    .svg-caption {
+      font-size: 12.6px;
+      color: var(--text-muted);
+      margin-top: 9px;
+    }
 
     .flow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
     .node {
@@ -793,22 +860,22 @@
 
         <div class="entry-card" data-doc="06">
           <div class="entry-top"><span class="entry-num">06</span><span class="entry-sec">6.4.4 ~ 6.4.5</span></div>
-          <h3>MVCC 核心：ReadView 与 RC/RR 推演</h3>
-          <p>吃透 ReadView 4 字段与 4 条匹配规则，亲手步进模拟 PDF 事务 2~5 在 RC 与 RR 下的两次快照读，收束 ACID 全景图。</p>
+          <h3>MVCC 核心：ReadView、RC/RR 推演与面试考点</h3>
+          <p>手把手算出 ReadView 4 个数字的来源，静态对照 + 步进模拟 RC/RR 两次快照读，附 5 道 MVCC 高频面试口述模板。</p>
           <div class="entry-tags">
-            <span class="pill purple">ReadView 4 规则</span>
-            <span class="pill green">RC vs RR</span>
+            <span class="pill purple">ReadView 推导</span>
             <span class="pill orange">🧪 MVCC 步进器</span>
+            <span class="pill red">🎯 面试考点</span>
           </div>
         </div>
 
         <div class="entry-card" data-doc="07">
-          <div class="entry-top"><span class="entry-num">07</span><span class="entry-sec">复盘与自测</span></div>
-          <h3>易混避坑、参数速查与课后自测</h3>
-          <p>8 张 InnoDB 高频易混概念避坑卡片（含 PDF 两处笔误提示）、核心参数与诊断命令一页速查，以及 10 道概念自测题打卡。</p>
+          <div class="entry-top"><span class="entry-num">07</span><span class="entry-sec">复盘 · 面试 · 自测</span></div>
+          <h3>避坑、面试考点、速查与课后自测</h3>
+          <p>8 张易混概念避坑卡 + 5 道 InnoDB 架构/事务高频面试题（含 2PC/Binlog 对比）+ 核心参数速查 + 10 题打卡。</p>
           <div class="entry-tags">
-            <span class="pill red">8 大易混避坑</span>
-            <span class="pill blue">参数命令速查</span>
+            <span class="pill red">🎯 面试必背</span>
+            <span class="pill blue">参数速查</span>
             <span class="pill green">10 题打卡</span>
           </div>
         </div>
@@ -847,8 +914,8 @@
           <li><a href="#doc-03" data-doc="03"><span class="nav-num">03</span>磁盘结构与后台线程</a></li>
           <li><a href="#doc-04" data-doc="04"><span class="nav-num">04</span>事务原理：Redo 与 Undo</a></li>
           <li><a href="#doc-05" data-doc="05"><span class="nav-num">05</span>MVCC 基石：隐藏字段与版本链</a></li>
-          <li><a href="#doc-06" data-doc="06"><span class="nav-num">06</span>MVCC 核心：ReadView 与推演</a></li>
-          <li><a href="#doc-07" data-doc="07"><span class="nav-num">07</span>避坑、速查与课后自测</a></li>
+          <li><a href="#doc-06" data-doc="06"><span class="nav-num">06</span>ReadView、推演与面试考点</a></li>
+          <li><a href="#doc-07" data-doc="07"><span class="nav-num">07</span>避坑、面试、速查与自测</a></li>
         </ul>
 
         <div class="sidebar-footer">
@@ -873,53 +940,149 @@
           <p class="doc-sub">对应讲义：6.1 逻辑存储结构　·　目标：建立“表空间 → 段 → 区 → 页 → 行”的空间层级心智模型</p>
 
           <section class="card-sec">
-            <h2><span class="num">1.1</span>五层嵌套全景图：数据到底怎么一层层装进 <code>.ibd</code> 的？</h2>
+            <h2><span class="num">1.1</span>逻辑存储结构展开图（对标 PDF 经典图示）</h2>
             <p>
-              可以把 InnoDB 的存储想象成一座图书馆：<strong>表空间</strong>是一栋楼，<strong>段</strong>是按用途划分的楼层区（索引区/数据区/回滚区），<strong>区</strong>是一排排连在一起的书架（1MB），<strong>页</strong>是书架上的每一格（16KB，每次读写最少搬一整格），<strong>行</strong>才是格子里放着的一本本书（每条记录）。
+              InnoDB 把磁盘上的 <code>.ibd</code> 表空间从大到小拆成 <strong>5 级结构</strong>（顺着下方红色放大箭头看，一层拆一层）：
             </p>
 
-            <div class="stage">
-              <div class="stage-title">InnoDB 五层逻辑存储结构（由外到内严格嵌套）</div>
-              <div class="nest-box nest-l1">
-                <div class="nest-head"><span class="pill purple">第 1 层</span> 表空间 Tablespace（<code>xxx.ibd</code>）</div>
-                <div class="nest-sub">最高层逻辑容器。开启 <code>innodb_file_per_table</code>（MySQL 8.0 默认开启）后，每张表独占一个独立的 <code>.ibd</code> 文件，存放该表的记录与索引。</div>
-                <div class="nest-box nest-l2">
-                  <div class="nest-head"><span class="pill blue">第 2 层</span> 段 Segment（数据段 / 索引段 / 回滚段）</div>
-                  <div class="nest-sub">InnoDB 是索引组织表：<strong>数据段</strong>（Leaf node segment）= B+ 树叶子节点，<strong>索引段</strong>（Non-leaf node segment）= B+ 树非叶子节点，<strong>回滚段</strong>（Rollback segment）= 存放 Undo Log。一个段管理多个区。</div>
-                  <div class="nest-box nest-l3">
-                    <div class="nest-head"><span class="pill orange">第 3 层</span> 区 Extent（固定大小 = 1 MB）</div>
-                    <div class="nest-sub">表空间的分配单元。每个区正好包含 <strong>64 个物理连续的页</strong>（<code>64 × 16KB = 1024KB = 1MB</code>）。为保证页的连续性、减少磁盘寻道，InnoDB 每次向磁盘申请 <strong>4 ~ 5 个区</strong>。</div>
-                    <div class="nest-box nest-l4">
-                      <div class="nest-head"><span class="pill green">第 4 层</span> 页 Page（默认大小 = 16 KB）</div>
-                      <div class="nest-sub"><strong>InnoDB 磁盘管理的最小读写单元</strong>！哪怕只查 1 行数据，也要把该行所在的整页 16KB 读进内存（Buffer Pool）。页与页之间通过双向指针相连（呼应《02.SQL优化》里的页分裂与页合并）。</div>
-                      <div class="nest-box nest-l5">
-                        <div class="nest-head"><span class="pill red">第 5 层</span> 行 Row（按行存放记录 + 隐藏字段）</div>
-                        <div class="nest-sub">每条记录除业务列外，默认携带两个事务级隐藏字段（无主键时再多 1 个隐藏主键 <code>DB_ROW_ID</code>）：</div>
-                        <div class="row-strip">
-                          <span class="row-cell hid">Trx_id（最近修改事务ID）</span>
-                          <span class="row-cell hid">Roll_pointer（回滚指针 → Undo）</span>
-                          <span class="row-cell opt">Row_id（仅无主键时生成）</span>
-                          <span class="row-cell">col1</span>
-                          <span class="row-cell">col2</span>
-                          <span class="row-cell">...</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <!-- SVG 1：完全还原 PDF 经典“放大展开”逻辑存储结构图 -->
+            <div class="svg-box">
+              <svg viewBox="0 0 880 390" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="InnoDB 逻辑存储结构展开图">
+                <defs>
+                  <marker id="arr-red1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)"/>
+                  </marker>
+                </defs>
+
+                <!-- 1. Tablespace（左上） -->
+                <text x="108" y="24" text-anchor="middle" font-size="13" font-weight="800" fill="var(--text-primary)">Tablespace（表空间 .ibd）</text>
+                <rect x="26" y="34" width="164" height="148" rx="10" fill="var(--orange-soft)" stroke="var(--orange)" stroke-width="1.8"/>
+                <rect x="42" y="48" width="132" height="34" rx="6" fill="var(--orange)" opacity="0.9"/>
+                <text x="108" y="70" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Segment（段）</text>
+                <rect x="42" y="92" width="132" height="34" rx="6" fill="var(--orange)" opacity="0.9"/>
+                <text x="108" y="114" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Segment（段）</text>
+                <rect x="42" y="136" width="132" height="34" rx="6" fill="var(--orange)" opacity="0.9"/>
+                <text x="108" y="158" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">Segment（段）</text>
+
+                <!-- 箭头 1：Segment 放大展开 -->
+                <line x1="176" y1="65" x2="232" y2="65" stroke="var(--red)" stroke-width="2.2" marker-end="url(#arr-red1)"/>
+
+                <!-- 2. Segment（中上） -->
+                <text x="342" y="24" text-anchor="middle" font-size="13" font-weight="800" fill="var(--text-primary)">Segment（数据/索引/回滚段）</text>
+                <rect x="238" y="34" width="208" height="122" rx="10" fill="var(--bg-surface)" stroke="var(--orange)" stroke-width="1.8"/>
+                <rect x="252" y="48" width="84" height="40" rx="6" fill="var(--orange-soft)" stroke="var(--orange)"/>
+                <text x="294" y="73" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--orange)">Extent</text>
+                <rect x="348" y="48" width="84" height="40" rx="6" fill="var(--orange-soft)" stroke="var(--orange)"/>
+                <text x="390" y="73" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--orange)">Extent</text>
+                <rect x="252" y="100" width="84" height="40" rx="6" fill="var(--orange-soft)" stroke="var(--orange)"/>
+                <text x="294" y="125" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--orange)">Extent</text>
+                <rect x="348" y="100" width="84" height="40" rx="6" fill="var(--orange-soft)" stroke="var(--orange)"/>
+                <text x="390" y="125" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--orange)">Extent</text>
+
+                <!-- 箭头 2：Extent 放大展开 -->
+                <line x1="434" y1="68" x2="490" y2="68" stroke="var(--red)" stroke-width="2.2" marker-end="url(#arr-red1)"/>
+
+                <!-- 3. Extent 1M（右侧大块：4x5 网格 page + ...... 64） -->
+                <text x="615" y="24" text-anchor="middle" font-size="13" font-weight="800" fill="var(--purple)">Extent（区 · 固定 1 MB = 64 页）</text>
+                <rect x="496" y="34" width="238" height="224" rx="10" fill="var(--purple-soft)" stroke="var(--purple)" stroke-width="1.8"/>
+                <!-- 4 行 × 4 列 page 示意 -->
+                <g font-size="11" font-weight="700" fill="var(--purple)" text-anchor="middle">
+                  <rect x="508" y="46" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="532" y="63">page</text>
+                  <rect x="563" y="46" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="587" y="63">page</text>
+                  <rect x="618" y="46" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="642" y="63">page</text>
+                  <rect x="673" y="46" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="697" y="63">page</text>
+
+                  <rect x="508" y="80" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="532" y="97">page</text>
+                  <rect x="563" y="80" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="587" y="97">page</text>
+                  <rect x="618" y="80" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="642" y="97">page</text>
+                  <rect x="673" y="80" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="697" y="97">page</text>
+
+                  <rect x="508" y="114" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="532" y="131">page</text>
+                  <rect x="563" y="114" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="587" y="131">page</text>
+                  <rect x="618" y="114" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="642" y="131">page</text>
+                  <rect x="673" y="114" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="697" y="131">page</text>
+
+                  <rect x="508" y="148" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="532" y="165">page</text>
+                  <rect x="563" y="148" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="587" y="165">page</text>
+                  <rect x="618" y="148" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="642" y="165">page</text>
+                  <rect x="673" y="148" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="697" y="165">page</text>
+
+                  <!-- 被选中的高亮页 -->
+                  <rect x="508" y="182" width="48" height="26" rx="4" fill="var(--purple)" stroke="var(--purple)"/><text x="532" y="199" fill="#ffffff">page</text>
+                  <rect x="563" y="182" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="587" y="199">page</text>
+                  <rect x="618" y="182" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="642" y="199">page</text>
+                  <rect x="673" y="182" width="48" height="26" rx="4" fill="var(--bg-surface)" stroke="var(--purple)"/><text x="697" y="199">page</text>
+                </g>
+                <text x="615" y="238" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--purple)">…… 共 64 个连续页（16KB × 64）</text>
+
+                <!-- 右侧图例框 -->
+                <rect x="748" y="54" width="118" height="148" rx="8" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+                <text x="760" y="78" font-size="11.5" font-weight="800" fill="var(--text-primary)">五层对照</text>
+                <text x="760" y="102" font-size="11.5" fill="var(--text-secondary)">• Tablespace 表空间</text>
+                <text x="760" y="124" font-size="11.5" fill="var(--text-secondary)">• Segment 段</text>
+                <text x="760" y="146" font-size="11.5" fill="var(--text-secondary)">• Extent 区 (1M)</text>
+                <text x="760" y="168" font-size="11.5" fill="var(--text-secondary)">• Page 页 (16K)</text>
+                <text x="760" y="190" font-size="11.5" fill="var(--text-secondary)">• Row 行 (记录)</text>
+
+                <!-- 箭头 3：单个 page 向左下展开到 Page 16K -->
+                <path d="M 508 195 L 478 195 L 478 286 L 452 286" fill="none" stroke="var(--red)" stroke-width="2.2" marker-end="url(#arr-red1)"/>
+
+                <!-- 4. Page 16K（中下） -->
+                <text x="342" y="206" text-anchor="middle" font-size="13" font-weight="800" fill="var(--green)">Page（页 · 最小单元 16 KB）</text>
+                <rect x="238" y="216" width="208" height="154" rx="10" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.8"/>
+                <g font-size="11.5" font-weight="700" fill="var(--green)" text-anchor="middle">
+                  <rect x="252" y="230" width="54" height="32" rx="5" fill="var(--green)"/><text x="279" y="250" fill="#ffffff">Row</text>
+                  <rect x="315" y="230" width="54" height="32" rx="5" fill="var(--bg-surface)" stroke="var(--green)"/><text x="342" y="250">Row</text>
+                  <rect x="378" y="230" width="54" height="32" rx="5" fill="var(--bg-surface)" stroke="var(--green)"/><text x="405" y="250">Row</text>
+
+                  <rect x="252" y="272" width="54" height="32" rx="5" fill="var(--bg-surface)" stroke="var(--green)"/><text x="279" y="292">Row</text>
+                  <rect x="315" y="272" width="54" height="32" rx="5" fill="var(--bg-surface)" stroke="var(--green)"/><text x="342" y="292">Row</text>
+                  <rect x="378" y="272" width="54" height="32" rx="5" fill="var(--bg-surface)" stroke="var(--green)"/><text x="405" y="292">Row</text>
+
+                  <rect x="252" y="314" width="54" height="32" rx="5" fill="var(--bg-surface)" stroke="var(--green)"/><text x="279" y="334">Row</text>
+                  <rect x="315" y="314" width="54" height="32" rx="5" fill="var(--bg-surface)" stroke="var(--green)"/><text x="342" y="334">Row</text>
+                  <rect x="378" y="314" width="54" height="32" rx="5" fill="var(--bg-surface)" stroke="var(--green)"/><text x="405" y="334">Row</text>
+                </g>
+                <text x="342" y="362" text-anchor="middle" font-size="11" fill="var(--green)">……（页间用双向指针相连）</text>
+
+                <!-- 箭头 4：单个 Row 向左展开 -->
+                <line x1="250" y1="246" x2="196" y2="246" stroke="var(--red)" stroke-width="2.2" marker-end="url(#arr-red1)"/>
+
+                <!-- 5. Row（左下） -->
+                <text x="108" y="206" text-anchor="middle" font-size="13" font-weight="800" fill="var(--accent)">Row（数据行 + 隐藏列）</text>
+                <rect x="26" y="216" width="164" height="154" rx="10" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="1.8"/>
+                <rect x="38" y="226" width="140" height="22" rx="4" fill="var(--red-soft)" stroke="var(--red)"/>
+                <text x="108" y="241" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--red)">Trx_id（事务ID）</text>
+                <rect x="38" y="253" width="140" height="22" rx="4" fill="var(--red-soft)" stroke="var(--red)"/>
+                <text x="108" y="268" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--red)">Roll_pointer（回滚指针）</text>
+                <rect x="38" y="280" width="140" height="21" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+                <text x="108" y="295" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">col1（业务字段）</text>
+                <rect x="38" y="306" width="140" height="21" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+                <text x="108" y="321" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">col2（业务字段）</text>
+                <rect x="38" y="332" width="140" height="21" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+                <text x="108" y="347" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">col3 / ……</text>
+              </svg>
+              <div class="svg-caption">图 1：InnoDB 逻辑存储结构放大展开图（Tablespace → Segment → Extent 1M → Page 16K → Row）</div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th style="width:20%;">层级</th><th style="width:18%;">默认规格</th><th>一句话抓核心（为什么这样设计？）</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>表空间 Tablespace</strong></td><td>1 表 = 1 个 <code>.ibd</code></td><td>开启 <code>innodb_file_per_table</code>（8.0 默认）后每表独立文件，删表直接释放磁盘。</td></tr>
+                  <tr><td><strong>段 Segment</strong></td><td>数据 / 索引 / 回滚段</td><td>数据段 = B+ 树叶子节点；索引段 = 非叶子节点；回滚段 = 存放 Undo Log。</td></tr>
+                  <tr><td><strong>区 Extent</strong></td><td><strong>1 MB</strong>（= 64 页）</td><td>每次向磁盘申请 <strong>4~5 个区</strong>，保证 64 个页物理连续，减少磁盘随机寻道 I/O。</td></tr>
+                  <tr><td><strong>页 Page</strong></td><td><strong>16 KB</strong>（最小单元）</td><td>磁盘读写最小单位，查 1 行也按 16KB 整页读进 Buffer Pool（利用空间局部性）。</td></tr>
+                  <tr><td><strong>行 Row</strong></td><td>业务列 + 2~3 隐藏列</td><td>必带 <code>Trx_id</code>（谁改了我）和 <code>Roll_pointer</code>（改前啥样，供 MVCC 回溯）；无主键时再加 <code>Row_id</code>。</td></tr>
+                </tbody>
+              </table>
             </div>
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">1.2</span>记住三个关键数字与设计动机</h2>
-            <div class="kv">
-              <div><b>页 = 16 KB（最小 I/O 单元）</b>操作系统和硬盘读写成块更快。按 16KB 整页读取，顺便把相邻主键记录也带进内存，利用了“空间局部性”，后续范围扫描直接命中内存。</div>
-              <div><b>区 = 1 MB（= 64 个连续页）</b>如果每次零散申请单个 16KB 页，同一张表的数据会在磁盘上东一块西一块（随机 I/O）。按 1MB 的“区”成片申请，才能保证双向链表遍历时尽量是顺序 I/O。</div>
-              <div><b>行内两隐藏列 = MVCC 伏笔</b><code>Trx_id</code> 记“谁最后改了我”，<code>Roll_pointer</code> 指“改之前我长啥样（Undo Log 地址）”。第 05、06 章讲 MVCC 全靠它俩！</div>
-            </div>
-
-            <h3>精简验证命令：查看本机表空间开关与页大小</h3>
+            <h2><span class="num">1.2</span>精简验证命令：查看本机表空间开关与页大小</h2>
             <div class="code-block">
               <div class="code-head">
                 <span class="src">SQL · 验证独立表空间开关与默认页大小</span>
@@ -942,28 +1105,95 @@
           <p class="doc-sub">对应讲义：6.2.1 概述 &amp; 6.2.2 内存结构　·　目标：理解 InnoDB 如何用内存缓冲化解磁盘 I/O 瓶颈</p>
 
           <section class="card-sec">
-            <h2><span class="num">2.1</span>为什么要有庞大的内存结构？</h2>
+            <h2><span class="num">2.1</span>InnoDB 全景架构图（本章聚焦左侧「内存结构」）</h2>
             <p>
-              内存读写速度是机械/固态硬盘的成百上千倍。如果每条 <code>SELECT / UPDATE</code> 都直接去读写磁盘上的 <code>.ibd</code>，数据库瞬间就会被 I/O 拖垮。因此 InnoDB 把架构分成左右两大半：<strong>左侧内存结构</strong>负责扛住高频读写，<strong>右侧磁盘结构</strong>负责持久化兜底，中间靠<strong>后台线程</strong>异步搬运。
+              内存比硬盘快成百上千倍，InnoDB 用<strong>左侧内存区</strong>扛高频读写，用<strong>右侧磁盘区</strong>做持久化，中间靠<strong>后台线程</strong>异步搬运。先看全貌再逐个击破：
             </p>
 
-            <div class="grid-4">
-              <div class="mini-card">
-                <h4>1. Buffer Pool <span class="pill blue">占比最大</span></h4>
-                <p>缓存磁盘数据页、索引页、Undo 页、锁信息等，通常占专用服务器 <strong>80%</strong> 物理内存。</p>
-              </div>
-              <div class="mini-card">
-                <h4>2. Change Buffer <span class="pill orange">写缓冲</span></h4>
-                <p>专门缓存<strong>非唯一二级索引页</strong>的 DML 变更，避免每次改二级索引都随机读盘。</p>
-              </div>
-              <div class="mini-card">
-                <h4>3. 自适应哈希 AHI <span class="pill purple">自动提速</span></h4>
-                <p>监控高频等值查询，自动为热点索引页建立内存 Hash 表，无需人工建索引。</p>
-              </div>
-              <div class="mini-card">
-                <h4>4. Log Buffer <span class="pill green">日志缓冲</span></h4>
-                <p>暂存要落盘的 Redo/Undo 日志（默认 <strong>16MB</strong>），按策略顺序刷进磁盘日志文件。</p>
-              </div>
+            <!-- SVG 2：InnoDB 左内存 / 中线程 / 右磁盘 全景架构图 -->
+            <div class="svg-box">
+              <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="InnoDB 左内存、中线程、右磁盘全景架构图">
+                <defs>
+                  <marker id="arr-blue2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/>
+                  </marker>
+                  <marker id="arr-gray2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)"/>
+                  </marker>
+                </defs>
+
+                <!-- 左侧：内存结构（本章高亮实线） -->
+                <rect x="16" y="16" width="388" height="308" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.2"/>
+                <text x="210" y="40" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--accent)">In-Memory Structures（内存结构 · 本章重点）</text>
+
+                <!-- Buffer Pool -->
+                <rect x="32" y="54" width="356" height="114" rx="9" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="1.6"/>
+                <text x="48" y="75" font-size="13" font-weight="800" fill="var(--text-primary)">1. Buffer Pool（缓冲池 · 建议占 80% 物理内存）</text>
+                <rect x="46" y="86" width="76" height="30" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="84" y="105" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">Index Page</text>
+                <rect x="130" y="86" width="76" height="30" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="168" y="105" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">Data Page</text>
+                <rect x="214" y="86" width="76" height="30" rx="5" fill="var(--orange-soft)" stroke="var(--orange)"/><text x="252" y="105" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--orange)">Undo Page</text>
+                <rect x="298" y="86" width="76" height="30" rx="5" fill="var(--red-soft)" stroke="var(--red)"/><text x="336" y="105" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--red)">Lock Info</text>
+                <text x="48" y="138" font-size="11.5" fill="var(--text-secondary)">页状态：free（空闲）→ clean（干净）→ dirty（脏页，待刷盘）</text>
+                <text x="48" y="156" font-size="11" fill="var(--text-muted)">增删改查一律先操作这里，无则从磁盘按 16KB 页加载</text>
+
+                <!-- Change Buffer + AHI -->
+                <rect x="32" y="178" width="172" height="68" rx="9" fill="var(--orange-soft)" stroke="var(--orange)" stroke-width="1.5"/>
+                <text x="118" y="199" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--orange)">2. Change Buffer</text>
+                <text x="118" y="218" text-anchor="middle" font-size="11" fill="var(--text-secondary)">缓写非唯一二级索引</text>
+                <text x="118" y="235" text-anchor="middle" font-size="11" fill="var(--text-secondary)">未来读盘时再 Merge</text>
+
+                <rect x="216" y="178" width="172" height="68" rx="9" fill="var(--purple-soft)" stroke="var(--purple)" stroke-width="1.5"/>
+                <text x="302" y="199" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--purple)">3. Adaptive Hash Index</text>
+                <text x="302" y="218" text-anchor="middle" font-size="11" fill="var(--text-secondary)">热点等值自动建 Hash</text>
+                <text x="302" y="235" text-anchor="middle" font-size="11" fill="var(--text-secondary)">系统自管，无需干预</text>
+
+                <!-- Log Buffer -->
+                <rect x="32" y="256" width="356" height="54" rx="9" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.5"/>
+                <text x="48" y="277" font-size="12.5" font-weight="800" fill="var(--green)">4. Log Buffer（日志缓冲区 · 默认 16 MB）</text>
+                <text x="48" y="297" font-size="11.5" fill="var(--text-secondary)">暂存 Redo / Undo 日志，按 flush_log_at_trx_commit 策略顺序刷盘</text>
+
+                <!-- 中间桥梁：后台线程 -->
+                <rect x="424" y="106" width="106" height="128" rx="10" fill="var(--bg-surface)" stroke="var(--purple)" stroke-dasharray="5,3" stroke-width="1.5"/>
+                <text x="477" y="128" text-anchor="middle" font-size="12" font-weight="800" fill="var(--purple)">后台线程</text>
+                <text x="477" y="150" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Master</text>
+                <text x="477" y="170" text-anchor="middle" font-size="11" fill="var(--text-secondary)">IO Thread</text>
+                <text x="477" y="190" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Page Cleaner</text>
+                <text x="477" y="210" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Purge</text>
+                <text x="477" y="227" text-anchor="middle" font-size="10" fill="var(--text-muted)">（第 03 章详拆）</text>
+
+                <line x1="404" y1="140" x2="422" y2="140" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-blue2)"/>
+                <line x1="530" y1="140" x2="550" y2="140" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-blue2)"/>
+                <line x1="550" y1="196" x2="532" y2="196" stroke="var(--text-muted)" stroke-width="1.8" marker-end="url(#arr-gray2)"/>
+                <line x1="424" y1="196" x2="406" y2="196" stroke="var(--text-muted)" stroke-width="1.8" marker-end="url(#arr-gray2)"/>
+                <line x1="388" y1="284" x2="550" y2="284" stroke="var(--green)" stroke-width="2" marker-end="url(#arr-blue2)"/>
+
+                <!-- 右侧：磁盘结构（虚线弱化，第 03 章展开） -->
+                <rect x="554" y="16" width="310" height="308" rx="12" fill="var(--bg-surface)" stroke="var(--border-color)" stroke-dasharray="6,4" stroke-width="1.8"/>
+                <text x="709" y="40" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--text-muted)">On-Disk Structures（磁盘结构 · 第 03 章）</text>
+
+                <rect x="570" y="54" width="278" height="34" rx="6" fill="var(--bg-subtle)" stroke="var(--border-color)"/>
+                <text x="709" y="76" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-primary)">System Tablespace（ibdata1）</text>
+
+                <rect x="570" y="96" width="278" height="34" rx="6" fill="var(--bg-subtle)" stroke="var(--border-color)"/>
+                <text x="709" y="118" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-primary)">File-Per-Table（表名.ibd）</text>
+
+                <rect x="570" y="138" width="134" height="34" rx="6" fill="var(--bg-subtle)" stroke="var(--border-color)"/>
+                <text x="637" y="160" text-anchor="middle" font-size="11.5" fill="var(--text-secondary)">General Tablespace</text>
+
+                <rect x="714" y="138" width="134" height="34" rx="6" fill="var(--bg-subtle)" stroke="var(--border-color)"/>
+                <text x="781" y="160" text-anchor="middle" font-size="11.5" fill="var(--text-secondary)">Temp Tablespace</text>
+
+                <rect x="570" y="180" width="278" height="34" rx="6" fill="var(--orange-soft)" stroke="var(--orange)"/>
+                <text x="709" y="202" text-anchor="middle" font-size="12" font-weight="700" fill="var(--orange)">Undo Tablespaces（undo_001 / 002）</text>
+
+                <rect x="570" y="222" width="278" height="34" rx="6" fill="var(--purple-soft)" stroke="var(--purple)"/>
+                <text x="709" y="244" text-anchor="middle" font-size="12" font-weight="700" fill="var(--purple)">Doublewrite Buffer（双写防半页写）</text>
+
+                <rect x="570" y="264" width="278" height="44" rx="6" fill="var(--red-soft)" stroke="var(--red)"/>
+                <text x="709" y="284" text-anchor="middle" font-size="12" font-weight="800" fill="var(--red)">Redo Log（ib_logfile0 / 1 循环写）</text>
+                <text x="709" y="301" text-anchor="middle" font-size="10.8" fill="var(--text-secondary)">顺序追加写，崩溃恢复兜底</text>
+              </svg>
+              <div class="svg-caption">图 2：InnoDB 体系全景架构图（左侧 4 大内存区 + 中间后台线程 + 右侧 7 大磁盘结构）</div>
             </div>
           </section>
 
@@ -1002,72 +1232,117 @@
           <section class="card-sec">
             <h2><span class="num">2.3</span>Change Buffer（更改缓冲区）与自适应哈希 AHI</h2>
 
-            <div class="grid-2">
-              <div class="mini-card">
-                <h4>Change Buffer 工作流 <span class="pill orange">减少随机 I/O</span></h4>
-                <p>对<strong>非唯一二级索引</strong>做增删改时，如果目标索引页当前<strong>不在 Buffer Pool 里</strong>：</p>
-                <ol style="margin-top:6px;">
-                  <li><strong>不立即读盘</strong>，先把变更动作记进 Change Buffer；</li>
-                  <li>等未来有查询真正读取这个数据页时，把页加载进 Buffer Pool，顺便把 Change Buffer 里的变更<strong>合并（merge）</strong>进去；</li>
-                  <li>最终由后台线程把合并后的脏页刷回磁盘。</li>
-                </ol>
-              </div>
-              <div class="mini-card">
-                <h4>Adaptive Hash Index（AHI） <span class="pill purple">热查询加速</span></h4>
-                <p>虽然 InnoDB 不支持手动创建 Hash 索引，但它会在内存里盯着你的查询：</p>
-                <ul style="margin-top:6px;">
-                  <li>B+ 树查找一般需要 3~4 次页匹配，Hash 等值查找只需 <strong>1 次定位</strong>；</li>
-                  <li>一旦发现某张表的某些页被高频做<strong>等值查询</strong>，自动在内存里为其建 Hash 索引；</li>
-                  <li>注意：Hash 依然<strong>不适合范围查询和模糊匹配</strong>，仅优化等值热点。</li>
-                </ul>
-              </div>
+            <!-- SVG 3：Change Buffer 对比图（非唯一二级索引 vs 唯一索引） -->
+            <div class="svg-box">
+              <svg viewBox="0 0 860 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Change Buffer 工作流与唯一索引对比图">
+                <defs>
+                  <marker id="arr-org3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--orange)"/>
+                  </marker>
+                  <marker id="arr-red3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)"/>
+                  </marker>
+                </defs>
+
+                <!-- 上路：非唯一二级索引 -->
+                <rect x="14" y="14" width="832" height="90" rx="10" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.4"/>
+                <text x="28" y="36" font-size="12.5" font-weight="800" fill="var(--green)">✅ 场景 A：修改「非唯一二级索引」且目标页不在 Buffer Pool（Change Buffer 生效！）</text>
+                <rect x="28" y="48" width="136" height="42" rx="7" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+                <text x="96" y="73" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-primary)">执行 INSERT/UPDATE</text>
+                <line x1="166" y1="69" x2="196" y2="69" stroke="var(--orange)" stroke-width="2" marker-end="url(#arr-org3)"/>
+
+                <rect x="202" y="48" width="194" height="42" rx="7" fill="var(--orange-soft)" stroke="var(--orange)" stroke-width="1.6"/>
+                <text x="299" y="66" text-anchor="middle" font-size="12" font-weight="800" fill="var(--orange)">先写入 Change Buffer</text>
+                <text x="299" y="83" text-anchor="middle" font-size="11" fill="var(--text-secondary)">无需立刻随机读盘！</text>
+                <line x1="398" y1="69" x2="430" y2="69" stroke="var(--orange)" stroke-width="2" marker-end="url(#arr-org3)"/>
+
+                <rect x="436" y="48" width="212" height="42" rx="7" fill="var(--accent-soft)" stroke="var(--accent)"/>
+                <text x="542" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">未来查该页时读入 Buffer Pool</text>
+                <text x="542" y="83" text-anchor="middle" font-size="11" fill="var(--text-secondary)">顺便把变更 Merge 合并进页</text>
+                <line x1="650" y1="69" x2="682" y2="69" stroke="var(--orange)" stroke-width="2" marker-end="url(#arr-org3)"/>
+
+                <rect x="688" y="48" width="144" height="42" rx="7" fill="var(--bg-surface)" stroke="var(--green)"/>
+                <text x="760" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="var(--green)">后台异步刷盘</text>
+                <text x="760" y="83" text-anchor="middle" font-size="11" fill="var(--text-secondary)">省掉大量随机 I/O</text>
+
+                <!-- 下路：唯一索引 -->
+                <rect x="14" y="118" width="832" height="88" rx="10" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.4"/>
+                <text x="28" y="140" font-size="12.5" font-weight="800" fill="var(--red)">❌ 场景 B：修改「唯一索引」（Change Buffer 无效！）</text>
+                <rect x="28" y="152" width="136" height="42" rx="7" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+                <text x="96" y="177" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-primary)">执行 INSERT/UPDATE</text>
+                <line x1="166" y1="173" x2="196" y2="173" stroke="var(--red)" stroke-width="2" marker-end="url(#arr-red3)"/>
+
+                <rect x="202" y="152" width="256" height="42" rx="7" fill="var(--bg-surface)" stroke="var(--red)" stroke-width="1.6"/>
+                <text x="330" y="170" text-anchor="middle" font-size="12" font-weight="800" fill="var(--red)">必须立刻读盘校验键值是否重复！</text>
+                <text x="330" y="187" text-anchor="middle" font-size="11" fill="var(--text-secondary)">绕不开磁盘随机 I/O</text>
+                <line x1="460" y1="173" x2="492" y2="173" stroke="var(--red)" stroke-width="2" marker-end="url(#arr-red3)"/>
+
+                <rect x="498" y="152" width="334" height="42" rx="7" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+                <text x="665" y="170" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-primary)">页已被读进 Buffer Pool → 直接改内存页</text>
+                <text x="665" y="187" text-anchor="middle" font-size="11" fill="var(--text-secondary)">根本用不上 Change Buffer（写多读少时普通索引写入更快）</text>
+              </svg>
+              <div class="svg-caption">图 3：Change Buffer 延迟合并原理 vs 唯一索引必须读盘校验对比</div>
             </div>
 
-            <div class="callout warn">
-              <span class="callout-title">🤔 高频理解题：为什么 Change Buffer 只能用于「非唯一二级索引」，不能用于「唯一索引」？</span>
-              因为给<strong>唯一索引</strong>插入或更新数据时，MySQL 必须立刻判断新值在整张表里是否已经存在重复——这就<strong>必须把对应的索引页从磁盘读进 Buffer Pool 校验唯一性</strong>。既然页都已经读进内存了，直接改 Buffer Pool 就完了，根本用不上 Change Buffer！<br>
-              （这也解释了为什么写多读少的业务表，如果业务层已保证唯一，建普通索引往往比唯一索引写入更快。）
+            <div class="callout deep">
+              <span class="callout-title">⚡ 自适应哈希索引（AHI · Adaptive Hash Index）一句话抓要点</span>
+              InnoDB 不支持手动建 Hash 索引，但会在内存里自动监控各索引页：发现某热点页被频繁做<strong>等值查询</strong>时，自动建一层内存 Hash 表把 B+ 树多次匹配压缩成 <strong>1 次定位</strong>；对范围查询和模糊匹配无效，全程系统自管（参数 <code>innodb_adaptive_hash_index</code>）。
             </div>
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">2.4</span>Log Buffer（日志缓冲区）与刷盘三策略</h2>
+            <h2><span class="num">2.4</span>Log Buffer（日志缓冲区）与刷盘 0 / 1 / 2 三层路径</h2>
             <p>
-              <code>Log Buffer</code> 专门暂存准备写入磁盘的 <code>redo log</code> 和 <code>undo log</code>，默认大小 <strong>16MB</strong>（参数 <code>innodb_log_buffer_size</code>）。如果单个大事务要增删改很多行，调大它能减少日志落盘次数。
+              <code>Log Buffer</code>（默认 <strong>16MB</strong>）暂存 Redo/Undo 日志。看懂下面这张<strong>「Log Buffer → OS Cache → 物理磁盘」三层落盘图</strong>，再也不会记混 <code>innodb_flush_log_at_trx_commit</code> 的 0、1、2：
             </p>
-            <p>控制日志何时真正落盘的核心参数是 <code>innodb_flush_log_at_trx_commit</code>，它的三个取值决定了<strong>“数据绝对安全”与“写入吞吐性能”之间的权衡</strong>：</p>
 
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th style="width:10%;">取值</th>
-                    <th style="width:36%;">写入 OS 缓存 &amp; 刷盘时机</th>
-                    <th>安全性（断电/宕机风险）</th>
-                    <th style="width:18%;">性能</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong><code>1</code></strong> <span class="pill green">默认</span></td>
-                    <td><strong>每次事务提交</strong>时，立刻写入 OS 缓存并 <code>fsync</code> 刷新到物理磁盘。</td>
-                    <td><span class="pill green">最高</span> 严格满足 ACID 持久性，已提交事务零丢失。</td>
-                    <td>相对最慢（每提交一次刷一次盘）</td>
-                  </tr>
-                  <tr>
-                    <td><strong><code>0</code></strong></td>
-                    <td>事务提交时不写盘；后台线程<strong>每秒 1 次</strong>把 Log Buffer 写入并刷新到磁盘。</td>
-                    <td><span class="pill red">最低</span> MySQL 进程崩溃或机器断电，都可能丢失最近 <strong>1 秒</strong>的数据。</td>
-                    <td>最高</td>
-                  </tr>
-                  <tr>
-                    <td><strong><code>2</code></strong></td>
-                    <td>每次事务提交后立刻写入<strong>操作系统文件缓存（OS Cache）</strong>，后台<strong>每秒 1 次</strong>刷到物理磁盘。</td>
-                    <td><span class="pill orange">折中</span> 仅 MySQL 崩溃不丢数据（OS 会刷盘）；仅当整个操作系统断电时才可能丢最近 1 秒数据。</td>
-                    <td>居中偏快</td>
-                  </tr>
-                </tbody>
-              </table>
+            <!-- SVG 4：flush_log_at_trx_commit = 0 / 1 / 2 三层落盘路径图 -->
+            <div class="svg-box">
+              <svg viewBox="0 0 860 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="innodb_flush_log_at_trx_commit 0/1/2 落盘路径图">
+                <defs>
+                  <marker id="arr-g4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--green)"/></marker>
+                  <marker id="arr-o4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--orange)"/></marker>
+                  <marker id="arr-r4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)"/></marker>
+                </defs>
+
+                <!-- 三个垂直区域 -->
+                <rect x="18" y="14" width="210" height="222" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+                <text x="123" y="38" text-anchor="middle" font-size="13" font-weight="800" fill="var(--accent)">Log Buffer（MySQL 内存）</text>
+
+                <rect x="325" y="14" width="210" height="222" rx="10" fill="var(--orange-soft)" stroke="var(--orange)" stroke-width="1.5"/>
+                <text x="430" y="38" text-anchor="middle" font-size="13" font-weight="800" fill="var(--orange)">OS Cache（操作系统缓存）</text>
+
+                <rect x="632" y="14" width="210" height="222" rx="10" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.5"/>
+                <text x="737" y="38" text-anchor="middle" font-size="13" font-weight="800" fill="var(--green)">Disk（Redo Log 磁盘文件）</text>
+
+                <!-- = 1 路径（绿色，最安全） -->
+                <rect x="34" y="58" width="178" height="40" rx="7" fill="var(--bg-surface)" stroke="var(--green)" stroke-width="1.6"/>
+                <text x="123" y="83" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--green)">= 1（默认 · 最安全）</text>
+                <line x1="214" y1="78" x2="640" y2="78" stroke="var(--green)" stroke-width="2.6" marker-end="url(#arr-g4)"/>
+                <rect x="336" y="61" width="188" height="28" rx="6" fill="var(--bg-surface)" stroke="var(--green)"/>
+                <text x="430" y="79" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--green)">COMMIT 时立刻 write + fsync</text>
+                <text x="737" y="82" text-anchor="middle" font-size="12" font-weight="800" fill="var(--green)">零丢失 ✓（性能略低）</text>
+
+                <!-- = 2 路径（橙色，折中） -->
+                <rect x="34" y="118" width="178" height="40" rx="7" fill="var(--bg-surface)" stroke="var(--orange)" stroke-width="1.6"/>
+                <text x="123" y="143" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--orange)">= 2（性能与安全折中）</text>
+                <line x1="214" y1="138" x2="334" y2="138" stroke="var(--orange)" stroke-width="2.4" marker-end="url(#arr-o4)"/>
+                <text x="275" y="131" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--orange)">COMMIT 写入</text>
+                <rect x="340" y="120" width="180" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--orange)"/>
+                <text x="430" y="142" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--orange)">MySQL 崩不丢，断电丢 1s</text>
+                <line x1="522" y1="138" x2="640" y2="138" stroke="var(--orange)" stroke-width="2.2" stroke-dasharray="5,3" marker-end="url(#arr-o4)"/>
+                <text x="582" y="131" text-anchor="middle" font-size="10.8" font-weight="700" fill="var(--orange)">每秒 fsync</text>
+                <text x="737" y="142" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--orange)">整机断电才可能丢 1s</text>
+
+                <!-- = 0 路径（红色，最快最险） -->
+                <rect x="34" y="178" width="178" height="40" rx="7" fill="var(--bg-surface)" stroke="var(--red)" stroke-width="1.6"/>
+                <text x="123" y="203" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--red)">= 0（最快 · 风险最高）</text>
+                <line x1="214" y1="198" x2="640" y2="198" stroke="var(--red)" stroke-width="2.4" stroke-dasharray="6,4" marker-end="url(#arr-r4)"/>
+                <rect x="336" y="182" width="188" height="28" rx="6" fill="var(--bg-surface)" stroke="var(--red)"/>
+                <text x="430" y="200" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--red)">提交不写！后台每秒刷 1 次</text>
+                <text x="737" y="202" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--red)">MySQL 崩或断电均丢 1s</text>
+              </svg>
+              <div class="svg-caption">图 4：<code>innodb_flush_log_at_trx_commit</code> 三种刷盘策略路径对照（实线=提交即触发，虚线=后台每秒 1 次）</div>
             </div>
 
             <div class="code-block">
@@ -1142,15 +1417,55 @@
               </table>
             </div>
 
-            <details class="deep-fold">
-              <summary>🔍 进阶理解：有了 Redo Log，为什么还需要 Doublewrite（双写缓冲区）？</summary>
-              <div class="fold-body">
-                <strong>核心原因：解决「部分写失效（Partial Page Write / 半页写）」！</strong><br>
-                InnoDB 一页是 <strong>16KB</strong>，而操作系统文件系统块通常是 <strong>4KB</strong>。刷一个 16KB 脏页到 <code>.ibd</code> 需要分 4 次写 4KB。如果刚写完前 8KB 时突然断电，磁盘上这个页就变成“前半截新、后半截旧”的<strong>损坏页</strong>。<br>
-                注意：<strong>Redo Log 记录的是“对原页的物理增量修改”</strong>（例如偏移量 100 处改成 X），它要求原页本身是完好的；如果原页已经写坏，Redo Log 根本没法在其上重放！<br>
-                有了双写缓冲区后：先顺序写一份完整的 16KB 副本到 <code>.dblwr</code>，再去写 <code>.ibd</code>。万一写 <code>.ibd</code> 半路断电，重启时先拿双写缓冲区里完好的副本覆盖坏页，再重放 Redo Log——万无一失！
-              </div>
-            </details>
+            <!-- SVG 5a：双写缓冲区防“半页写”图解 -->
+            <div class="svg-box">
+              <svg viewBox="0 0 860 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="双写缓冲区防半页写示意图">
+                <defs>
+                  <marker id="arr-r5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)"/></marker>
+                  <marker id="arr-p5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--purple)"/></marker>
+                </defs>
+
+                <!-- 左半：无双写 -> 半页写损坏 -->
+                <rect x="14" y="14" width="398" height="192" rx="10" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.4"/>
+                <text x="213" y="36" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--red)">❌ 无 Doublewrite：16KB 页按 4KB 写盘中途断电 = 坏页！</text>
+                <rect x="32" y="54" width="118" height="44" rx="7" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+                <text x="91" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-primary)">16KB 脏页</text>
+                <text x="91" y="89" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">拆成 4 × 4KB 写</text>
+                <line x1="152" y1="76" x2="188" y2="76" stroke="var(--red)" stroke-width="2" marker-end="url(#arr-r5)"/>
+                <text x="170" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="var(--red)">💥 断电</text>
+                <!-- 半页写块 -->
+                <rect x="194" y="54" width="46" height="44" rx="4" fill="var(--green-soft)" stroke="var(--green)"/><text x="217" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="var(--green)">4K 新</text>
+                <rect x="244" y="54" width="46" height="44" rx="4" fill="var(--green-soft)" stroke="var(--green)"/><text x="267" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="var(--green)">4K 新</text>
+                <rect x="294" y="54" width="46" height="44" rx="4" fill="var(--red-soft)" stroke="var(--red)" stroke-dasharray="3,2"/><text x="317" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="var(--red)">4K 旧</text>
+                <rect x="344" y="54" width="46" height="44" rx="4" fill="var(--red-soft)" stroke="var(--red)" stroke-dasharray="3,2"/><text x="367" y="80" text-anchor="middle" font-size="11" font-weight="700" fill="var(--red)">4K 旧</text>
+                <rect x="32" y="114" width="358" height="76" rx="8" fill="var(--bg-surface)" stroke="var(--red)"/>
+                <text x="211" y="138" text-anchor="middle" font-size="12" font-weight="800" fill="var(--red)">磁盘 .ibd 页前半新、后半旧 → 页校验失败！</text>
+                <text x="211" y="160" text-anchor="middle" font-size="11.5" fill="var(--text-secondary)">Redo Log 记的是对完好原页的物理增量修改，</text>
+                <text x="211" y="178" text-anchor="middle" font-size="11.5" fill="var(--text-secondary)">原页已损毁，Redo Log 根本没法在其上重放！</text>
+
+                <!-- 右半：有双写 -> 副本修好 + Redo 重放 -->
+                <rect x="432" y="14" width="414" height="192" rx="10" fill="var(--purple-soft)" stroke="var(--purple)" stroke-width="1.4"/>
+                <text x="639" y="36" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--purple)">✅ 有 Doublewrite：先顺序落一份完整副本，再写 .ibd</text>
+                <rect x="450" y="54" width="96" height="44" rx="7" fill="var(--bg-surface)" stroke="var(--accent)"/>
+                <text x="498" y="80" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">16KB 脏页</text>
+                <line x1="548" y1="76" x2="574" y2="76" stroke="var(--purple)" stroke-width="2" marker-end="url(#arr-p5)"/>
+
+                <rect x="580" y="54" width="122" height="44" rx="7" fill="var(--bg-surface)" stroke="var(--purple)" stroke-width="1.8"/>
+                <text x="641" y="73" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--purple)">① .dblwr 双写文件</text>
+                <text x="641" y="89" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">顺序写完整 16KB 副本</text>
+                <line x1="704" y1="76" x2="730" y2="76" stroke="var(--purple)" stroke-width="2" marker-end="url(#arr-p5)"/>
+
+                <rect x="736" y="54" width="94" height="44" rx="7" fill="var(--bg-surface)" stroke="var(--green)"/>
+                <text x="783" y="73" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--green)">② 写 .ibd</text>
+                <text x="783" y="89" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">随机刷回数据页</text>
+
+                <rect x="450" y="114" width="380" height="76" rx="8" fill="var(--bg-surface)" stroke="var(--green)"/>
+                <text x="640" y="138" text-anchor="middle" font-size="12" font-weight="800" fill="var(--green)">万一写 .ibd 半路断电，重启时两步自愈：</text>
+                <text x="640" y="160" text-anchor="middle" font-size="11.5" fill="var(--text-secondary)">1. 从 .dblwr 拷贝完整 16KB 副本覆盖 .ibd 坏页</text>
+                <text x="640" y="178" text-anchor="middle" font-size="11.5" fill="var(--text-secondary)">2. 在完好页上重放 Redo Log → 数据 100% 恢复 ✓</text>
+              </svg>
+              <div class="svg-caption">图 5：Doublewrite Buffer（双写缓冲区）解决“部分写失效（半页写）”原理对比</div>
+            </div>
 
             <h3>了解语法：如何手动创建并使用通用表空间</h3>
             <div class="code-block">
@@ -1177,18 +1492,57 @@
             <h2><span class="num">3.2</span>四大后台线程：内存与磁盘之间的“搬运工”（6.2.4）</h2>
             <p>内存里改好的脏页、累积的 Change Buffer、不再需要的 Undo Log，全靠以下 4 类后台线程在合适时机异步处理：</p>
 
-            <div class="stage">
-              <div class="stage-title">内存结构 ⇄ 后台线程 ⇄ 磁盘结构 协同关系</div>
-              <div class="flow">
-                <div class="node purple">Master Thread（总调度）</div>
-                <div class="arrow">── 统筹协调 ──▶</div>
-                <div class="node primary">Page Cleaner Thread（专职刷脏页，帮 Master 减负防阻塞）</div>
-              </div>
-              <div class="flow" style="margin-top:8px;">
-                <div class="node ok">IO Thread（处理异步 AIO 回调：Read×4 / Write×4 / Log×1 / Insert Buffer×1）</div>
-                <div class="arrow">｜</div>
-                <div class="node warn">Purge Thread（回收已提交且不再被 MVCC 需要的 Undo Log）</div>
-              </div>
+            <!-- SVG 5b：4 类后台线程联动图 -->
+            <div class="svg-box">
+              <svg viewBox="0 0 860 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="InnoDB 4 类后台线程联动图">
+                <defs>
+                  <marker id="arr-b5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/></marker>
+                  <marker id="arr-o5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--orange)"/></marker>
+                  <marker id="arr-g5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--green)"/></marker>
+                </defs>
+
+                <!-- 顶部 Master Thread 总控 -->
+                <rect x="275" y="10" width="310" height="40" rx="9" fill="var(--purple-soft)" stroke="var(--purple)" stroke-width="1.8"/>
+                <text x="430" y="35" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--purple)">1. Master Thread（核心总调度：协调下方各线程）</text>
+
+                <!-- 左侧内存源 -->
+                <rect x="20" y="72" width="190" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+                <text x="115" y="99" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)">Buffer Pool（脏页）</text>
+                <rect x="20" y="132" width="190" height="44" rx="8" fill="var(--orange-soft)" stroke="var(--orange)"/>
+                <text x="115" y="159" text-anchor="middle" font-size="12" font-weight="700" fill="var(--orange)">Change Buffer / Log Buffer</text>
+                <rect x="20" y="192" width="190" height="44" rx="8" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+                <text x="115" y="219" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-secondary)">已提交事务的历史 Undo</text>
+
+                <!-- 中间 3 类执行线程 -->
+                <rect x="275" y="72" width="310" height="44" rx="8" fill="var(--bg-surface)" stroke="var(--accent)" stroke-width="1.6"/>
+                <text x="430" y="91" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent)">2. Page Cleaner Thread（脏页清理线程）</text>
+                <text x="430" y="108" text-anchor="middle" font-size="11" fill="var(--text-secondary)">协助 Master 刷脏页到磁盘，减少阻塞</text>
+
+                <rect x="275" y="132" width="310" height="44" rx="8" fill="var(--bg-surface)" stroke="var(--green)" stroke-width="1.6"/>
+                <text x="430" y="151" text-anchor="middle" font-size="12" font-weight="800" fill="var(--green)">3. IO Thread（AIO 回调 · 共 10 个默认线程）</text>
+                <text x="430" y="168" text-anchor="middle" font-size="11" fill="var(--text-secondary)">Read×4 ｜ Write×4 ｜ Log×1 ｜ Insert Buffer×1</text>
+
+                <rect x="275" y="192" width="310" height="44" rx="8" fill="var(--bg-surface)" stroke="var(--orange)" stroke-width="1.6"/>
+                <text x="430" y="211" text-anchor="middle" font-size="12" font-weight="800" fill="var(--orange)">4. Purge Thread（Undo 回收线程）</text>
+                <text x="430" y="228" text-anchor="middle" font-size="11" fill="var(--text-secondary)">回收已提交且不再被 MVCC 引用的 Undo Log</text>
+
+                <!-- 右侧磁盘目标 -->
+                <rect x="650" y="72" width="190" height="44" rx="8" fill="var(--bg-surface)" stroke="var(--purple)"/>
+                <text x="745" y="99" text-anchor="middle" font-size="12" font-weight="700" fill="var(--purple)">.dblwr → .ibd 表空间</text>
+                <rect x="650" y="132" width="190" height="44" rx="8" fill="var(--red-soft)" stroke="var(--red)"/>
+                <text x="745" y="159" text-anchor="middle" font-size="12" font-weight="700" fill="var(--red)">Redo Log / ibdata1</text>
+                <rect x="650" y="192" width="190" height="44" rx="8" fill="var(--orange-soft)" stroke="var(--orange)"/>
+                <text x="745" y="219" text-anchor="middle" font-size="12" font-weight="700" fill="var(--orange)">Undo 表空间空间回收</text>
+
+                <!-- 箭头 -->
+                <line x1="212" y1="94" x2="271" y2="94" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-b5)"/>
+                <line x1="587" y1="94" x2="646" y2="94" stroke="var(--accent)" stroke-width="2" marker-end="url(#arr-b5)"/>
+                <line x1="212" y1="154" x2="271" y2="154" stroke="var(--green)" stroke-width="2" marker-end="url(#arr-g5)"/>
+                <line x1="587" y1="154" x2="646" y2="154" stroke="var(--green)" stroke-width="2" marker-end="url(#arr-g5)"/>
+                <line x1="212" y1="214" x2="271" y2="214" stroke="var(--orange)" stroke-width="2" marker-end="url(#arr-o5)"/>
+                <line x1="587" y1="214" x2="646" y2="214" stroke="var(--orange)" stroke-width="2" marker-end="url(#arr-o5)"/>
+              </svg>
+              <div class="svg-caption">图 6：InnoDB 四类后台线程在内存与磁盘之间的异步协同关系</div>
             </div>
 
             <div class="table-wrap">
@@ -1258,18 +1612,72 @@
           <section class="card-sec">
             <h2><span class="num">4.2</span>Redo Log（重做日志）与 WAL 机制（6.3.2）</h2>
             <p>
-              <strong>问题引入：如果没有 Redo Log 会怎样？</strong><br>
-              事务执行 <code>UPDATE</code> 时只改了内存里的 Buffer Pool（产生脏页），为了性能不会立刻刷到 <code>.ibd</code>。如果数据库刚告诉用户“提交成功”，后台还没来得及把脏页刷盘机器就断电了——内存清空，<strong>已提交的数据就丢了，持久性被打破！</strong>
-            </p>
-            <p>
-              <strong>解决思路：WAL（Write-Ahead Logging，先写日志）</strong><br>
-              提交事务时，不急着把零散的脏页写回 <code>.ibd</code>，而是先把 <code>Redo Log Buffer</code> 里的物理页修改记录<strong>顺序追加</strong>到磁盘上的 Redo Log 文件。如果随后刷脏页前宕机，重启后读取 Redo Log 重放一遍即可恢复；如果脏页已经顺利落盘，对应的旧 Redo Log 就不再需要，所以两个 Redo Log 文件采用<strong>循环写</strong>覆盖复用。
+              先看图一眼对比：<strong>为什么不能只改 Buffer Pool 脏页，而必须在提交时先顺序写 Redo Log（WAL, Write-Ahead Logging）？</strong>
             </p>
 
-            <div class="callout deep">
-              <span class="callout-title">⚡ 灵魂一问：既然提交时都要写磁盘，为什么刷 Redo Log 比直接刷脏页快得多？</span>
-              1. <strong>顺序写 vs 随机写：</strong>一个事务可能改了好几张表、十几个不相邻的 B+ 树数据页，直接刷脏页需要磁头四处寻道（大量<strong>随机磁盘 I/O</strong>）；而 Redo Log 永远往文件末尾追加，是纯粹的<strong>顺序 I/O</strong>，速度差出数量级！<br>
-              2. <strong>数据量天差地别：</strong>改一个字段，刷脏页必须把整整 <strong>16KB</strong> 的数据页全写回去；而 Redo Log 只记“某表空间某页偏移量 X 处改为 Y”，往往只有几十个字节！
+            <!-- SVG 7：无 Redo Log 丢数据 vs 有 Redo Log（WAL 顺序写 + 崩溃恢复 + 循环写） -->
+            <div class="svg-box">
+              <svg viewBox="0 0 860 275" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="无 Redo Log 与有 Redo Log（WAL）对比图">
+                <defs>
+                  <marker id="arr-r7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)"/></marker>
+                  <marker id="arr-g7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--green)"/></marker>
+                  <marker id="arr-b7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--accent)"/></marker>
+                </defs>
+
+                <!-- 上半：没有 Redo Log -->
+                <rect x="14" y="12" width="832" height="92" rx="10" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.4"/>
+                <text x="28" y="34" font-size="12.5" font-weight="800" fill="var(--red)">❌ 没有 Redo Log：脏页还没刷盘就断电 → 已提交数据永久丢失！</text>
+                <rect x="28" y="46" width="164" height="44" rx="7" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+                <text x="110" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--text-primary)">修改 Buffer Pool</text>
+                <text x="110" y="81" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">生成脏页（仅在内存）</text>
+                <line x1="194" y1="68" x2="228" y2="68" stroke="var(--red)" stroke-width="2" marker-end="url(#arr-r7)"/>
+
+                <rect x="234" y="46" width="166" height="44" rx="7" fill="var(--bg-surface)" stroke="var(--orange)"/>
+                <text x="317" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--orange)">COMMIT 返回成功</text>
+                <text x="317" y="81" text-anchor="middle" font-size="10.5" fill="var(--text-muted)">等待后台随机刷脏页…</text>
+                <line x1="402" y1="68" x2="436" y2="68" stroke="var(--red)" stroke-width="2" marker-end="url(#arr-r7)"/>
+
+                <rect x="442" y="46" width="154" height="44" rx="7" fill="var(--bg-surface)" stroke="var(--red)" stroke-width="1.6"/>
+                <text x="519" y="65" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--red)">💥 突然宕机/断电</text>
+                <text x="519" y="81" text-anchor="middle" font-size="10.5" fill="var(--red)">内存脏页瞬间清空</text>
+                <line x1="598" y1="68" x2="632" y2="68" stroke="var(--red)" stroke-width="2" marker-end="url(#arr-r7)"/>
+
+                <rect x="638" y="46" width="194" height="44" rx="7" fill="var(--bg-surface)" stroke="var(--red)"/>
+                <text x="735" y="65" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--red)">磁盘仍是旧数据 ❌</text>
+                <text x="735" y="81" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">持久性（D）被打破！</text>
+
+                <!-- 下半：有 Redo Log（WAL） -->
+                <rect x="14" y="116" width="832" height="146" rx="10" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.5"/>
+                <text x="28" y="138" font-size="12.5" font-weight="800" fill="var(--green)">✅ 有 Redo Log（WAL 先写日志）：提交时只顺序刷日志，又快又不丢！</text>
+
+                <rect x="28" y="150" width="174" height="46" rx="7" fill="var(--bg-surface)" stroke="var(--accent)"/>
+                <text x="115" y="169" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--accent)">① 改 Buffer Pool 脏页</text>
+                <text x="115" y="186" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">+ 写 Redo Log Buffer</text>
+                <line x1="204" y1="173" x2="236" y2="173" stroke="var(--green)" stroke-width="2.2" marker-end="url(#arr-g7)"/>
+
+                <rect x="242" y="150" width="214" height="46" rx="7" fill="var(--bg-surface)" stroke="var(--green)" stroke-width="1.8"/>
+                <text x="349" y="169" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--green)">② COMMIT 顺序刷 Redo Log</text>
+                <text x="349" y="186" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">顺序 I/O + 几十字节 → 极快！</text>
+                <line x1="458" y1="173" x2="490" y2="173" stroke="var(--green)" stroke-width="2.2" marker-end="url(#arr-g7)"/>
+
+                <rect x="496" y="150" width="166" height="46" rx="7" fill="var(--bg-surface)" stroke="var(--green)"/>
+                <text x="579" y="169" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--green)">③ 刷脏页前断电？</text>
+                <text x="579" y="186" text-anchor="middle" font-size="10.5" fill="var(--text-secondary)">重启重放 Redo 恢复 ✓</text>
+
+                <!-- 循环写双文件示意 -->
+                <rect x="678" y="148" width="154" height="102" rx="8" fill="var(--bg-surface)" stroke="var(--accent)" stroke-dasharray="4,3"/>
+                <text x="755" y="167" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--accent)">Redo 双文件循环写</text>
+                <rect x="692" y="176" width="126" height="24" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/>
+                <text x="755" y="192" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">ib_logfile0 ↻</text>
+                <rect x="692" y="206" width="126" height="24" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/>
+                <text x="755" y="222" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent)">ib_logfile1 ↻</text>
+                <text x="755" y="244" text-anchor="middle" font-size="10" fill="var(--text-muted)">脏页落盘后即可覆盖</text>
+
+                <!-- 底部效率说明条 -->
+                <rect x="28" y="208" width="634" height="40" rx="7" fill="var(--bg-surface)" stroke="var(--border-color)"/>
+                <text x="345" y="232" text-anchor="middle" font-size="11.8" font-weight="700" fill="var(--text-primary)">⚡ 为何 WAL 更快：Redo 顺序追加几十字节 ≫ 直接随机刷回多个 16KB 脏页！</text>
+              </svg>
+              <div class="svg-caption">图 7：无 Redo Log 丢数据 vs 有 Redo Log（WAL 顺序写 + 崩溃恢复 + 双文件循环写）原理对比</div>
             </div>
           </section>
 
@@ -1432,42 +1840,220 @@ ibd2sdi employee.ibd</code></pre>
               <strong>② <code>UPDATE / DELETE</code> 产生的 Undo Log</strong> 不仅回滚要用，快照读也要顺着它找旧版本，所以事务提交后<strong>不会立刻删除</strong>，而是留着等不再被任何事务需要时再由 <code>Purge Thread</code> 清理。
             </p>
 
-            <h3>还原 PDF 经典演进：<code>id=30</code> 经事务 2 → 3 → 4 连续修改后的版本链</h3>
-            <p>原始数据由事务 1 插入：<code>(id=30, age=30, name='A30', DB_TRX_ID=1, DB_ROLL_PTR=null)</code>。随后三个并发事务依次修改它：</p>
-            <ol>
-              <li><strong>事务 2</strong> 把 <code>age</code> 改为 <code>3</code>：先把旧版 <code>(30, 30, A30, trx=1)</code> 存进 Undo Log <code>0x000001</code>，再更新当前行并将 <code>DB_TRX_ID=2, DB_ROLL_PTR=0x000001</code>。</li>
-              <li><strong>事务 3</strong> 把 <code>name</code> 改为 <code>'A3'</code>：把 <code>trx=2</code> 的版本压进 Undo Log <code>0x000002</code>（指向 <code>0x000001</code>），当前行变为 <code>DB_TRX_ID=3, DB_ROLL_PTR=0x000002</code>。</li>
-              <li><strong>事务 4</strong> 把 <code>age</code> 改为 <code>10</code>：把 <code>trx=3</code> 的版本压进 Undo Log <code>0x000003</code>（指向 <code>0x000002</code>），当前行变为 <code>DB_TRX_ID=4, DB_ROLL_PTR=0x000003</code>。</li>
-            </ol>
+            <h3>第一步：先看完整“案发现场”（原始数据 + 4 个并发事务时间线）</h3>
+            <p>
+              下面整个第 5、6 章的推演，都基于<strong>同一张表里的同一条原始记录</strong>以及<strong>四个同时运行的并发事务（事务 2、3、4、5）</strong>。先看清前提，后面每一步就全通了：
+            </p>
 
             <div class="stage">
-              <div class="stage-title">最终形成的 Undo Log 版本链（头部是最新旧版本，尾部是最早原始版本）</div>
-              <div class="vchain">
+              <div class="stage-title">原始记录（由早已提交的「事务 1」插入，从未被修改过，所以回滚指针是 null）</div>
+              <div class="vnode cur">
+                <span><strong>【聚簇索引当前行】</strong> id = <strong>30</strong> ｜ age = <strong>30</strong> ｜ name = <strong>'A30'</strong></span>
+                <span>DB_TRX_ID = <strong>1</strong> ｜ DB_ROLL_PTR = <strong>null</strong></span>
+              </div>
+            </div>
+
+            <p>紧接着，<strong>事务 2、事务 3、事务 4、事务 5</strong> 四个并发事务同时进来操作这条 <code>id = 30</code> 的记录，按时间从上往下依次发生以下动作：</p>
+
+            <div class="table-wrap">
+              <table class="tl-table">
+                <thead>
+                  <tr>
+                    <th>时刻</th>
+                    <th>事务 2（trx_id=2）</th>
+                    <th>事务 3（trx_id=3）</th>
+                    <th>事务 4（trx_id=4）</th>
+                    <th>事务 5（trx_id=5）</th>
+                    <th style="text-align:left;">此刻谁还没提交（活跃事务）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="tl-t">t1</td>
+                    <td>开始事务</td>
+                    <td>开始事务</td>
+                    <td>开始事务</td>
+                    <td>开始事务</td>
+                    <td class="tl-note">2, 3, 4, 5 都刚开启，均未提交</td>
+                  </tr>
+                  <tr>
+                    <td class="tl-t">t2</td>
+                    <td class="tl-act-mod">改 id=30：age → 3</td>
+                    <td>—</td>
+                    <td>查询 id=30</td>
+                    <td>—</td>
+                    <td class="tl-note"><strong>版本链新增第 1 个旧版本（0x000001）</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="tl-t">t3</td>
+                    <td class="tl-act-cmt">提交事务（COMMIT）</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td class="tl-note">事务 2 已提交！剩余活跃：<strong>{3, 4, 5}</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="tl-t">t4</td>
+                    <td>（已结束）</td>
+                    <td class="tl-act-mod">改 id=30：name → 'A3'</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td class="tl-note"><strong>版本链新增第 2 个旧版本（0x000002）</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="tl-t">t5</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td class="tl-act-read">★ 第 1 次快照读 id=30</td>
+                    <td class="tl-note">此时仅 2 提交；活跃：<strong>{3, 4, 5}</strong> → 下一章重点考！</td>
+                  </tr>
+                  <tr>
+                    <td class="tl-t">t6</td>
+                    <td>—</td>
+                    <td class="tl-act-cmt">提交事务（COMMIT）</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td class="tl-note">事务 3 已提交！剩余活跃：<strong>{4, 5}</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="tl-t">t7</td>
+                    <td>—</td>
+                    <td>（已结束）</td>
+                    <td class="tl-act-mod">改 id=30：age → 10</td>
+                    <td>—</td>
+                    <td class="tl-note"><strong>版本链新增第 3 个旧版本（0x000003）</strong></td>
+                  </tr>
+                  <tr>
+                    <td class="tl-t">t8</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>查询 id=30</td>
+                    <td>—</td>
+                    <td class="tl-note">事务 4 查自己改的行，仍未提交</td>
+                  </tr>
+                  <tr>
+                    <td class="tl-t">t9</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td class="tl-act-read">★ 第 2 次快照读 id=30</td>
+                    <td class="tl-note">此时 2、3 已提交；活跃：<strong>{4, 5}</strong> → 下一章重点考！</td>
+                  </tr>
+                  <tr>
+                    <td class="tl-t">t10</td>
+                    <td>—</td>
+                    <td>—</td>
+                    <td class="tl-act-cmt">提交事务（COMMIT）</td>
+                    <td>—</td>
+                    <td class="tl-note">事务 4 提交</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <h3>第二步：盯住上面 3 次修改（t2 → t4 → t7），看版本链是怎么一步步“长出来”的</h3>
+            <p>
+              <strong>核心口诀（头插法）：</strong>每次修改记录前，InnoDB 都做两件事——① 先把<strong>修改前</strong>的整行旧数据原封不动抄一份塞进 Undo Log；② 再把表里当前行改成新值，把 <code>DB_TRX_ID</code> 改成自己，把 <code>DB_ROLL_PTR</code> 指向刚存进去的那条旧 Undo 地址。
+            </p>
+
+            <div class="evo-step">
+              <div class="evo-head"><span class="pill orange">演进 A · t2 时刻</span> 事务 2 把 <code>age</code> 从 30 改成 <code>3</code></div>
+              <p style="margin:0; font-size:13.5px;">先把改之前的原始数据 <code>(30, 30, 'A30', trx=1, null)</code> 备份到 Undo Log 地址 <code>0x000001</code>，然后把当前行改为 <code>age=3</code>，并将 <code>DB_TRX_ID=2, DB_ROLL_PTR=0x000001</code>：</p>
+              <div class="evo-mini">
                 <div class="vnode cur">
-                  <span><strong>【聚簇索引当前行】</strong> id=30 | age=<strong>10</strong> | name=<strong>'A3'</strong></span>
-                  <span>DB_TRX_ID = <strong>4</strong> | DB_ROLL_PTR = <strong>0x000003</strong></span>
+                  <span><strong>【当前行】</strong> id=30 ｜ age=<strong>3</strong> ｜ name='A30'</span>
+                  <span>DB_TRX_ID=<strong>2</strong> ｜ DB_ROLL_PTR=<strong>0x000001</strong></span>
                 </div>
-                <div class="vchain-arrow">↓ 顺着 DB_ROLL_PTR 找到 0x000003</div>
+                <div class="vchain-arrow">↓ 指向刚备份的旧版本</div>
                 <div class="vnode undo">
-                  <span><strong>[Undo 0x000003]</strong> id=30 | age=3 | name='A3'</span>
-                  <span>DB_TRX_ID = <strong>3</strong> | DB_ROLL_PTR = 0x000002</span>
-                </div>
-                <div class="vchain-arrow">↓ 顺着 DB_ROLL_PTR 找到 0x000002</div>
-                <div class="vnode undo">
-                  <span><strong>[Undo 0x000002]</strong> id=30 | age=3 | name='A30'</span>
-                  <span>DB_TRX_ID = <strong>2</strong> | DB_ROLL_PTR = 0x000001</span>
-                </div>
-                <div class="vchain-arrow">↓ 顺着 DB_ROLL_PTR 找到 0x000001</div>
-                <div class="vnode undo">
-                  <span><strong>[Undo 0x000001]</strong> id=30 | age=30 | name='A30'（原始数据）</span>
-                  <span>DB_TRX_ID = <strong>1</strong> | DB_ROLL_PTR = null</span>
+                  <span><strong>[Undo 0x000001]</strong> id=30 ｜ age=30 ｜ name='A30'（原始数据）</span>
+                  <span>DB_TRX_ID=<strong>1</strong> ｜ DB_ROLL_PTR=null</span>
                 </div>
               </div>
             </div>
 
+            <div class="evo-step">
+              <div class="evo-head"><span class="pill orange">演进 B · t4 时刻</span> 事务 3 把 <code>name</code> 从 'A30' 改成 <code>'A3'</code></div>
+              <p style="margin:0; font-size:13.5px;">（此时事务 2 已在 t3 提交）事务 3 先把改之前的行 <code>(30, 3, 'A30', trx=2, 0x000001)</code> 备份到新地址 <code>0x000002</code>，注意它带着原来的指针 <code>0x000001</code>！再把当前行改成 <code>name='A3'</code>，指针指向 <code>0x000002</code>：</p>
+              <div class="evo-mini">
+                <div class="vnode cur">
+                  <span><strong>【当前行】</strong> id=30 ｜ age=3 ｜ name=<strong>'A3'</strong></span>
+                  <span>DB_TRX_ID=<strong>3</strong> ｜ DB_ROLL_PTR=<strong>0x000002</strong></span>
+                </div>
+                <div class="vchain-arrow">↓ 0x000002</div>
+                <div class="vnode undo">
+                  <span><strong>[Undo 0x000002]</strong> id=30 ｜ age=3 ｜ name='A30'</span>
+                  <span>DB_TRX_ID=<strong>2</strong> ｜ DB_ROLL_PTR=0x000001</span>
+                </div>
+                <div class="vchain-arrow">↓ 0x000001</div>
+                <div class="vnode undo">
+                  <span><strong>[Undo 0x000001]</strong> id=30 ｜ age=30 ｜ name='A30'</span>
+                  <span>DB_TRX_ID=<strong>1</strong> ｜ DB_ROLL_PTR=null</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="evo-step">
+              <div class="evo-head"><span class="pill orange">演进 C · t7 时刻</span> 事务 4 把 <code>age</code> 从 3 改成 <code>10</code>（最终 4 版本指针链成型！）</div>
+              <p style="margin:0 0 8px; font-size:13.5px;">（此时事务 3 已在 t6 提交）事务 4 把 <code>trx=3</code> 的旧行备份到 <code>0x000003</code>，再把当前行改为 <code>age=10, DB_TRX_ID=4, DB_ROLL_PTR=0x000003</code>。顺着右侧红色回滚指针，一条完整的链表就串起来了：</p>
+
+              <!-- SVG 8：还原 PDF 第 23 页 Undo Log 版本链指针结构图 -->
+              <div class="svg-box" style="margin:8px 0 0;">
+                <svg viewBox="0 0 820 278" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Undo Log 版本链指针结构图">
+                  <defs>
+                    <marker id="arr-ptr8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)"/></marker>
+                  </defs>
+
+                  <!-- 左侧标签 -->
+                  <text x="58" y="45" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--accent)">聚簇索引</text>
+                  <text x="58" y="63" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">当前最新行</text>
+
+                  <rect x="112" y="14" width="582" height="62" rx="9" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/>
+                  <!-- 表头 -->
+                  <g font-size="11" font-weight="700" fill="var(--text-muted)" text-anchor="middle">
+                    <text x="172" y="34">id</text><text x="256" y="34">age</text><text x="348" y="34">name</text><text x="456" y="34">DB_TRX_ID</text><text x="600" y="34">DB_ROLL_PTR</text>
+                  </g>
+                  <line x1="120" y1="42" x2="686" y2="42" stroke="var(--accent)" opacity="0.4"/>
+                  <!-- 数据值 -->
+                  <g font-family="Consolas, monospace" font-size="13" font-weight="800" fill="var(--text-primary)" text-anchor="middle">
+                    <text x="172" y="64">30</text><text x="256" y="64" fill="var(--accent)">10</text><text x="348" y="64" fill="var(--accent)">A3</text><text x="456" y="64" fill="var(--red)">4</text><text x="600" y="64" fill="var(--red)">0x000003</text>
+                  </g>
+
+                  <!-- Undo Log 区域大框 -->
+                  <text x="58" y="182" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--orange)">Undo Log</text>
+                  <text x="58" y="200" text-anchor="middle" font-size="11" fill="var(--text-muted)">版本链表</text>
+                  <rect x="112" y="96" width="582" height="170" rx="10" fill="var(--orange-soft)" stroke="var(--orange)" stroke-dasharray="5,3" stroke-width="1.5"/>
+
+                  <!-- 0x000003 -->
+                  <rect x="126" y="110" width="90" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--green)"/><text x="171" y="132" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="800" fill="var(--green)">0x000003</text>
+                  <rect x="224" y="110" width="454" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--orange)"/>
+                  <text x="451" y="132" text-anchor="middle" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="var(--text-primary)">id=30 ｜ age=3 ｜ name='A3' ｜ trx_id=<tspan fill="var(--red)">3</tspan> ｜ ptr=<tspan fill="var(--red)">0x000002</tspan></text>
+
+                  <!-- 0x000002 -->
+                  <rect x="126" y="162" width="90" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--green)"/><text x="171" y="184" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="800" fill="var(--green)">0x000002</text>
+                  <rect x="224" y="162" width="454" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--orange)"/>
+                  <text x="451" y="184" text-anchor="middle" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="var(--text-primary)">id=30 ｜ age=3 ｜ name='A30' ｜ trx_id=<tspan fill="var(--red)">2</tspan> ｜ ptr=<tspan fill="var(--red)">0x000001</tspan></text>
+
+                  <!-- 0x000001 -->
+                  <rect x="126" y="214" width="90" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--green)"/><text x="171" y="236" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="800" fill="var(--green)">0x000001</text>
+                  <rect x="224" y="214" width="454" height="36" rx="6" fill="var(--bg-surface)" stroke="var(--orange)"/>
+                  <text x="451" y="236" text-anchor="middle" font-family="Consolas, monospace" font-size="12.5" font-weight="700" fill="var(--text-primary)">id=30 ｜ age=30 ｜ name='A30' ｜ trx_id=<tspan fill="var(--red)">1</tspan> ｜ ptr=<tspan fill="var(--text-muted)">null（最初）</tspan></text>
+
+                  <!-- 右侧串联指针弧线 -->
+                  <path d="M 650 64 L 748 64 L 748 128 L 684 128" fill="none" stroke="var(--red)" stroke-width="2" marker-end="url(#arr-ptr8)"/>
+                  <text x="756" y="100" font-size="10.8" font-weight="700" fill="var(--red)">指向 0x000003</text>
+                  <path d="M 678 134 L 728 134 L 728 180 L 684 180" fill="none" stroke="var(--red)" stroke-width="1.9" marker-end="url(#arr-ptr8)"/>
+                  <path d="M 678 186 L 728 186 L 728 232 L 684 232" fill="none" stroke="var(--red)" stroke-width="1.9" marker-end="url(#arr-ptr8)"/>
+                </svg>
+                <div class="svg-caption">图 8：Undo Log 版本链指针结构图（头插法：链头是最新的旧版本，链尾是最早的原始版本）</div>
+              </div>
+            </div>
+
             <div class="callout ok">
-              <span class="callout-title">🔗 承上启下</span>
-              现在一条记录身后已经挂了 4 个历史版本（<code>trx_id = 4, 3, 2, 1</code>）。那么此时并发进来的<strong>事务 5</strong> 执行快照读时，到底该返回这 4 个里的哪一个？答案就在下一章的 <strong>ReadView（读视图）</strong>！
+              <span class="callout-title">🔗 一句话记住版本链规律 &amp; 承上启下</span>
+              不同事务（或同一事务多次）修改同一条记录，就会顺着 <code>DB_ROLL_PTR</code> 串出一条<strong>记录版本链表</strong>：<strong>链表头部是最新的旧记录，尾部是最早的旧记录</strong>。<br>
+              回到上面的时间线表，盯住标着 <strong>★</strong> 的两个时刻——<strong>事务 5 在 t5 和 t9 做了两次快照读</strong>，它到底该从这 4 个版本里挑哪一个？下一章用 <strong>ReadView</strong> 直接算给你看！
             </div>
           </section>
         </article>
@@ -1490,44 +2076,44 @@ ibd2sdi employee.ibd</code></pre>
               <div><b><code>creator_trx_id</code></b>创建这个 ReadView 的<strong>当前事务自身 ID</strong>（自己改的数据自己当然看得见）。</div>
             </div>
 
-            <h3>版本链可见性 4 条匹配规则（设当前检查节点的事务 ID 为 <code>trx_id</code>）</h3>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th style="width:10%;">顺序</th>
-                    <th style="width:30%;">判断条件</th>
-                    <th style="width:16%;">能否访问</th>
-                    <th>大白话解释（为什么？）</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr>
-                    <td><strong>①</strong></td>
-                    <td><code>trx_id == creator_trx_id</code></td>
-                    <td><span class="pill green">✅ 可以</span></td>
-                    <td>这版数据就是<strong>我自己</strong>改的，自己当然能看见！</td>
-                  </tr>
-                  <tr>
-                    <td><strong>②</strong></td>
-                    <td><code>trx_id &lt; min_trx_id</code></td>
-                    <td><span class="pill green">✅ 可以</span></td>
-                    <td>比所有没提交的事务都老，说明生成快照前<strong>早已提交</strong>了，安全可见。</td>
-                  </tr>
-                  <tr>
-                    <td><strong>③</strong></td>
-                    <td><code>trx_id &gt;= max_trx_id</code><br><small>（PDF 简写为 &gt;）</small></td>
-                    <td><span class="pill red">❌ 不可以</span></td>
-                    <td>说明该事务是在 ReadView <strong>生成之后才开启</strong>的“未来事务”，绝不可见，继续找下一条。</td>
-                  </tr>
-                  <tr>
-                    <td><strong>④</strong></td>
-                    <td><code>min_trx_id &lt;= trx_id &lt; max_trx_id</code></td>
-                    <td><strong>看是否在 <code>m_ids</code> 中</strong></td>
-                    <td>• <strong>不在 <code>m_ids</code> 中 → <span class="pill green">✅ 可以</span></strong>（生成快照前已经提交了）；<br>• <strong>在 <code>m_ids</code> 中 → <span class="pill red">❌ 不可以</span></strong>（生成快照时还活跃未提交，继续找下一条）。</td>
-                  </tr>
-                </tbody>
-              </table>
+            <h3>版本链可见性 4 条匹配规则：一张「事务 ID 数轴图」秒懂不用背！</h3>
+            <!-- SVG 9：ReadView 4 条规则数轴三区间图 -->
+            <div class="svg-box">
+              <svg viewBox="0 0 860 198" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ReadView 四条匹配规则数轴图">
+                <defs>
+                  <marker id="arr-axis" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)"/></marker>
+                </defs>
+
+                <!-- 顶置特例：规则① -->
+                <rect x="240" y="10" width="380" height="34" rx="17" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+                <text x="430" y="32" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--accent)">★ 规则① 特判：trx_id == creator_trx_id（自己改的）→ 随时可见 ✅</text>
+
+                <!-- 三个数轴区间色带 -->
+                <rect x="24" y="64" width="236" height="72" rx="9" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.8"/>
+                <text x="142" y="88" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--green)">规则②：trx_id &lt; min_trx_id</text>
+                <text x="142" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="var(--green)">✅ 早已提交 → 必可见</text>
+                <text x="142" y="126" text-anchor="middle" font-size="11" fill="var(--text-secondary)">比所有活跃事务都老</text>
+
+                <rect x="272" y="64" width="316" height="72" rx="9" fill="var(--orange-soft)" stroke="var(--orange)" stroke-width="1.8"/>
+                <text x="430" y="86" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--orange)">规则④：min_trx_id &lt;= trx_id &lt; max_trx_id</text>
+                <text x="430" y="106" text-anchor="middle" font-size="11.8" font-weight="700" fill="var(--text-primary)">• 不在 m_ids 中 → <tspan fill="var(--green)">✅ 已提交，可见</tspan></text>
+                <text x="430" y="125" text-anchor="middle" font-size="11.8" font-weight="700" fill="var(--text-primary)">• 在 m_ids 中 → <tspan fill="var(--red)">❌ 仍活跃，跳过查下一条</tspan></text>
+
+                <rect x="600" y="64" width="236" height="72" rx="9" fill="var(--red-soft)" stroke="var(--red)" stroke-width="1.8"/>
+                <text x="718" y="88" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--red)">规则③：trx_id &gt;= max_trx_id</text>
+                <text x="718" y="108" text-anchor="middle" font-size="12" font-weight="700" fill="var(--red)">❌ 未来开启 → 必不可见</text>
+                <text x="718" y="126" text-anchor="middle" font-size="11" fill="var(--text-secondary)">快照之后才新开的事务</text>
+
+                <!-- 底部数轴线与刻度点 -->
+                <line x1="24" y1="162" x2="836" y2="162" stroke="var(--text-muted)" stroke-width="2" marker-end="url(#arr-axis)"/>
+                <circle cx="266" cy="162" r="5" fill="var(--green)"/>
+                <text x="266" y="184" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="800" fill="var(--green)">min_trx_id</text>
+                <circle cx="594" cy="162" r="5" fill="var(--red)"/>
+                <text x="594" y="184" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="800" fill="var(--red)">max_trx_id (最大ID+1)</text>
+                <text x="46" y="184" font-size="11" fill="var(--text-muted)">旧事务 (小 ID)</text>
+                <text x="790" y="184" text-anchor="middle" font-size="11" fill="var(--text-muted)">新事务 (大 ID)</text>
+              </svg>
+              <div class="svg-caption">图 9：ReadView 四条匹配规则数轴三区间图（事务 ID 自增，把版本链节点的 trx_id 往数轴上一落就知道能不能读）</div>
             </div>
 
             <div class="callout">
@@ -1537,25 +2123,102 @@ ibd2sdi employee.ibd</code></pre>
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">6.2</span>RC 与 RR 的本质差异 + 互动步进推演（6.4.5）</h2>
+            <h2><span class="num">6.2</span>RC 与 RR 完整推演：手把手算出两次查询的结果（6.4.5）</h2>
             <p>
-              <strong>RC（读已提交）</strong>与 <strong>RR（可重复读）</strong>用的版本链和 4 条规则完全一模一样，<strong>唯一的区别只有“生成 ReadView 的时机”</strong>：
+              <strong>RC（读已提交）</strong>与 <strong>RR（可重复读）</strong>用的版本链和上面 4 条规则完全一模一样，<strong>唯一区别只有一句话</strong>：
             </p>
             <ul>
-              <li><strong>RC 隔离级别：</strong>事务中<strong>每一次</strong>快照读都重新生成一个最新的 ReadView → 第 2 次查询时事务 3 已经提交，不再活跃，所以能读到事务 3 的新改值（<code>age=3, name='A3'</code>）。</li>
-              <li><strong>RR 隔离级别：</strong>仅在事务中<strong>第一次</strong>快照读时生成 ReadView，后续查询<strong>直接复用</strong> → 两次用的 ReadView 一模一样，匹配的规则也一模一样，所以两次都读到事务 2 的版本（<code>age=3, name='A30'</code>），天然实现可重复读！</li>
+              <li><strong>RC 隔离级别：</strong>事务中<strong>每一次</strong>执行快照读，都重新拍一张新的 ReadView。</li>
+              <li><strong>RR 隔离级别：</strong>仅在事务中<strong>第一次</strong>执行快照读时拍一张 ReadView，后续查询<strong>直接复用</strong>它。</li>
             </ul>
 
+            <h3>第一步：先看清“事务 5 两次查询时”系统里发生了什么，4 个数怎么算出来的？</h3>
+            <p>把上一章 5.3 的时间线聚焦到<strong>事务 5 的两次快照读（t5 与 t9）</strong>，你就能一眼看出 ReadView 里的 4 个数字绝不是凭空冒出来的：</p>
+
+            <div class="grid-2">
+              <div class="mini-card">
+                <h4>时刻 t5 · 事务 5 第 1 次快照读 <span class="pill blue">ReadView_1</span></h4>
+                <p style="margin-bottom:6px;"><strong>此刻状态：</strong>事务 2 已在 t3 提交；事务 3（刚改完 name='A3'）、事务 4、事务 5 都<strong>还没提交</strong>。</p>
+                <ul>
+                  <li><code>m_ids</code> = 活跃未提交集合 = <strong><code>{3, 4, 5}</code></strong></li>
+                  <li><code>min_trx_id</code> = 活跃里最小的 ID = <strong><code>3</code></strong></li>
+                  <li><code>max_trx_id</code> = 当前最大 ID(5) + 1 = <strong><code>6</code></strong></li>
+                  <li><code>creator_trx_id</code> = 查数据的自己 = <strong><code>5</code></strong></li>
+                </ul>
+              </div>
+              <div class="mini-card">
+                <h4>时刻 t9 · 事务 5 第 2 次快照读 <span class="pill purple">RC vs RR 分叉点！</span></h4>
+                <p style="margin-bottom:6px;"><strong>中间变化：</strong>t6 时<strong>事务 3 提交了</strong>；t7 时事务 4 改了 age=10（仍未提交）。</p>
+                <ul>
+                  <li><strong>若为 RC：</strong>重拍新快照 <strong><code>ReadView_2</code></strong> → <code>m_ids = {4, 5}</code>、<code>min_trx_id = 4</code>、<code>max_trx_id = 6</code>、<code>creator_trx_id = 5</code>。</li>
+                  <li><strong>若为 RR：</strong><strong>不重拍！</strong>原封不动复用 t5 的 <strong><code>ReadView_1</code></strong>（<code>m_ids = {3, 4, 5}</code>、<code>min = 3</code>）。</li>
+                </ul>
+              </div>
+            </div>
+
+            <h3>第二步：静态推演总表——沿着版本链 <code>4 → 3 → 2 → 1</code> 逐条代入 4 规则</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:18%;">隔离级别 &amp; 轮次</th>
+                    <th style="width:24%;">生效的 ReadView</th>
+                    <th>从上往下比对版本链的完整过程</th>
+                    <th style="width:20%;">最终返回数据</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>RC · 第 1 次读</strong><br><small>（t5 时刻）</small></td>
+                    <td><code>ReadView_1</code><br><code>m_ids={3,4,5}, min=3, max=6, creator=5</code></td>
+                    <td>
+                      1. 查 <code>trx_id=4</code>：≠5、不&lt;3、在活跃集合里 → ❌ 跳过<br>
+                      2. 查 <code>trx_id=3</code>：≠5、不&lt;3、在活跃集合里 → ❌ 跳过<br>
+                      3. 查 <code>trx_id=2</code>：满足规则② <strong><code>2 &lt; min(3)</code></strong> → ✅ <strong>终止匹配！</strong>
+                    </td>
+                    <td><span class="pill blue">trx_id = 2</span><br><code>age=3, name='A30'</code></td>
+                  </tr>
+                  <tr>
+                    <td><strong>RC · 第 2 次读</strong><br><small>（t9 时刻 · 新建）</small></td>
+                    <td><code>ReadView_2</code>（新拍）<br><code>m_ids={4,5}, min=4, max=6, creator=5</code></td>
+                    <td>
+                      1. 查 <code>trx_id=4</code>：≠5、不&lt;4、在活跃集合里 → ❌ 跳过<br>
+                      2. 查 <code>trx_id=3</code>：满足规则② <strong><code>3 &lt; min(4)</code></strong> → ✅ <strong>终止匹配！</strong>
+                    </td>
+                    <td><span class="pill orange">trx_id = 3</span><br><code>age=3, name='A3'</code><br><small>（两次读不同！）</small></td>
+                  </tr>
+                  <tr>
+                    <td><strong>RR · 第 1 次读</strong><br><small>（t5 时刻）</small></td>
+                    <td><code>ReadView_1</code><br><code>m_ids={3,4,5}, min=3, max=6, creator=5</code></td>
+                    <td>与 RC 第 1 次完全相同：跳过 4、跳过 3 → 命中 <code>trx_id=2</code>（<code>2 &lt; 3</code>）。</td>
+                    <td><span class="pill green">trx_id = 2</span><br><code>age=3, name='A30'</code></td>
+                  </tr>
+                  <tr>
+                    <td><strong>RR · 第 2 次读</strong><br><small>（t9 时刻 · 复用）</small></td>
+                    <td><strong>复用 <code>ReadView_1</code></strong><br><code>m_ids={3,4,5}, min=3, max=6, creator=5</code></td>
+                    <td>ReadView 没变，规则没变，版本链同样跳过 4、跳过 3 → 依然命中 <code>trx_id=2</code>！</td>
+                    <td><span class="pill green">trx_id = 2</span><br><code>age=3, name='A30'</code><br><small>（实现可重复读！）</small></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="callout">
+              <span class="callout-title">💡 细心读者可能会问：t5 时刻事务 4 还没改数据（t7 才改），为什么第 1 次读演示也从 <code>trx_id=4</code> 开始比？</span>
+              为了方便在一张版本链上同时演练两次查询，讲义把最终生成的完整 4 节点链（<code>4→3→2→1</code>）统一放在左边做比对。即使按严格时间点 t5（此时链头是 <code>trx_id=3</code>，还没有 4），比对顺序是 <code>3(跳过) → 2(命中)</code>，<strong>最终结果同样是 <code>trx_id=2</code></strong>，完全不影响结论！
+            </div>
+
+            <h3>第三步：自己动手点一遍，彻底吃透每条规则</h3>
             <!-- 互动实验室 2：MVCC ReadView 步进模拟器 -->
             <div class="lab-box">
-              <div class="lab-title">🧪 互动实验室 2：MVCC 版本链 + ReadView 步进模拟器（100% 还原 PDF 事务 2～5）</div>
-              <p style="font-size:13.5px; margin:0 0 8px;">背景：事务 2、3、4 依次修改了 <code>id=30</code>；事务 5 做了两次快照读（第 1 次时仅事务 2 已提交；第 2 次时事务 2、3 均已提交，事务 4 仍活跃）。切换隔离级别与查询轮次，单步查看版本链匹配过程：</p>
+              <div class="lab-title">🧪 互动实验室 2：MVCC 版本链 + ReadView 步进模拟器</div>
+              <p style="font-size:13.5px; margin:0 0 8px;">对照上面的时间线与推导表，切换 <strong>RC / RR</strong> 和 <strong>第 1 次 / 第 2 次快照读</strong>，点击「匹配下一条版本」看 4 条规则如何逐一亮灯判定：</p>
               <div class="lab-controls">
                 <button class="lab-btn active" id="mvIsoRC" onclick="setMvccIso('RC')">RC（读已提交）</button>
                 <button class="lab-btn" id="mvIsoRR" onclick="setMvccIso('RR')">RR（可重复读）</button>
                 <span style="color:var(--text-muted);">|</span>
-                <button class="lab-btn active" id="mvRead1" onclick="setMvccRead(1)">事务 5 第 1 次快照读</button>
-                <button class="lab-btn" id="mvRead2" onclick="setMvccRead(2)">事务 5 第 2 次快照读</button>
+                <button class="lab-btn active" id="mvRead1" onclick="setMvccRead(1)">事务 5 第 1 次读 (t5)</button>
+                <button class="lab-btn" id="mvRead2" onclick="setMvccRead(2)">事务 5 第 2 次读 (t9)</button>
                 <button class="btn-primary" id="mvStepBtn" onclick="stepMvcc()">▶ 匹配下一条版本</button>
                 <button class="lab-btn" onclick="resetMvcc()">↺ 重置</button>
               </div>
@@ -1578,43 +2241,149 @@ ibd2sdi employee.ibd</code></pre>
                 <div id="mvExplain" style="margin-top:12px; font-size:13.5px; color:var(--text-secondary);"></div>
               </div>
             </div>
-
-            <details class="deep-fold">
-              <summary>🔍 进阶延伸：RR 级别下，MVCC 能不能彻底解决“幻读”？</summary>
-              <div class="fold-body">
-                <strong>结论：纯靠 MVCC 解决“快照读”下的幻读，加上临键锁（Next-Key Lock）才解决“当前读”下的幻读！</strong><br>
-                1. <strong>全程快照读：</strong>因为 RR 始终复用第一次生成的 ReadView，别人新 <code>INSERT</code> 并提交的行其 <code>DB_TRX_ID &gt;= max_trx_id</code>，统统不可见，所以不会出现幻读。<br>
-                2. <strong>混入当前读 / 自己更新了别人新插的行：</strong>一旦在事务中执行 <code>SELECT ... FOR UPDATE</code>（当前读），就会去读最新数据并加上<strong>临键锁（行锁 + 间隙锁）</strong>阻止别人往区间里插新行；如果事务里先快照读，随后又用 <code>UPDATE</code> 把别人新插入的行改了一遍，该行的 <code>DB_TRX_ID</code> 就变成了当前事务自己的 <code>creator_trx_id</code>，下次快照读满足规则①就会突然看见它（典型幻读场景）。<br>
-                所以完整回答是：<strong>InnoDB 在 RR 下通过「MVCC（解决快照读）+ 临键锁（解决当前读）」很大程度上解决了幻读问题</strong>（可回看《04.锁笔记》第 08 章间隙锁与临键锁）。
-              </div>
-            </details>
           </section>
 
           <section class="card-sec">
             <h2><span class="num">6.3</span>全景收束：一张图串起整份 InnoDB 笔记（还原 PDF 第 27 页）</h2>
-            <div class="stage">
-              <div class="stage-title">ACID 底层实现终极关系图</div>
-              <div class="flow">
-                <div class="node">隐藏字段</div>
-                <div class="arrow">+</div>
-                <div class="node">Undo 版本链</div>
-                <div class="arrow">+</div>
-                <div class="node">ReadView</div>
-                <div class="arrow">══▶</div>
-                <div class="node primary">MVCC</div>
-                <div class="arrow">+</div>
-                <div class="node warn">锁机制</div>
-                <div class="arrow">══▶</div>
-                <div class="node ok">隔离性（I）</div>
+            <!-- SVG 10：ACID 底层实现全景收束图 -->
+            <div class="svg-box">
+              <svg viewBox="0 0 860 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ACID 底层实现全景收束图">
+                <defs>
+                  <marker id="arr-r10" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--red)"/></marker>
+                  <marker id="arr-g10" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--green)"/></marker>
+                  <marker id="arr-p10" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--purple)"/></marker>
+                </defs>
+
+                <!-- 左侧：隔离性 I（MVCC + 锁） -->
+                <rect x="14" y="14" width="468" height="192" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+                <text x="248" y="36" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--accent)">隔离性（Isolation）实现链路</text>
+
+                <!-- 三支柱 -->
+                <rect x="28" y="50" width="110" height="36" rx="18" fill="var(--bg-surface)" stroke="var(--red)" stroke-width="1.5"/>
+                <text x="83" y="73" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-primary)">隐藏字段</text>
+
+                <rect x="28" y="96" width="110" height="36" rx="18" fill="var(--bg-surface)" stroke="var(--red)" stroke-width="1.5"/>
+                <text x="83" y="119" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-primary)">Undo 版本链</text>
+
+                <rect x="28" y="142" width="110" height="36" rx="18" fill="var(--bg-surface)" stroke="var(--red)" stroke-width="1.5"/>
+                <text x="83" y="165" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-primary)">ReadView</text>
+
+                <line x1="140" y1="68" x2="180" y2="104" stroke="var(--red)" stroke-width="2" marker-end="url(#arr-r10)"/>
+                <line x1="140" y1="114" x2="178" y2="114" stroke="var(--red)" stroke-width="2" marker-end="url(#arr-r10)"/>
+                <line x1="140" y1="160" x2="180" y2="124" stroke="var(--red)" stroke-width="2" marker-end="url(#arr-r10)"/>
+
+                <!-- MVCC 圆 -->
+                <circle cx="218" cy="114" r="34" fill="var(--red)" opacity="0.92"/>
+                <text x="218" y="119" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">MVCC</text>
+
+                <text x="268" y="121" text-anchor="middle" font-size="22" font-weight="800" fill="var(--text-muted)">+</text>
+
+                <!-- 锁 -->
+                <rect x="286" y="86" width="66" height="56" rx="10" fill="var(--bg-surface)" stroke="var(--orange)" stroke-width="1.8"/>
+                <text x="319" y="111" text-anchor="middle" font-size="16">🔒</text>
+                <text x="319" y="131" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--orange)">锁机制</text>
+
+                <line x1="355" y1="114" x2="382" y2="114" stroke="var(--purple)" stroke-width="2.2" marker-end="url(#arr-p10)"/>
+
+                <!-- 隔离性 -->
+                <circle cx="428" cy="114" r="36" fill="var(--bg-surface)" stroke="var(--orange)" stroke-width="2.6"/>
+                <text x="428" y="111" text-anchor="middle" font-size="13" font-weight="800" fill="var(--orange)">隔离性</text>
+                <text x="428" y="129" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-muted)">(I)</text>
+
+                <!-- 右侧：A / D / C（Redo + Undo） -->
+                <rect x="502" y="14" width="344" height="192" rx="12" fill="var(--green-soft)" stroke="var(--green)" stroke-width="1.4"/>
+                <text x="674" y="36" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--green)">持久性 · 原子性 · 一致性 实现链路</text>
+
+                <rect x="520" y="56" width="134" height="48" rx="9" fill="var(--bg-surface)" stroke="var(--red)" stroke-width="1.6"/>
+                <text x="587" y="77" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--red)">Redo Log</text>
+                <text x="587" y="95" text-anchor="middle" font-size="10.8" fill="var(--text-secondary)">物理日志 → 持久性 D</text>
+
+                <rect x="520" y="124" width="134" height="48" rx="9" fill="var(--bg-surface)" stroke="var(--orange)" stroke-width="1.6"/>
+                <text x="587" y="145" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--orange)">Undo Log</text>
+                <text x="587" y="163" text-anchor="middle" font-size="10.8" fill="var(--text-secondary)">逻辑日志 → 原子性 A</text>
+
+                <line x1="656" y1="80" x2="720" y2="106" stroke="var(--green)" stroke-width="2.2" marker-end="url(#arr-g10)"/>
+                <line x1="656" y1="148" x2="720" y2="122" stroke="var(--green)" stroke-width="2.2" marker-end="url(#arr-g10)"/>
+
+                <circle cx="774" cy="114" r="42" fill="var(--bg-surface)" stroke="var(--green)" stroke-width="2.8"/>
+                <text x="774" y="111" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--green)">一致性</text>
+                <text x="774" y="129" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-muted)">(C 终极目标)</text>
+              </svg>
+              <div class="svg-caption">图 10：InnoDB 事务 ACID 底层实现终极全景图（还原 PDF 第 27 页收束结构）</div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">6.4</span>🎯 MVCC 高频面试考点（含连环追问与答题模板）</h2>
+
+            <div class="interview-card">
+              <div class="interview-q">
+                <span>面试题 1：请系统讲一下 MySQL 的 MVCC 底层是怎么实现的？</span>
+                <span class="pill red">必考 · 30 秒口述模板</span>
               </div>
-              <div class="flow" style="margin-top:10px;">
-                <div class="node bad">Redo Log（物理日志 · WAL）</div>
-                <div class="arrow">─▶ 持久性（D）</div>
-                <div class="arrow">｜</div>
-                <div class="node orange">Undo Log（逻辑日志 · 回滚段）</div>
-                <div class="arrow">─▶ 原子性（A）</div>
-                <div class="arrow">══▶ 共同保障 ══▶</div>
-                <div class="node purple">一致性（C）</div>
+              <div class="interview-a">
+                <p><strong>高分答题骨架（按这 4 步说，条理极清晰）：</strong></p>
+                <ol>
+                  <li><strong>先说目的：</strong>MVCC（多版本并发控制）通过维护同一行数据的多个历史版本，让普通 <code>SELECT</code>（快照读）不加锁也能并发读，解决读写冲突、提升并发性能。</li>
+                  <li><strong>再说三大核心组件：</strong>① 表记录里的<strong>隐藏字段</strong>（<code>DB_TRX_ID</code> 最近修改事务 ID、<code>DB_ROLL_PTR</code> 回滚指针）；② <strong>Undo Log 版本链</strong>（每次修改把旧版头插到链里）；③ <strong>ReadView（读视图）</strong>（记录当前活跃事务 ID 集合 <code>m_ids</code>、最小活跃 ID、预分配最大 ID 和创建者 ID）。</li>
+                  <li><strong>再说读取流程：</strong>快照读时拿着 ReadView，沿着 Undo 版本链从新到旧逐条按 4 条规则比对（是自己改的 / 小于最小活跃 ID / 不在活跃集合里即可见），找到第一条可见版本就返回。</li>
+                  <li><strong>最后收尾 RC/RR：</strong>RC 每次快照读都新建 ReadView，所以能读到最新提交；RR 只在首次快照读生成并复用，从而实现可重复读。</li>
+                </ol>
+              </div>
+            </div>
+
+            <div class="interview-card">
+              <div class="interview-q">
+                <span>面试题 2：RR 隔离级别下，MVCC 能彻底解决幻读吗？怎么复现幻读？</span>
+                <span class="pill purple">高频追问</span>
+              </div>
+              <div class="interview-a">
+                <p><strong>核心结论：</strong><strong>不能 100% 彻底解决，但很大程度上解决了。</strong>InnoDB 在 RR 下靠 <strong>「快照读走 MVCC + 当前读加临键锁（Next-Key Lock）」</strong> 协同防幻读。</p>
+                <ul>
+                  <li><strong>全程快照读：</strong>始终复用首个 ReadView，别人新 <code>INSERT</code> 提交的行其 <code>trx_id &gt;= max_trx_id</code> 均不可见，不会幻读。</li>
+                  <li><strong>什么时候还是会出现幻读（经典复现套路）：</strong>事务 A 先快照读（查不到 id=5）→ 事务 B <code>INSERT id=5</code> 并提交 → 事务 A 执行了 <code>UPDATE ... WHERE id=5</code>（当前读，改成功了！且把该行 <code>DB_TRX_ID</code> 改成了事务 A 自己）→ 事务 A 再次快照读时，满足规则①（自己改的可见），id=5 突然冒了出来！</li>
+                </ul>
+                <div class="interview-tip">💡 避坑建议：如果事务内需要读写同一批数据，开头就直接用 <code>SELECT ... FOR UPDATE</code> 走当前读加临键锁，别先快照读再更新。</div>
+              </div>
+            </div>
+
+            <div class="interview-card">
+              <div class="interview-q">
+                <span>面试题 3：执行 <code>BEGIN</code> 时会立刻分配事务 ID 和生成 ReadView 吗？</span>
+                <span class="pill orange">细节杀手</span>
+              </div>
+              <div class="interview-a">
+                <ul>
+                  <li><strong>不会立刻生成 ReadView：</strong>执行 <code>BEGIN / START TRANSACTION</code> 只是开启事务，直到执行<strong>第一条快照读 <code>SELECT</code></strong> 时才会真正生成 ReadView。（如果希望一开启就立刻拍快照，需要显式写 <code>START TRANSACTION WITH CONSISTENT SNAPSHOT;</code>）</li>
+                  <li><strong>也不会立刻分配正式事务 ID：</strong>纯只读事务不会分配全局写事务 ID，直到执行第一条修改语句（<code>INSERT / UPDATE / DELETE</code>）时 InnoDB 才会分配正式自增的 <code>trx_id</code>。</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="interview-card">
+              <div class="interview-q">
+                <span>面试题 4：线上为什么严禁“长事务”（开了事务半天不提交）？和 MVCC 有啥关系？</span>
+                <span class="pill red">线上实战必问</span>
+              </div>
+              <div class="interview-a">
+                <p>如果一个老事务（比如 <code>trx_id = 100</code>）一直不提交，它的 ReadView 会把系统里全局最小的活跃事务 ID 死死钉在 <code>100</code>：</p>
+                <ul>
+                  <li>之后所有表上发生的 <code>UPDATE / DELETE</code> 产生的 Undo Log，<strong><code>Purge Thread</code> 全都不敢回收</strong>（怕老事务万一还要回溯历史版本）；</li>
+                  <li>后果：① <strong>Undo 表空间急剧膨胀</strong>打满磁盘；② 单条记录的 <strong>Undo 版本链越来越长</strong>，其他正常事务每次快照读都要遍历几十上百个版本，查询性能断崖下跌；③ 长事务持有的行锁/MDL 锁长期不释放，引发大面积阻塞。</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="interview-card">
+              <div class="interview-q">
+                <span>面试题 5：RC 和 RR 在实际生产中怎么选？</span>
+                <span class="pill blue">架构权衡</span>
+              </div>
+              <div class="interview-a">
+                <ul>
+                  <li><strong>RR（MySQL 默认）：</strong>强一致性读体验好（同一事务多次读结果一致），但为了防幻读会加<strong>间隙锁 / 临键锁</strong>，高并发写入时锁冲突和死锁概率更高。</li>
+                  <li><strong>RC（很多互联网大厂首选）：</strong>没有间隙锁（只有行锁），并发写入吞吐量更高、死锁更少；代价是允许不可重复读（多数业务接口单次查询本就不需要可重复读）。</li>
+                </ul>
               </div>
             </div>
           </section>
@@ -1622,8 +2391,8 @@ ibd2sdi employee.ibd</code></pre>
 
         <!-- ==================== 第 07 章：避坑、速查与自测 ==================== -->
         <article class="doc" data-doc="07" id="anchor-07" hidden>
-          <div class="doc-head"><span class="no">07</span><h1>高频易混避坑、参数速查与课后自测</h1></div>
-          <p class="doc-sub">对应讲义：6.1 ~ 6.4 全章复盘　·　目标：扫清 8 个最容易记混的概念，10 道理解题打卡巩固</p>
+          <div class="doc-head"><span class="no">07</span><h1>避坑、面试考点、速查与课后自测</h1></div>
+          <p class="doc-sub">对应讲义：6.1 ~ 6.4 全章复盘　·　目标：扫清 8 个易混概念 + 掌握核心面试题 + 10 题打卡巩固</p>
 
           <section class="card-sec">
             <h2><span class="num">7.1</span>InnoDB 8 大高频易混避坑卡片</h2>
@@ -1702,7 +2471,83 @@ ibd2sdi employee.ibd</code></pre>
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">7.2</span>核心参数与诊断命令一页速查表</h2>
+            <h2><span class="num">7.2</span>🎯 InnoDB 核心架构与事务面试高频考点</h2>
+
+            <div class="interview-card">
+              <div class="interview-q">
+                <span>面试题 1：一条 <code>UPDATE</code> 语句在 InnoDB 里的完整执行流程？（含两阶段提交 2PC）</span>
+                <span class="pill red">顶级高频</span>
+              </div>
+              <div class="interview-a">
+                <ol>
+                  <li>执行器找 InnoDB 取目标行：如果页在 <strong>Buffer Pool</strong> 里直接返回，不在则从磁盘 <code>.ibd</code> 加载 16KB 页到 Buffer Pool；</li>
+                  <li>修改前先写 <strong>Undo Log</strong>（记录旧值，用于回滚与 MVCC）；</li>
+                  <li>更新 Buffer Pool 中的内存数据页（该页变成<strong>脏页</strong>）；</li>
+                  <li>把物理页改动写入 <strong>Redo Log Buffer</strong>，落盘并置为 <strong><code>Prepare</code></strong> 状态；</li>
+                  <li>执行器写 Server 层的 <strong>Binlog</strong> 并刷盘；</li>
+                  <li>调用 InnoDB 提交事务，把 Redo Log 标记为 <strong><code>Commit</code></strong> 状态，返回客户端成功！（后台 Page Cleaner 稍后经双写缓冲区异步刷脏页到 <code>.ibd</code>）。</li>
+                </ol>
+                <div class="interview-tip">💡 为什么要拆成 Prepare + Commit（两阶段提交 2PC）？为了保证 <strong>Redo Log（主库崩溃恢复）</strong> 和 <strong>Binlog（主从复制/归档恢复）</strong> 两份日志的数据绝对一致，不会出现“主库有、从库丢”或反之。</div>
+              </div>
+            </div>
+
+            <div class="interview-card">
+              <div class="interview-q">
+                <span>面试题 2：Redo Log、Undo Log 和 Binlog 三份日志有什么区别？</span>
+                <span class="pill red">必背对比</span>
+              </div>
+              <div class="interview-a">
+                <div class="table-wrap" style="margin:8px 0;">
+                  <table>
+                    <thead>
+                      <tr><th>日志</th><th>所属层级</th><th>日志类型</th><th>写入方式</th><th>核心作用</th></tr>
+                    </thead>
+                    <tbody>
+                      <tr><td><strong>Redo Log</strong></td><td>InnoDB 引擎层</td><td>物理日志（页偏移量改动）</td><td>固定大小<strong>循环写</strong></td><td>崩溃恢复，保证<strong>持久性（D）</strong></td></tr>
+                      <tr><td><strong>Undo Log</strong></td><td>InnoDB 引擎层</td><td>逻辑日志（反向操作）</td><td>存回滚段，Purge 回收</td><td>事务回滚（<strong>原子性 A</strong>）+ <strong>MVCC</strong></td></tr>
+                      <tr><td><strong>Binlog</strong></td><td>MySQL Server 层（所有引擎通用）</td><td>逻辑日志（SQL 语句或行变更事件）</td><td>写满切新文件<strong>追加写</strong></td><td><strong>主从复制</strong>与数据归档/误删恢复</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="interview-card">
+              <div class="interview-q">
+                <span>面试题 3：已经有了 Redo Log，为什么还要 Doublewrite（双写缓冲区）？</span>
+                <span class="pill purple">原理追问</span>
+              </div>
+              <div class="interview-a">
+                <p><strong>一句话答法：</strong>InnoDB 一页是 <strong>16KB</strong>，操作系统写盘按 <strong>4KB</strong> 块写，刷脏页到 <code>.ibd</code> 写到一半断电会产生<strong>部分写失效（半页写，页已损坏）</strong>；而 Redo Log 记的是对原页的物理增量修改，无法在已损坏的页上重放。双写缓冲区先留一份完整 16KB 副本，断电重启先用副本修好坏页，再重放 Redo Log。</p>
+              </div>
+            </div>
+
+            <div class="interview-card">
+              <div class="interview-q">
+                <span>面试题 4：什么场景适合 Change Buffer，什么场景反而拖慢性能？</span>
+                <span class="pill orange">实战调优</span>
+              </div>
+              <div class="interview-a">
+                <ul>
+                  <li><strong>适合「写多读少」的业务</strong>（如账单、日志表）：更新非唯一二级索引后很久不查，可以把多次随机磁盘写攒在 Change Buffer 里合并成一次 merge，收益极大。</li>
+                  <li><strong>不适合「写完立刻就查」的业务</strong>：刚写进 Change Buffer 马上又查询这个索引页，立刻触发读盘 + merge，不仅没省下 I/O，还白白多花了维护 Change Buffer 的代价。</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="interview-card">
+              <div class="interview-q">
+                <span>面试题 5：为什么 InnoDB 表强烈建议显式建自增主键，尽量不要建无主键表？</span>
+                <span class="pill blue">结合逻辑结构</span>
+              </div>
+              <div class="interview-a">
+                <p>InnoDB 是索引组织表，必须有聚簇索引。如果没有显式主键且没有非空唯一索引，InnoDB 会自动生成 6 字节隐藏列 <strong><code>DB_ROW_ID</code></strong> 来建聚簇索引——它不仅无法在 SQL 中使用，而且<strong>所有无主键表共用同一个全局自增 <code>dict_sys.row_id</code> 计数器</strong>，高并发写入时会产生全局锁竞争！</p>
+              </div>
+            </div>
+          </section>
+
+          <section class="card-sec">
+            <h2><span class="num">7.3</span>核心参数与诊断命令一页速查表</h2>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1724,7 +2569,7 @@ ibd2sdi employee.ibd</code></pre>
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">7.3</span>课后自测与掌握度打卡（10 题）</h2>
+            <h2><span class="num">7.4</span>课后自测与掌握度打卡（10 题）</h2>
             <p>点击「查看解析」自查理解是否到位，勾选「已掌握」会自动保存进度到浏览器本地。</p>
 
             <div class="quiz-item" data-qid="inno_q1">
@@ -1877,8 +2722,8 @@ ibd2sdi employee.ibd</code></pre>
         "03": "磁盘结构与后台线程",
         "04": "事务原理：Redo 与 Undo",
         "05": "MVCC 基石：隐藏字段与版本链",
-        "06": "MVCC 核心：ReadView 与推演",
-        "07": "易混避坑、速查与课后自测"
+        "06": "ReadView、推演与面试考点",
+        "07": "避坑、面试、速查与自测"
       };
       const order = ["01", "02", "03", "04", "05", "06", "07"];
 
