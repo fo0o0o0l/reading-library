@@ -25,13 +25,13 @@ window.NOTES = [
   },
   {
     id: 'linux-basics',
-    title: 'Linux 基础命令与常用操作（Ubuntu 实操版）',
-    kicker: '系统运维 · Linux / Ubuntu',
-    desc: '按 Ubuntu 实操重编 28 页 Linux 讲义：目录路径、文件操作、管道重定向、vi 编辑器、apt/systemctl、Netplan 固定地址与下载、进程监控、压缩环境变量及用户权限；含 3 处原稿勘误与 chmod 权限计算器。',
+    title: 'Linux / Ubuntu 常用命令与操作笔记',
+    kicker: '系统运维 · Ubuntu 命令速查',
+    desc: '纯 Ubuntu 命令速查笔记：10 章 62 项常用操作，覆盖目录文件、重定向管道、find/grep/sed/awk、vim、用户权限、tar/zip、apt/systemctl/crontab、进程监控、Netplan/ufw/ssh/rsync/curl，每条均列清作用、语法、参数表与示例。',
     href: 'notes/linux-notes.html',
-    tags: ['系统', 'Linux', 'Ubuntu', '命令', '权限'],
-    added: '2026-12-03',
-    minutes: '9 章 · 约 35 分钟'
+    tags: ['系统', 'Linux', 'Ubuntu', '命令'],
+    added: '2026-12-04',
+    minutes: '10 章 · 62 项操作'
   },
   {
     id: 'mysql-lock',
