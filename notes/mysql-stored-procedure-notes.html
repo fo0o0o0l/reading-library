@@ -4,10 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>MySQL 存储过程与存储函数学习笔记（4.2 + 4.3 全章图解）</title>
-  <script>(function(){try{var t=localStorage.getItem('reading-library-theme')||localStorage.getItem('mysql_sp_notes_theme_v1');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches){t='dark';}if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+  <title>MySQL 存储过程与存储函数笔记（4.2 ~ 4.3）</title>
   <style>
-    /* ======================== 双主题变量（浅色清爽 / One Dark 深色） ======================== */
+    /* ======================== 浅色视觉变量（保留色块、柔和渐变与代码高亮） ======================== */
     :root {
       --bg-page: #f6f7fb;
       --bg-surface: #ffffff;
@@ -39,38 +38,7 @@
       --radius: 14px;
       --sidebar-width: 264px;
     }
-
-    [data-theme="dark"] {
-      --bg-page: #21252b;
-      --bg-surface: #282c34;
-      --bg-subtle: #2c313a;
-      --bg-stage: #23272f;
-      --bg-code: #1b1f27;
-      --bg-code-head: #21252b;
-      --text-primary: #d7dae0;
-      --text-secondary: #abb2bf;
-      --text-muted: #7f848e;
-      --border-color: #3e4451;
-      --accent: #61afef;
-      --accent-soft: rgba(97, 175, 239, 0.14);
-      --green: #98c379;
-      --green-soft: rgba(152, 195, 121, 0.14);
-      --orange: #d19a66;
-      --orange-soft: rgba(209, 154, 102, 0.14);
-      --red: #e06c75;
-      --red-soft: rgba(224, 108, 117, 0.14);
-      --purple: #c678dd;
-      --purple-soft: rgba(198, 120, 221, 0.14);
-      --hero-bg: linear-gradient(135deg, #282c34 0%, #242b38 58%, #2b2638 100%);
-      --topbar-bg: rgba(33, 37, 43, 0.92);
-      --code-inline-bg: #323842;
-      --node-bg: #2c313a;
-      --node-border: #434a58;
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     [hidden] { display: none !important; }
 
@@ -135,356 +103,160 @@
     .pill.red { background: var(--red-soft); color: var(--red); }
     .pill.purple { background: var(--purple-soft); color: var(--purple); }
 
-    /* ======================== 返回阅读库入口 ======================== */
-    .lib-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
+    /* ======================== 导航与双栏布局（对标管理笔记结构） ======================== */
     .lib-back {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 9px;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 8px;
       background: var(--bg-surface);
       border: 1px solid var(--border-color);
       color: var(--accent);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       text-decoration: none;
+      white-space: nowrap;
       transition: border-color 0.15s, background-color 0.15s;
     }
     .lib-back:hover { border-color: var(--accent); background: var(--accent-soft); }
-    .sidebar .lib-back { width: 100%; justify-content: center; font-size: 12.5px; }
+    .sidebar .lib-back { width: 100%; justify-content: center; }
 
-    /* ======================== 首页卡片入口视图 ======================== */
-    .home-main {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: calc(24px + env(safe-area-inset-top)) 20px 72px;
-    }
-
-    .hero {
-      background: var(--hero-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 16px;
-      padding: 28px 32px;
-      margin-bottom: 24px;
-      box-shadow: var(--shadow-sm);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hero::after {
-      content: "PROC";
-      position: absolute;
-      right: 28px; bottom: -10px;
-      font-size: 76px;
-      font-weight: 900;
-      letter-spacing: 3px;
-      color: var(--accent);
-      opacity: 0.07;
-      pointer-events: none;
-    }
-
-    .hero-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-
-    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-    .hero h1 { font-size: 27px; line-height: 1.3; margin: 4px 0 10px; color: var(--text-primary); }
-    .hero p { margin: 0; max-width: 760px; color: var(--text-secondary); font-size: 14.5px; }
-
-    .hero-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 16px;
-    }
-
-    .btn-primary, .btn-ghost {
-      border-radius: 9px;
-      padding: 7px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #ffffff;
-      border: 1px solid var(--accent);
-    }
-    [data-theme="dark"] .btn-primary { color: #1b1f27; }
-    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
-
-    .btn-ghost {
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
-    }
-    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
-
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
-      gap: 16px;
-    }
-
-    .entry-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      cursor: pointer;
-      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .entry-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--accent);
-    }
-
-    .entry-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .entry-num {
-      background: var(--accent);
-      color: #ffffff;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 2px 9px;
-    }
-    [data-theme="dark"] .entry-num { color: #1b1f27; }
-
-    .entry-sec {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-family: Consolas, monospace;
-    }
-
-    .entry-card h3 {
-      margin: 0 0 6px;
-      font-size: 16.5px;
-      color: var(--text-primary);
-    }
-
-    .entry-card p {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--text-muted);
-      flex: 1;
-    }
-
-    .entry-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 12px;
-    }
-
-    .home-footer {
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 12.5px;
-      padding: 28px 0 0;
-    }
-
-    /* ======================== 阅读页布局 ======================== */
-    .topbar {
+    .mobile-bar {
+      display: none;
       position: sticky;
       top: 0;
       z-index: 800;
       background: var(--topbar-bg);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border-color);
-      padding: calc(9px + env(safe-area-inset-top)) 16px 9px;
-      display: flex;
+      padding: calc(9px + env(safe-area-inset-top)) 14px 9px;
       align-items: center;
       gap: 8px;
     }
-
-    .topbar-btn {
-      border: 1px solid var(--border-color);
-      background: var(--bg-surface);
-      border-radius: 8px;
-      padding: 5px 11px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-      cursor: pointer;
-      text-decoration: none;
-      white-space: nowrap;
-      transition: all 0.15s;
-    }
-    .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .topbar-btn.accent { color: var(--accent); }
-
-    .topbar strong {
+    .mobile-bar strong {
+      flex: 1;
+      min-width: 0;
       font-size: 13.5px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      color: var(--text-primary);
     }
-    .topbar .spacer { flex: 1; }
-    .menu-toggle { display: none; }
+    .mobile-btn, .mode-btn, .btn-primary, .btn-ghost {
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .mobile-btn, .mode-btn, .btn-ghost {
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+    .mobile-btn:hover, .mode-btn:hover, .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .mode-btn {
+      width: 100%;
+      padding: 7px 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #f1f6ff 100%);
+      color: var(--accent);
+      border-color: #cfe0ff;
+    }
+    .mode-btn:hover { background: var(--accent-soft); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
 
-    .layout { display: flex; align-items: flex-start; }
+    /* ======================== 侧边栏与主阅读区 ======================== */
+    .layout { display: flex; min-height: 100vh; }
 
     .sidebar {
-      position: sticky;
-      top: 44px;
-      flex: 0 0 var(--sidebar-width);
+      position: fixed;
+      top: 0; left: 0;
       width: var(--sidebar-width);
-      height: calc(100vh - 44px);
+      height: 100vh;
       overflow-y: auto;
       background: var(--bg-surface);
       border-right: 1px solid var(--border-color);
-      padding: 18px 14px;
+      padding: 20px 14px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
 
-    .brand {
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border-color);
-    }
+    .brand { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); }
     .brand-badge {
       display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 2px 8px;
-      border-radius: 999px;
-      margin-bottom: 6px;
+      font-size: 11px; font-weight: 700;
+      color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
     }
     .brand h2 { font-size: 16px; color: var(--text-primary); margin-bottom: 2px; }
     .brand p { font-size: 12px; color: var(--text-muted); margin: 0; }
 
-    .nav-list {
-      list-style: none;
-      margin: 0; padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
+    .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
     .nav-list a {
-      display: flex;
-      gap: 9px;
-      align-items: center;
-      padding: 7px 10px;
-      border-radius: 8px;
-      text-decoration: none;
-      color: var(--text-secondary);
-      font-size: 13.2px;
-      font-weight: 500;
+      display: flex; gap: 9px; align-items: center;
+      padding: 7px 10px; border-radius: 8px;
+      text-decoration: none; color: var(--text-secondary);
+      font-size: 13.2px; font-weight: 500;
       transition: all 0.15s;
     }
-
     .nav-list a:hover { background: var(--bg-subtle); color: var(--accent); }
     .nav-list a.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 
     .nav-num {
-      width: 21px; height: 21px;
-      border-radius: 6px;
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-      font-size: 11px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
+      width: 21px; height: 21px; border-radius: 6px;
+      background: var(--bg-subtle); color: var(--text-muted);
+      font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
     }
     .nav-list a.active .nav-num { background: var(--accent); color: #ffffff; }
-    [data-theme="dark"] .nav-list a.active .nav-num { color: #1b1f27; }
 
     .sidebar-footer {
-      margin-top: auto;
-      padding-top: 12px;
+      margin-top: auto; padding-top: 12px;
       border-top: 1px solid var(--border-color);
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
+      display: flex; flex-direction: column; gap: 10px;
     }
 
-    .mastery-box {
-      background: var(--bg-subtle);
-      padding: 9px 11px;
-      border-radius: 10px;
-      font-size: 12.2px;
-    }
-
-    .mastery-header {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 5px;
-      color: var(--text-secondary);
-      font-weight: 600;
-    }
-
-    .progress-track {
-      height: 7px;
-      border-radius: 999px;
-      background: var(--border-color);
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--green));
-      transition: width 0.3s ease;
-    }
+    .mastery-box { background: var(--bg-subtle); padding: 9px 11px; border-radius: 10px; font-size: 12.2px; border: 1px solid var(--border-color); }
+    .mastery-header { display: flex; justify-content: space-between; margin-bottom: 5px; color: var(--text-secondary); font-weight: 600; }
+    .progress-track { height: 7px; border-radius: 999px; background: var(--border-color); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.3s ease; }
 
     .content {
+      margin-left: var(--sidebar-width);
       flex: 1;
       min-width: 0;
-      padding: 24px 30px 72px;
-      max-width: 980px;
-      margin: 0 auto;
+      padding: 26px 34px 72px;
+      max-width: calc(100% - var(--sidebar-width));
     }
+    .content-inner { max-width: 940px; margin: 0 auto; }
 
-    .doc-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 6px;
-      flex-wrap: wrap;
+    .doc-banner {
+      background: var(--hero-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
     }
-
+    .doc-head { display: flex; align-items: center; gap: 11px; margin-bottom: 6px; flex-wrap: wrap; }
     .doc-head .no {
-      background: var(--accent);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 13px;
-      padding: 3px 10px;
-      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: #ffffff; font-weight: 800; font-size: 12.5px; padding: 3px 10px; border-radius: 7px;
     }
-    [data-theme="dark"] .doc-head .no { color: #1b1f27; }
-
-    .doc-head h1 { font-size: 24px; color: var(--text-primary); }
-    .doc-sub { color: var(--text-muted); margin: 0 0 14px; font-size: 13.5px; }
+    .doc-head h1 { font-size: 22.5px; color: var(--text-primary); line-height: 1.3; }
+    .doc-sub { color: var(--text-muted); margin: 0; font-size: 13.4px; }
 
     /* 正文卡片节 */
     .card-sec {
@@ -520,7 +292,6 @@
       align-items: center;
       justify-content: center;
     }
-    [data-theme="dark"] .card-sec h2 .num { color: #1b1f27; }
 
     .card-sec h3 {
       font-size: 16px;
@@ -807,7 +578,6 @@
     }
     .lab-btn:hover { border-color: var(--accent); color: var(--accent); }
     .lab-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
-    [data-theme="dark"] .lab-btn.active { color: #1b1f27; }
     .lab-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .lab-input {
@@ -960,7 +730,6 @@
       transition: all 0.15s;
     }
     .toggle-ans-btn:hover { background: var(--accent); color: #ffffff; }
-    [data-theme="dark"] .toggle-ans-btn:hover { color: #1b1f27; }
 
     .quiz-ans {
       display: none;
@@ -1004,33 +773,30 @@
     }
 
     /* ======================== 响应式 & 打印 ======================== */
-    @media (max-width: 920px) {
+    @media (max-width: 860px) {
+      .mobile-bar { display: flex; }
       .sidebar {
-        position: fixed;
-        left: 0; top: 44px;
-        z-index: 900;
+        top: 0; z-index: 900;
         transform: translateX(-100%);
         transition: transform 0.22s ease;
         box-shadow: var(--shadow-md);
       }
       .sidebar.open { transform: translateX(0); }
-      .menu-toggle { display: inline-block; }
-      .content { padding: 18px 14px 60px; }
+      .content {
+        margin-left: 0;
+        max-width: 100%;
+        padding: 16px 14px 60px;
+      }
+      .doc-banner { padding: 15px 16px; }
+      .doc-head h1 { font-size: 20px; }
       .card-sec { padding: 18px 16px; }
-      .grid-2, .grid-3, .compare-row, .param-grid, .cursor-grid { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-4, .compare-row, .tx-grid, .mvcc-grid, .dual-grid, .io-grid { grid-template-columns: 1fr; }
     }
-
-    @media (max-width: 600px) {
-      .home-main { padding: calc(16px + env(safe-area-inset-top)) 14px 54px; }
-      .hero { padding: 22px 18px; }
-      .hero h1 { font-size: 22px; }
-      .cards { grid-template-columns: 1fr; }
-    }
-
     @media print {
-      .sidebar, .topbar, .lib-bar, #reading-progress, .copy-btn, .lab-controls, .pager { display: none !important; }
-      .content { padding: 0; max-width: 100%; }
+      .sidebar, .mobile-bar, #reading-progress, .copy-btn, .lab-controls, .pager { display: none !important; }
+      .content { margin-left: 0; max-width: 100%; padding: 0; }
       .quiz-ans { display: block !important; }
+      details.deep-fold { display: block; }
       .card-sec { break-inside: avoid; box-shadow: none; }
     }
   </style>
@@ -1038,181 +804,33 @@
 <body>
   <div id="reading-progress"></div>
 
-  <!-- ==================== 首页：卡片总览入口（源自 02 架构） ==================== -->
-  <div id="view-home">
-    <div class="home-main">
-      <div class="lib-bar">
-        <a class="lib-back" href="../index.html">← 返回阅读库</a>
-      </div>
-      <header class="hero">
-        <div class="hero-top">
-          <div class="hero-tags">
-            <span class="tag">2.进阶 · 第 4.2 ~ 4.3 章</span>
-            <span class="tag">存储过程 + 存储函数全覆盖</span>
-            <span class="tag">双视图 + 双主题 + 双互动实验室</span>
-          </div>
-          <button class="btn-ghost" data-theme-toggle>🌙 切换深色模式</button>
-        </div>
-        <h1>MySQL 存储过程与存储函数学习笔记</h1>
-        <p>
-          按讲义 <strong>4.2 存储过程</strong> 与 <strong>4.3 存储函数</strong> 的完整脉络拆分为 <strong>8 个模块</strong>：从「封装与基本语法 → 三类变量 → if/case 分支 → IN/OUT/INOUT 参数 → 三种循环 → 游标与条件处理程序 → 存储函数与 1418 报错 → 避坑与自测」，融合图解步骤、讲解型注释、交互模拟与掌握度打卡。
-        </p>
-        <div class="hero-actions">
-          <button class="btn-primary" data-doc="01">从第 01 章开始学习 →</button>
-          <button class="btn-ghost" data-doc="08">直达速查表 &amp; 课后自测</button>
-        </div>
-      </header>
-
-      <div class="cards">
-        <div class="entry-card" data-doc="01">
-          <div class="entry-top">
-            <span class="entry-num">01</span>
-            <span class="entry-sec">4.2.1 ~ 4.2.2</span>
-          </div>
-          <h3>存储过程简介与基本语法</h3>
-          <p>什么是存储过程、三大核心优势，以及创建、调用、查看、删除四套语法与命令行 delimiter 结束符避坑。</p>
-          <div class="entry-tags">
-            <span class="pill blue">CREATE / CALL</span>
-            <span class="pill orange">delimiter</span>
-            <span class="pill green">p1 示例</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="02">
-          <div class="entry-top">
-            <span class="entry-num">02</span>
-            <span class="entry-sec">4.2.3</span>
-          </div>
-          <h3>三类变量全景</h3>
-          <p>系统变量（GLOBAL/SESSION）、用户定义变量（@var）与局部变量（DECLARE）的作用域、声明、赋值与生命周期对比。</p>
-          <div class="entry-tags">
-            <span class="pill purple">@@系统变量</span>
-            <span class="pill blue">@用户变量</span>
-            <span class="pill green">DECLARE 局部</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="03">
-          <div class="entry-top">
-            <span class="entry-num">03</span>
-            <span class="entry-sec">4.2.4 &amp; 4.2.6</span>
-          </div>
-          <h3>条件分支：if 与 case</h3>
-          <p>掌握 if/elseif/else 分数评级与 case 两种写法（等值匹配 vs 条件表达式）判断月份季度，理清适用场景。</p>
-          <div class="entry-tags">
-            <span class="pill blue">IF / ELSEIF</span>
-            <span class="pill purple">CASE 两种语法</span>
-            <span class="pill green">p3 / p6</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="04">
-          <div class="entry-top">
-            <span class="entry-num">04</span>
-            <span class="entry-sec">4.2.5</span>
-          </div>
-          <h3>参数机制：IN / OUT / INOUT</h3>
-          <p>打破写死数据的限制：三种参数的数据流向、用 @用户变量接返回值、200 分制转百分制，附互动模拟器。</p>
-          <div class="entry-tags">
-            <span class="pill blue">IN / OUT / INOUT</span>
-            <span class="pill orange">🧪 参数模拟器</span>
-            <span class="pill green">p4 / p5</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="05">
-          <div class="entry-top">
-            <span class="entry-num">05</span>
-            <span class="entry-sec">4.2.7 ~ 4.2.9</span>
-          </div>
-          <h3>三种循环：while、repeat 与 loop</h3>
-          <p>用同一道「1 到 n 累加 / 偶数累加」横向对比 while、repeat、loop，吃透 leave 与 iterate 的跳转与防死循环细节。</p>
-          <div class="entry-tags">
-            <span class="pill blue">WHILE / REPEAT</span>
-            <span class="pill purple">LEAVE / ITERATE</span>
-            <span class="pill green">p7 ~ p10</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="06">
-          <div class="entry-top">
-            <span class="entry-num">06</span>
-            <span class="entry-sec">4.2.10 ~ 4.2.11</span>
-          </div>
-          <h3>游标与条件处理程序</h3>
-          <p>逐行遍历结果集的四步曲，拆解 02000 报错根源，用 EXIT HANDLER / NOT FOUND 优雅收尾，附单步调试模拟器。</p>
-          <div class="entry-tags">
-            <span class="pill purple">CURSOR 四步</span>
-            <span class="pill red">02000 报错</span>
-            <span class="pill orange">🧪 单步模拟器</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="07">
-          <div class="entry-top">
-            <span class="entry-num">07</span>
-            <span class="entry-sec">4.3</span>
-          </div>
-          <h3>存储函数（Stored Function）</h3>
-          <p>带返回值的“特殊存储过程”：语法与 IN 参数限制、characteristic 特性、MySQL 8.0 的 1418 报错及 fun1 实战。</p>
-          <div class="entry-tags">
-            <span class="pill blue">RETURNS / RETURN</span>
-            <span class="pill red">1418 报错</span>
-            <span class="pill green">fun1 示例</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="08">
-          <div class="entry-top">
-            <span class="entry-num">08</span>
-            <span class="entry-sec">总结与自测</span>
-          </div>
-          <h3>速查表、避坑指南与课后自测</h3>
-          <p>9 个高频踩坑对比、4.2~4.3 语法一页速查表，以及 9 道分层自测题（进度自动保存至本地）。</p>
-          <div class="entry-tags">
-            <span class="pill red">9 大避坑</span>
-            <span class="pill blue">语法速查</span>
-            <span class="pill green">自测打卡</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="home-footer">
-        参考来源：MySQL 进阶篇 4.2 存储过程 &amp; 4.3 存储函数讲义（p1 ~ p12、fun1 全案例） · 离线单文件 HTML · 按 <code>Ctrl + P</code> 可导出 PDF
-      </div>
-    </div>
+  <!-- ==================== 移动端顶栏 ==================== -->
+  <div class="mobile-bar">
+    <a class="lib-back" href="../index.html">← 阅读库</a>
+    <strong id="mobileTitle">存储过程与函数笔记</strong>
+    <button class="mobile-btn" data-mode-toggle="short">全文</button>
+    <button class="mobile-btn" id="menuToggle">目录</button>
   </div>
 
-  <!-- ==================== 阅读页：侧边栏 + 分章正文 + 进度打卡 ==================== -->
-  <div id="view-reader" hidden>
-    <div class="topbar">
-      <a class="topbar-btn accent" href="../index.html">← 阅读库</a>
-      <button class="topbar-btn accent" data-home>全部章节</button>
-      <strong id="mobileTitle">存储过程与存储函数笔记</strong>
-      <span class="spacer"></span>
-      <button class="topbar-btn" id="viewModeBtn" onclick="toggleAllMode()">切换单页长文</button>
-      <button class="topbar-btn" data-theme-toggle>🌙 深色</button>
-      <button class="topbar-btn menu-toggle" id="menuToggle">目录</button>
-    </div>
-
-    <div class="layout">
+  <!-- ==================== 左侧固定目录 + 主阅读区 ==================== -->
+  <div class="layout">
       <aside class="sidebar" id="sidebar">
         <a class="lib-back" href="../index.html">← 返回阅读库</a>
         <div class="brand">
           <span class="brand-badge">4.2 + 4.3 · 全 8 章</span>
           <h2>存储过程与函数笔记</h2>
-          <p>图解机制 · 实战 SQL · 互动实验</p>
+          <p>变量 · 分支循环 · 游标与函数</p>
         </div>
 
         <ul class="nav-list" id="navList">
           <li><a href="#doc-01" data-doc="01"><span class="nav-num">01</span>简介与基本语法</a></li>
-          <li><a href="#doc-02" data-doc="02"><span class="nav-num">02</span>三类变量全景</a></li>
+          <li><a href="#doc-02" data-doc="02"><span class="nav-num">02</span>三类变量</a></li>
           <li><a href="#doc-03" data-doc="03"><span class="nav-num">03</span>条件分支：if 与 case</a></li>
           <li><a href="#doc-04" data-doc="04"><span class="nav-num">04</span>参数：IN / OUT / INOUT</a></li>
           <li><a href="#doc-05" data-doc="05"><span class="nav-num">05</span>循环：while / repeat / loop</a></li>
           <li><a href="#doc-06" data-doc="06"><span class="nav-num">06</span>游标与条件处理程序</a></li>
           <li><a href="#doc-07" data-doc="07"><span class="nav-num">07</span>存储函数（4.3）</a></li>
-          <li><a href="#doc-08" data-doc="08"><span class="nav-num">08</span>避坑、速查与自测</a></li>
+          <li><a href="#doc-08" data-doc="08"><span class="nav-num">08</span>易错点、速查与自测</a></li>
         </ul>
 
         <div class="sidebar-footer">
@@ -1225,16 +843,19 @@
               <div class="progress-fill" id="mastery-fill"></div>
             </div>
           </div>
-          <button class="topbar-btn" style="width:100%;" data-theme-toggle>🌙 切换深色模式</button>
+          <button class="mode-btn" data-mode-toggle="full">切换单页全文</button>
         </div>
       </aside>
 
       <main class="content" id="contentArea">
+      <div class="content-inner">
 
         <!-- ==================== 第 01 章 ==================== -->
         <article class="doc" data-doc="01" id="anchor-01" hidden>
-          <div class="doc-head"><span class="no">01</span><h1>存储过程简介与基本语法</h1></div>
-          <p class="doc-sub">对应讲义：4.2.1 介绍 &amp; 4.2.2 基本语法　·　目标：理解为什么要封装 SQL，掌握建、调、查、删四套命令</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">01</span><h1>存储过程简介与基本语法</h1></div>
+          <p class="doc-sub">4.2.1 ~ 4.2.2 · 存储过程概念及创建、调用、查看、删除语法</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">1.1</span>什么是存储过程（4.2.1）</h2>
@@ -1307,7 +928,7 @@
             </div>
 
             <div class="callout warn">
-              <span class="callout-title">⚠️ 命令行建存储过程必踩坑：<code>DELIMITER</code> 结束符</span>
+              <span class="callout-title">命令行创建时的 <code>DELIMITER</code> 结束符</span>
               MySQL 命令行客户端默认把分号 <code>;</code> 当作整条语句的结束标志。创建存储过程时，过程体内部有多条带 <code>;</code> 的 SQL，不改结束符会被半路截断报错！<br>
               <strong>解决：</strong>先用 <code>delimiter $$</code> 把结束符临时改成 <code>$$</code>，创建完后再用 <code>delimiter ;</code> 改回分号。（DataGrip / Navicat 等图形化工具会自动帮你处理，但在 <code>mysql</code> 命令行里必须手写。）
             </div>
@@ -1361,11 +982,13 @@
 
         <!-- ==================== 第 02 章 ==================== -->
         <article class="doc" data-doc="02" id="anchor-02" hidden>
-          <div class="doc-head"><span class="no">02</span><h1>三类变量全景：系统、用户、局部</h1></div>
-          <p class="doc-sub">对应讲义：4.2.3 变量（4.2.3.1 ~ 4.2.3.3）　·　目标：一眼分清 @@、@ 和 DECLARE 的作用域与用法</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">02</span><h1>三类变量：系统、用户、局部</h1></div>
+          <p class="doc-sub">4.2.3 变量 · 系统变量（@@）、用户变量（@）与局部变量（DECLARE）</p>
+          </div>
 
           <section class="card-sec">
-            <h2><span class="num">2.1</span>先看全局：三类变量的作用域嵌套与总对比</h2>
+            <h2><span class="num">2.1</span>三类变量的作用域与对比</h2>
             <p>MySQL 中变量严格分为三类：<strong>系统变量</strong>（服务器提供）、<strong>用户定义变量</strong>（会话级临时用）、<strong>局部变量</strong>（过程体内部用）。</p>
 
             <div class="stage">
@@ -1451,7 +1074,7 @@
             </div>
 
             <div class="callout warn">
-              <span class="callout-title">⚠️ 三个必记细节</span>
+              <span class="callout-title">三个必记细节</span>
               1. 省略 <code>SESSION / GLOBAL</code> 时，<strong>默认是 <code>SESSION</code></strong>（仅对当前会话有效，换个窗口不生效）。<br>
               2. <code>SET GLOBAL</code> 修改的全局参数针对新会话生效，但 <strong>MySQL 服务重启后会恢复默认</strong>。<br>
               3. 想让全局参数永久生效，必须配置在配置文件 <code>/etc/my.cnf</code>（Windows 为 <code>my.ini</code>）中。
@@ -1524,7 +1147,7 @@
             </div>
 
             <div class="callout ok">
-              <span class="callout-title">✅ 记忆口诀</span>
+              <span class="callout-title">✓ 记忆口诀</span>
               <strong>系统双 <code>@@</code> 管配置，用户单 <code>@</code> 跨语句，局部无 <code>@</code> 须 <code>DECLARE</code>，只在 <code>BEGIN...END</code> 里活。</strong>
             </div>
           </section>
@@ -1532,8 +1155,10 @@
 
         <!-- ==================== 第 03 章 ==================== -->
         <article class="doc" data-doc="03" id="anchor-03" hidden>
-          <div class="doc-head"><span class="no">03</span><h1>条件分支：if 与 case</h1></div>
-          <p class="doc-sub">对应讲义：4.2.4 if &amp; 4.2.6 case　·　目标：熟练编写多分支条件判断，区分 case 两种写法</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">03</span><h1>条件分支：if 与 case</h1></div>
+          <p class="doc-sub">4.2.4 &amp; 4.2.6 条件分支 · if 与 case 的两种语法</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">3.1</span>if 条件判断（4.2.4）</h2>
@@ -1595,7 +1220,7 @@
             </div>
 
             <div class="callout warn">
-              <span class="callout-title">💡 发现 <code>p3</code> 的局限了吗？</span>
+              <span class="callout-title">发现 <code>p3</code> 的局限了吗？</span>
               ① <code>score</code> 是在过程体里写死的（58），调用者没法动态传分；<br>
               ② 结果只是 <code>select result</code> 打印了一下，没法当作返回值给外部 SQL 继续使用。<br>
               这两个痛点正是下一章 <strong>04 · 参数（IN / OUT / INOUT）</strong> 要解决的问题！
@@ -1661,7 +1286,7 @@
             </div>
 
             <div class="callout">
-              <span class="callout-title">📌 避坑提示：<code>CASE</code> 语句漏写 <code>ELSE</code> 会报错！</span>
+              <span class="callout-title">避坑提示：<code>CASE</code> 语句漏写 <code>ELSE</code> 会报错！</span>
               在存储过程的 <code>CASE</code> <strong>流程控制语句</strong>中，如果所有 <code>WHEN</code> 都不匹配且没写 <code>ELSE</code>，MySQL 会直接抛出错误 <code>Case not found for CASE statement</code>（这与 <code>SELECT</code> 里的 <code>CASE</code> 表达式返回 <code>NULL</code> 不同）。所以养成习惯始终补上 <code>ELSE</code> 兜底。
             </div>
           </section>
@@ -1669,8 +1294,10 @@
 
         <!-- ==================== 第 04 章 ==================== -->
         <article class="doc" data-doc="04" id="anchor-04" hidden>
-          <div class="doc-head"><span class="no">04</span><h1>参数机制：IN / OUT / INOUT</h1></div>
-          <p class="doc-sub">对应讲义：4.2.5 参数　·　目标：彻底掌握三种参数方向，解决 p3 无法传参与返回的问题</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">04</span><h1>参数机制：IN / OUT / INOUT</h1></div>
+          <p class="doc-sub">4.2.5 参数 · IN、OUT、INOUT 的传递方向与用法</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">4.1</span>三种参数类型与数据流向</h2>
@@ -1733,7 +1360,7 @@
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">4.2</span>两个经典案例：<code>p4</code> 与 <code>p5</code></h2>
+            <h2><span class="num">4.2</span>示例：<code>p4</code> 与 <code>p5</code></h2>
 
             <h3>案例一（<code>p4</code>）：<code>IN</code> 传入分数 + <code>OUT</code> 返回等级</h3>
             <div class="code-block">
@@ -1780,7 +1407,7 @@
 
             <!-- 互动实验室 1：参数传递模拟器 -->
             <div class="lab-box">
-              <div class="lab-title">🧪 互动实验室 1：<code>IN / OUT / INOUT</code> 参数传递模拟器</div>
+              <div class="lab-title">互动实验室 1：<code>IN / OUT / INOUT</code> 参数传递模拟器</div>
               <p style="font-size:13.5px; margin:0 0 8px;">切换存储过程或修改输入数值，实时观察调用前、过程体内部、调用后变量的值如何流转：</p>
               <div class="lab-controls">
                 <button class="lab-btn active" id="pLabBtn4" onclick="setParamMode('p4')">p4(in score, out result)</button>
@@ -1802,11 +1429,13 @@
 
         <!-- ==================== 第 05 章 ==================== -->
         <article class="doc" data-doc="05" id="anchor-05" hidden>
-          <div class="doc-head"><span class="no">05</span><h1>三种循环：while、repeat 与 loop</h1></div>
-          <p class="doc-sub">对应讲义：4.2.7 while · 4.2.8 repeat · 4.2.9 loop　·　目标：对比三者差异，吃透 LEAVE 与 ITERATE</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">05</span><h1>三种循环：while、repeat 与 loop</h1></div>
+          <p class="doc-sub">4.2.7 ~ 4.2.9 循环 · while、repeat、loop 及 LEAVE / ITERATE</p>
+          </div>
 
           <section class="card-sec">
-            <h2><span class="num">5.1</span>横向对比：三种循环到底差在哪？</h2>
+            <h2><span class="num">5.1</span>三种循环对比</h2>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -1915,7 +1544,7 @@
             </div>
 
             <div class="callout warn">
-              <span class="callout-title">⚠️ 两个容易写错的细节</span>
+              <span class="callout-title">两个容易写错的细节</span>
               1. <code>until n &lt;= 0</code> 后面<strong>千万不要加分号</strong>！分号写在 <code>end repeat;</code> 后面。<br>
               2. 因为「先执行、后判断」，如果调用 <code>call p8(-5);</code>，会先把 -5 加进 total 再退出，而 <code>p7(-5)</code> 结果为 0。
             </div>
@@ -1988,7 +1617,7 @@
             </div>
 
             <div class="callout danger">
-              <span class="callout-title">🚨 经典死循环大坑</span>
+              <span class="callout-title">常见死循环原因</span>
               在 <code>p10</code> 的 <code>if n % 2 = 1</code> 分支里，<strong>必须在 <code>iterate sum;</code> 之前执行 <code>set n := n - 1;</code></strong>！如果忘了这句，一旦遇到奇数（比如 99），<code>iterate</code> 直接跳回循环开头，<code>n</code> 永远停在 99，存储过程会卡死成死循环。
             </div>
           </section>
@@ -1996,8 +1625,10 @@
 
         <!-- ==================== 第 06 章 ==================== -->
         <article class="doc" data-doc="06" id="anchor-06" hidden>
-          <div class="doc-head"><span class="no">06</span><h1>游标与条件处理程序（CURSOR + HANDLER）</h1></div>
-          <p class="doc-sub">对应讲义：4.2.10 游标 &amp; 4.2.11 条件处理程序　·　目标：逐行遍历结果集，并用 Handler 优雅处理结束信号</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">06</span><h1>游标与条件处理程序（CURSOR + HANDLER）</h1></div>
+          <p class="doc-sub">4.2.10 ~ 4.2.11 · 游标生命周期与 Handler 条件处理</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">6.1</span>游标（CURSOR）四步生命周期（4.2.10）</h2>
@@ -2042,7 +1673,7 @@
 <pre><code><span class="kw">create procedure</span> <span class="fn">p11</span>(<span class="kw">in</span> uage <span class="type">int</span>)
 <span class="kw">begin</span>
     <span class="cmt">-- ① 先声明局部变量：用来临时接住游标每次 fetch 出来的那一行数据（顺序和下面 select 字段对应）</span>
-    <span class="cmt">-- 注意铁律：普通局部变量必须写在游标 declare 之前，否则建过程直接报错！</span>
+    <span class="cmt">-- 注意顺序规则：普通局部变量必须写在游标 declare 之前，否则建过程直接报错！</span>
     <span class="kw">declare</span> uname <span class="type">varchar</span>(<span class="num">100</span>);
     <span class="kw">declare</span> upro <span class="type">varchar</span>(<span class="num">100</span>);
 
@@ -2116,7 +1747,7 @@
             </div>
 
             <div class="callout danger">
-              <span class="callout-title">📏 铁律：BEGIN 块内三种 DECLARE 的声明顺序绝不能乱！</span>
+              <span class="callout-title">DECLARE 声明顺序规则（BEGIN 块内）</span>
               MySQL 强制要求声明顺序为：<strong>① 局部变量（<code>DECLARE 变量</code>） → ② 游标（<code>DECLARE ... CURSOR</code>） → ③ 条件处理程序（<code>DECLARE ... HANDLER</code>）</strong>，然后才能写普通 SQL 语句。颠倒顺序建过程时会直接报语法错误！
             </div>
 
@@ -2193,15 +1824,15 @@
 <span class="kw">select</span> * <span class="kw">from</span> tb_user_pro;    <span class="cmt">-- 验证结果表数据</span></code></pre>
             </div>
 
-            <!-- 互动实验室 2：游标 + Handler 单步执行模拟器 -->
+            <!-- 交互模拟 2：游标与 Handler 单步执行 -->
             <div class="lab-box">
-              <div class="lab-title">🧪 互动实验室 2：游标 + Handler 单步执行模拟器</div>
+              <div class="lab-title">交互模拟 2：游标与 Handler 单步执行</div>
               <p style="font-size:13.5px; margin:0 0 8px;">点击「执行下一步」，逐行观察游标指针移动、<code>tb_user_pro</code> 写入，以及读到末尾触发 <code>SQLSTATE 02000</code> 时的两种结局：</p>
               <div class="lab-controls">
-                <button class="lab-btn active" id="cModeWith" onclick="setCursorMode(true)">✅ 有 EXIT HANDLER (p12)</button>
-                <button class="lab-btn" id="cModeWithout" onclick="setCursorMode(false)">❌ 无 Handler (原始 p11)</button>
-                <button class="btn-primary" id="cStepBtn" onclick="stepCursor()">▶ 执行下一步</button>
-                <button class="lab-btn" onclick="resetCursor()">↺ 重置</button>
+                <button class="lab-btn active" id="cModeWith" onclick="setCursorMode(true)">✓ 有 EXIT HANDLER (p12)</button>
+                <button class="lab-btn" id="cModeWithout" onclick="setCursorMode(false)">✗ 无 Handler (原始 p11)</button>
+                <button class="btn-primary" id="cStepBtn" onclick="stepCursor()">执行下一步</button>
+                <button class="lab-btn" onclick="resetCursor()">重置</button>
               </div>
               <div class="lab-panel">
                 <div style="font-family:Consolas,monospace; font-size:13px; font-weight:700; color:var(--accent);" id="cStatusLine"></div>
@@ -2220,7 +1851,7 @@
             </div>
 
             <div class="callout">
-              <span class="callout-title">🔗 讲义附带官方参考文档</span>
+              <span class="callout-title">讲义附带官方参考文档</span>
               • Handler 声明语法：<a href="https://dev.mysql.com/doc/refman/8.0/en/declare-handler.html" target="_blank" rel="noopener">https://dev.mysql.com/doc/refman/8.0/en/declare-handler.html</a><br>
               • MySQL 错误码与 SQLSTATE 对照表：<a href="https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html" target="_blank" rel="noopener">https://dev.mysql.com/doc/mysql-errors/8.0/en/server-error-reference.html</a>
             </div>
@@ -2229,8 +1860,10 @@
 
         <!-- ==================== 第 07 章：存储函数（4.3） ==================== -->
         <article class="doc" data-doc="07" id="anchor-07" hidden>
-          <div class="doc-head"><span class="no">07</span><h1>存储函数（Stored Function）</h1></div>
-          <p class="doc-sub">对应讲义：4.3 存储函数　·　目标：掌握存储函数语法与 characteristic 特性，避开 MySQL 8.0 的 1418 报错</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">07</span><h1>存储函数（Stored Function）</h1></div>
+          <p class="doc-sub">4.3 存储函数 · 语法、characteristic 特性与 1418 报错处理</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">7.1</span>什么是存储函数 &amp; 与存储过程的区别</h2>
@@ -2294,13 +1927,13 @@
             </div>
 
             <div class="callout ok">
-              <span class="callout-title">💡 为什么实际业务里存储函数用得比存储过程少？</span>
+              <span class="callout-title">为什么实际业务里存储函数用得比存储过程少？</span>
               存储函数能做的事情，存储过程配合 <code>OUT</code> 参数几乎全部能替代；而且存储函数限制更多（只能返回单个值、不能直接返回结果集、开启 binlog 还要声明特性）。但它胜在<strong>可以直接嵌进 <code>SELECT</code> 语句中当作自定义函数使用</strong>，理解它与存储过程的差异即可。
             </div>
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">7.2</span>语法、characteristic 特性与 1418 报错坑</h2>
+            <h2><span class="num">7.2</span>语法、characteristic 特性与 1418 报错</h2>
 
             <div class="code-block">
               <div class="code-head">
@@ -2324,7 +1957,7 @@
               <div><b><code>READS SQL DATA</code>（只读 SQL）</b>函数体中包含<strong>读取数据</strong>的语句（如 <code>SELECT ... FROM 表</code>），但不包含写入（增删改）数据的语句。</div>
             </div>
 
-            <h3>MySQL 8.0 必踩坑：不写 <code>characteristic</code> 直接报错 1418</h3>
+            <h3>MySQL 8.0 缺少 <code>characteristic</code> 触发 1418 报错</h3>
             <p>
               在 <strong>MySQL 8.0</strong> 版本中，二进制日志 <code>binlog</code> 默认是开启的（用于主从复制和数据恢复）。一旦开启了 <code>binlog</code>，MySQL 为了保证主库和从库执行函数的结果一致，强制要求定义存储函数时至少指定上述三个特性之一，否则直接报如下错误：
             </p>
@@ -2332,7 +1965,7 @@
               [HY000][1418] This function has none of DETERMINISTIC, NO SQL, or READS SQL DATA in its declaration and binary logging is enabled (you *might* want to use the less safe log_bin_trust_function_creators variable)
             </div>
             <div class="callout warn">
-              <span class="callout-title">📌 看懂报错与讲义小细节</span>
+              <span class="callout-title">看懂报错与讲义小细节</span>
               1. <strong>推荐解法：</strong>直接在 <code>RETURNS 类型</code> 后面补上对应特性（如 <code>deterministic</code> 或 <code>reads sql data</code>），安全又规范。<br>
               2. <strong>临时放行（不推荐生产用）：</strong>报错括号里提到的 <code>set global log_bin_trust_function_creators = 1;</code> 也能跳过检查，但重启失效且有主从数据不一致风险。<br>
               3. <strong>小提醒：</strong>讲义第 17 页文字里有一处小笔误把“定义存储函数”写成了“定义存储过程”，但下面截出的真实报错明确写的是 <code>This function...</code>——这个 1418 限制<strong>只针对存储函数</strong>，存储过程不受影响。
@@ -2382,17 +2015,19 @@
 
         <!-- ==================== 第 08 章 ==================== -->
         <article class="doc" data-doc="08" id="anchor-08" hidden>
-          <div class="doc-head"><span class="no">08</span><h1>避坑指南、语法速查与课后自测</h1></div>
-          <p class="doc-sub">对应讲义：4.2 ~ 4.3 全章复盘　·　目标：避开 9 大高频错误，一页速查 + 9 题打卡检验掌握度</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">08</span><h1>易错点、语法速查与自测</h1></div>
+          <p class="doc-sub">4.2 ~ 4.3 复盘 · 常见易错点、语法速查与自测题</p>
+          </div>
 
           <section class="card-sec">
-            <h2><span class="num">8.1</span>存储过程与存储函数 9 大高频避坑卡片</h2>
+            <h2><span class="num">8.1</span>9 个常见易错点</h2>
 
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">1. 命令行建存储过程忘了改结束符 <code>delimiter</code></span><span class="pill red">最高频</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ 直接粘贴 create procedure ... begin select ...; end;</div>
-                <div class="good-box">✅ 先 delimiter $$ → 结尾 end $$ → 再 delimiter ;</div>
+                <div class="bad-box">✗ 直接粘贴 create procedure ... begin select ...; end;</div>
+                <div class="good-box">✓ 先 delimiter $$ → 结尾 end $$ → 再 delimiter ;</div>
               </div>
               <p class="pitfall-note">命令行见分号就提交，不换结束符会在第一条内部 SQL 处直接报语法错误。</p>
             </div>
@@ -2400,8 +2035,8 @@
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">2. <code>SELECT</code> 里用 <code>=</code> 给用户变量赋值</span><span class="pill red">易错</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ select @a = 10;  -- 这是“判断是否等于10”，返回 NULL/0/1</div>
-                <div class="good-box">✅ select @a := 10; 或 set @a := 10;</div>
+                <div class="bad-box">✗ select @a = 10;  -- 这是“判断是否等于10”，返回 NULL/0/1</div>
+                <div class="good-box">✓ select @a := 10; 或 set @a := 10;</div>
               </div>
               <p class="pitfall-note">养成习惯：赋值一律用 <code>:=</code>，不管是 <code>SET</code> 还是 <code>SELECT</code> 都不会踩坑。</p>
             </div>
@@ -2409,8 +2044,8 @@
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">3. <code>DECLARE</code> 声明顺序写乱</span><span class="pill red">必报错</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ 先 declare cursor / handler，再 declare 局部变量</div>
-                <div class="good-box">✅ 严格按：局部变量 → 游标 → Handler → 普通 SQL</div>
+                <div class="bad-box">✗ 先 declare cursor / handler，再 declare 局部变量</div>
+                <div class="good-box">✓ 严格按：局部变量 → 游标 → Handler → 普通 SQL</div>
               </div>
               <p class="pitfall-note">三类 <code>DECLARE</code> 必须全部写在 <code>BEGIN</code> 最前面，且顺序不可互换。</p>
             </div>
@@ -2418,8 +2053,8 @@
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">4. <code>OUT / INOUT</code> 参数调用时直接传常量</span><span class="pill orange">常见</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ call p4(88, '优秀');  /  call p5(198);</div>
-                <div class="good-box">✅ call p4(88, @res);  /  set @s=198; call p5(@s);</div>
+                <div class="bad-box">✗ call p4(88, '优秀');  /  call p5(198);</div>
+                <div class="good-box">✓ call p4(88, @res);  /  set @s=198; call p5(@s);</div>
               </div>
               <p class="pitfall-note">输出型参数必须有可写回的容器，只能传用户变量（<code>@var</code>）或外层局部变量。</p>
             </div>
@@ -2427,8 +2062,8 @@
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">5. <code>REPEAT ... UNTIL</code> 的条件后面多加了分号</span><span class="pill orange">语法坑</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ repeat ... until n &lt;= 0; end repeat;</div>
-                <div class="good-box">✅ repeat ... until n &lt;= 0 end repeat;</div>
+                <div class="bad-box">✗ repeat ... until n &lt;= 0; end repeat;</div>
+                <div class="good-box">✓ repeat ... until n &lt;= 0 end repeat;</div>
               </div>
               <p class="pitfall-note"><code>UNTIL 条件</code> 是 <code>REPEAT</code> 结构的组成部分，后面不写分号。</p>
             </div>
@@ -2436,8 +2071,8 @@
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">6. <code>LOOP + ITERATE</code> 跳过前忘了更新循环变量</span><span class="pill red">死循环</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ if n%2 = 1 then iterate sum; end if;</div>
-                <div class="good-box">✅ if n%2 = 1 then set n := n - 1; iterate sum; end if;</div>
+                <div class="bad-box">✗ if n%2 = 1 then iterate sum; end if;</div>
+                <div class="good-box">✓ if n%2 = 1 then set n := n - 1; iterate sum; end if;</div>
               </div>
               <p class="pitfall-note">直接 <code>iterate</code> 会跳过底部的递减语句，导致 <code>n</code> 永远不变、陷入死循环。</p>
             </div>
@@ -2445,8 +2080,8 @@
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">7. 游标循环没配 Handler，触发 <code>02000</code> 中断</span><span class="pill orange">高频</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ while true do fetch ...; end while;（未声明 Handler）</div>
-                <div class="good-box">✅ declare exit handler for not found close u_cursor;</div>
+                <div class="bad-box">✗ while true do fetch ...; end while;（未声明 Handler）</div>
+                <div class="good-box">✓ declare exit handler for not found close u_cursor;</div>
               </div>
               <p class="pitfall-note">游标读空后再 <code>FETCH</code> 会抛 <code>SQLSTATE '02000'</code>，必须用 <code>NOT FOUND</code> 处理并关闭游标。</p>
             </div>
@@ -2454,8 +2089,8 @@
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">8. 以为 <code>SET GLOBAL</code> 重启后还生效</span><span class="pill blue">运维常识</span></div>
               <div class="compare-row">
-                <div class="bad-box">⚠️ 只执行 set global autocommit = 0;</div>
-                <div class="good-box">✅ 持久化修改需写入 /etc/my.cnf 配置文件</div>
+                <div class="bad-box">只执行 set global autocommit = 0;</div>
+                <div class="good-box">✓ 持久化修改需写入 /etc/my.cnf 配置文件</div>
               </div>
               <p class="pitfall-note"><code>SET GLOBAL</code> 只改内存中的运行时配置，MySQL 服务重启后即失效。</p>
             </div>
@@ -2463,15 +2098,15 @@
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">9. MySQL 8.0 创建存储函数漏写 <code>characteristic</code>（报错 1418）</span><span class="pill red">8.0 必踩</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ create function fun1(n int) returns int begin ... end;</div>
-                <div class="good-box">✅ create function fun1(n int) returns int deterministic begin ... end;</div>
+                <div class="bad-box">✗ create function fun1(n int) returns int begin ... end;</div>
+                <div class="good-box">✓ create function fun1(n int) returns int deterministic begin ... end;</div>
               </div>
               <p class="pitfall-note">MySQL 8.0 默认开启 binlog，创建存储函数必须指定 <code>DETERMINISTIC</code>、<code>NO SQL</code> 或 <code>READS SQL DATA</code> 之一；另外注意头部是 <code>RETURNS</code>（有 s），过程体内是 <code>RETURN</code>（无 s）。</p>
             </div>
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">8.2</span>4.2 ~ 4.3 存储过程与存储函数一页语法速查表</h2>
+            <h2><span class="num">8.2</span>4.2 ~ 4.3 语法速查</h2>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -2494,7 +2129,7 @@
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">8.3</span>课后自测与掌握度打卡</h2>
+            <h2><span class="num">8.3</span>自测题（9 题）</h2>
             <p>点击「查看解析」核对答案，勾选「已掌握」会实时更新侧边栏掌握度，并保存到浏览器本地。</p>
 
             <div class="quiz-item" data-qid="sp_q1">
@@ -2603,40 +2238,45 @@
         </article>
 
         <div class="pager" id="pager"></div>
-        <footer class="page-footer">
-          MySQL 存储过程与存储函数学习笔记（参考 4.2 ~ 4.3 讲义） · 离线单文件 HTML · 按 <code>Ctrl + P</code> 可导出 PDF
-        </footer>
-      </main>
+        <footer class="page-footer">MySQL 存储过程与存储函数笔记（4.2 ~ 4.3） · 离线单文件 HTML</footer>
+      </div>
+    </main>
     </div>
-  </div>
 
   <script>
     (function () {
       /* ======================== 1. 路由、分章 / 单页双模式 ======================== */
-      const home = document.getElementById("view-home");
-      const reader = document.getElementById("view-reader");
       const docs = Array.from(document.querySelectorAll(".doc"));
       const navLinks = Array.from(document.querySelectorAll("#navList a"));
       const mobileTitle = document.getElementById("mobileTitle");
       const sidebar = document.getElementById("sidebar");
       const pager = document.getElementById("pager");
       const progress = document.getElementById("reading-progress");
-      const viewModeBtn = document.getElementById("viewModeBtn");
+      const modeButtons = Array.from(document.querySelectorAll("[data-mode-toggle]"));
 
       const titles = {
         "01": "简介与基本语法",
-        "02": "三类变量全景",
+        "02": "三类变量",
         "03": "条件分支：if 与 case",
         "04": "参数机制：IN / OUT / INOUT",
         "05": "三种循环：while / repeat / loop",
         "06": "游标与条件处理程序",
         "07": "存储函数（4.3）",
-        "08": "避坑、速查与课后自测"
+        "08": "易错点、速查与自测"
       };
       const order = ["01", "02", "03", "04", "05", "06", "07", "08"];
 
       let allInOneMode = false;
       let currentDocId = "01";
+
+      function updateModeButtons() {
+        modeButtons.forEach(btn => {
+          const isShort = btn.getAttribute("data-mode-toggle") === "short";
+          btn.textContent = allInOneMode
+            ? (isShort ? "分章" : "切回分章阅读")
+            : (isShort ? "全文" : "切换单页全文");
+        });
+      }
 
       function buildPager(id) {
         if (allInOneMode) {
@@ -2649,10 +2289,10 @@
         let html = "";
         html += prev
           ? `<a class="prev" href="#doc-${prev}" data-doc="${prev}"><span class="lbl">上一章</span>← ${prev} ${titles[prev]}</a>`
-          : `<a class="prev" href="#home" data-home><span class="lbl">返回</span>← 全部章节首页</a>`;
+          : `<a class="prev" href="../index.html"><span class="lbl">返回</span>← 返回阅读库</a>`;
         html += next
           ? `<a class="next" href="#doc-${next}" data-doc="${next}"><span class="lbl">下一章</span>${next} ${titles[next]} →</a>`
-          : `<a class="next" href="#home" data-home><span class="lbl">学完了</span>返回首页 →</a>`;
+          : `<a class="next" href="../index.html"><span class="lbl">阅读完毕</span>返回阅读库 →</a>`;
         pager.innerHTML = html;
       }
 
@@ -2661,15 +2301,13 @@
       }
 
       function showDoc(id) {
-        if (!titles[id]) return;
+        if (!titles[id]) id = "01";
         currentDocId = id;
-        home.hidden = true;
-        reader.hidden = false;
 
         if (allInOneMode) {
           docs.forEach(d => (d.hidden = false));
-          mobileTitle.textContent = "存储过程与函数 · 单页全文模式";
-          document.title = "MySQL 存储过程与存储函数学习笔记（全文）";
+          mobileTitle.textContent = "存储过程与函数 · 全文";
+          document.title = "MySQL 存储过程与存储函数笔记（全文）";
           highlightNav(id);
           buildPager(id);
           const target = document.getElementById("anchor-" + id);
@@ -2686,24 +2324,14 @@
         sidebar.classList.remove("open");
       }
 
-      function showHome() {
-        home.hidden = false;
-        reader.hidden = true;
-        docs.forEach(d => (d.hidden = true));
-        navLinks.forEach(a => a.classList.remove("active"));
-        document.title = "MySQL 存储过程与存储函数学习笔记（4.2 + 4.3 全章图解）";
-        window.scrollTo(0, 0);
-        progress.style.width = "0%";
-      }
-
       window.toggleAllMode = function () {
         allInOneMode = !allInOneMode;
-        viewModeBtn.textContent = allInOneMode ? "切回分章阅读" : "切换单页长文";
+        updateModeButtons();
         showDoc(currentDocId);
       };
 
       document.addEventListener("click", function (e) {
-        const docTrigger = e.target.closest("a[data-doc], .entry-card[data-doc], button[data-doc]");
+        const docTrigger = e.target.closest("a[data-doc], button[data-doc]");
         if (docTrigger) {
           e.preventDefault();
           const id = docTrigger.getAttribute("data-doc");
@@ -2711,14 +2339,8 @@
           showDoc(id);
           return;
         }
-        if (e.target.closest("[data-home]")) {
-          e.preventDefault();
-          if (location.hash !== "#home") location.hash = "home";
-          showHome();
-          return;
-        }
-        if (e.target.closest("[data-theme-toggle]")) {
-          toggleTheme();
+        if (e.target.closest("[data-mode-toggle]")) {
+          window.toggleAllMode();
         }
       });
 
@@ -2727,42 +2349,13 @@
         if (hash.startsWith("doc-") && titles[hash.slice(4)]) {
           showDoc(hash.slice(4));
         } else {
-          showHome();
+          showDoc("01");
         }
       }
       window.addEventListener("hashchange", route);
+      updateModeButtons();
 
-      /* ======================== 2. 双主题切换（与首页 reading-library-theme 同步） ======================== */
-      const THEME_KEY = "reading-library-theme";
-      const LEGACY_THEME_KEY = "mysql_sp_notes_theme_v1";
-
-      function applyTheme(theme) {
-        if (theme === "dark") {
-          document.documentElement.setAttribute("data-theme", "dark");
-          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
-            btn.textContent = btn.classList.contains("topbar-btn") && !btn.style.width ? "☀️ 浅色" : "☀️ 切换浅色模式";
-          });
-        } else {
-          document.documentElement.removeAttribute("data-theme");
-          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
-            btn.textContent = btn.classList.contains("topbar-btn") && !btn.style.width ? "🌙 深色" : "🌙 切换深色模式";
-          });
-        }
-      }
-
-      function toggleTheme() {
-        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-        const next = isDark ? "light" : "dark";
-        applyTheme(next);
-        try {
-          localStorage.setItem(THEME_KEY, next);
-          localStorage.setItem(LEGACY_THEME_KEY, next);
-        } catch (e) {}
-      }
-
-      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
-
-      /* ======================== 3. 代码块一键复制 ======================== */
+      /* ======================== 2. 代码块一键复制 ======================== */
       document.querySelectorAll(".copy-btn").forEach(btn => {
         btn.addEventListener("click", function () {
           const code = btn.closest(".code-block").querySelector("pre").innerText;
@@ -2790,7 +2383,7 @@
         sidebar.classList.toggle("open");
       });
       document.addEventListener("click", e => {
-        if (window.innerWidth <= 920 && !sidebar.contains(e.target) && !e.target.closest("#menuToggle")) {
+        if (window.innerWidth <= 860 && !sidebar.contains(e.target) && !e.target.closest("#menuToggle")) {
           sidebar.classList.remove("open");
         }
       });
@@ -2800,7 +2393,7 @@
         const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
         progress.style.width = pct + "%";
 
-        if (allInOneMode && !reader.hidden) {
+        if (allInOneMode) {
           let activeId = order[0];
           docs.forEach(d => {
             if (d.getBoundingClientRect().top <= 130) activeId = d.getAttribute("data-doc");
@@ -2939,11 +2532,11 @@
           if (cWithHandler) {
             statusEl.textContent = `步骤 ${cStep}：再次 FETCH → 触发 SQLSTATE '02000' (NOT FOUND) → Handler 接管！`;
             ptrBadge.textContent = "已关闭（正常退出）";
-            logEl.innerHTML = `<span class="pill green">✅ 优雅结束</span> <code>DECLARE EXIT HANDLER FOR NOT FOUND CLOSE u_cursor;</code> 捕获了 <code>02000</code>，自动关闭游标并正常退出存储过程，<strong>无报错</strong>！`;
+            logEl.innerHTML = `<span class="pill green">✓ 优雅结束</span> <code>DECLARE EXIT HANDLER FOR NOT FOUND CLOSE u_cursor;</code> 捕获了 <code>02000</code>，自动关闭游标并正常退出存储过程，<strong>无报错</strong>！`;
           } else {
             statusEl.textContent = `步骤 ${cStep}：再次 FETCH → 抛出 [02000][1329] No data 异常！`;
             ptrBadge.textContent = "异常中断（未关闭）";
-            logEl.innerHTML = `<span class="pill red">❌ 报错终止</span> 没有任何 Handler 捕获 <code>02000</code>！虽然 4 行数据已插入，但数据库直接报错并中止执行，无法走到 <code>CLOSE u_cursor;</code>。`;
+            logEl.innerHTML = `<span class="pill red">✗ 报错终止</span> 没有任何 Handler 捕获 <code>02000</code>！虽然 4 行数据已插入，但数据库直接报错并中止执行，无法走到 <code>CLOSE u_cursor;</code>。`;
           }
           stepBtn.disabled = true;
         }

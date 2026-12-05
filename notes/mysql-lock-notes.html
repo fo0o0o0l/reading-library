@@ -4,10 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex, nofollow" />
-  <title>MySQL 锁机制学习笔记（5.1 ~ 5.4 全章图解）</title>
-  <script>(function(){try{var t=localStorage.getItem('reading-library-theme')||localStorage.getItem('mysql_lock_notes_theme_v1');if(!t&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches){t='dark';}if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');}}catch(e){}})();</script>
+  <title>MySQL 锁机制笔记（5.1 ~ 5.4）</title>
   <style>
-    /* ======================== 双主题变量（浅色清爽 / One Dark 深色） ======================== */
+    /* ======================== 浅色视觉变量（保留色块、柔和渐变与代码高亮） ======================== */
     :root {
       --bg-page: #f6f7fb;
       --bg-surface: #ffffff;
@@ -39,38 +38,7 @@
       --radius: 14px;
       --sidebar-width: 264px;
     }
-
-    [data-theme="dark"] {
-      --bg-page: #21252b;
-      --bg-surface: #282c34;
-      --bg-subtle: #2c313a;
-      --bg-stage: #23272f;
-      --bg-code: #1b1f27;
-      --bg-code-head: #21252b;
-      --text-primary: #d7dae0;
-      --text-secondary: #abb2bf;
-      --text-muted: #7f848e;
-      --border-color: #3e4451;
-      --accent: #61afef;
-      --accent-soft: rgba(97, 175, 239, 0.14);
-      --green: #98c379;
-      --green-soft: rgba(152, 195, 121, 0.14);
-      --orange: #d19a66;
-      --orange-soft: rgba(209, 154, 102, 0.14);
-      --red: #e06c75;
-      --red-soft: rgba(224, 108, 117, 0.14);
-      --purple: #c678dd;
-      --purple-soft: rgba(198, 120, 221, 0.14);
-      --hero-bg: linear-gradient(135deg, #282c34 0%, #242b38 58%, #2b2638 100%);
-      --topbar-bg: rgba(33, 37, 43, 0.92);
-      --code-inline-bg: #323842;
-      --node-bg: #2c313a;
-      --node-border: #434a58;
-      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
-    }
-
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     [hidden] { display: none !important; }
 
@@ -135,356 +103,160 @@
     .pill.red { background: var(--red-soft); color: var(--red); }
     .pill.purple { background: var(--purple-soft); color: var(--purple); }
 
-    /* ======================== 返回阅读库入口 ======================== */
-    .lib-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 14px;
-    }
+    /* ======================== 导航与双栏布局（对标管理笔记结构） ======================== */
     .lib-back {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 12px;
-      border-radius: 9px;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 8px;
       background: var(--bg-surface);
       border: 1px solid var(--border-color);
       color: var(--accent);
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       text-decoration: none;
+      white-space: nowrap;
       transition: border-color 0.15s, background-color 0.15s;
     }
     .lib-back:hover { border-color: var(--accent); background: var(--accent-soft); }
-    .sidebar .lib-back { width: 100%; justify-content: center; font-size: 12.5px; }
+    .sidebar .lib-back { width: 100%; justify-content: center; }
 
-    /* ======================== 首页卡片入口视图 ======================== */
-    .home-main {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: calc(24px + env(safe-area-inset-top)) 20px 72px;
-    }
-
-    .hero {
-      background: var(--hero-bg);
-      border: 1px solid var(--border-color);
-      border-radius: 16px;
-      padding: 28px 32px;
-      margin-bottom: 24px;
-      box-shadow: var(--shadow-sm);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .hero::after {
-      content: "LOCK";
-      position: absolute;
-      right: 28px; bottom: -10px;
-      font-size: 76px;
-      font-weight: 900;
-      letter-spacing: 3px;
-      color: var(--accent);
-      opacity: 0.07;
-      pointer-events: none;
-    }
-
-    .hero-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-
-    .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-    .hero h1 { font-size: 27px; line-height: 1.3; margin: 4px 0 10px; color: var(--text-primary); }
-    .hero p { margin: 0; max-width: 760px; color: var(--text-secondary); font-size: 14.5px; }
-
-    .hero-actions {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 16px;
-    }
-
-    .btn-primary, .btn-ghost {
-      border-radius: 9px;
-      padding: 7px 14px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.16s ease;
-    }
-
-    .btn-primary {
-      background: var(--accent);
-      color: #ffffff;
-      border: 1px solid var(--accent);
-    }
-    [data-theme="dark"] .btn-primary { color: #1b1f27; }
-    .btn-primary:hover { filter: brightness(1.06); transform: translateY(-1px); }
-
-    .btn-ghost {
-      background: var(--bg-surface);
-      color: var(--text-primary);
-      border: 1px solid var(--border-color);
-    }
-    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
-
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(305px, 1fr));
-      gap: 16px;
-    }
-
-    .entry-card {
-      background: var(--bg-surface);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius);
-      padding: 18px 20px;
-      cursor: pointer;
-      transition: transform 0.18s, box-shadow 0.18s, border-color 0.18s;
-      box-shadow: var(--shadow-sm);
-      display: flex;
-      flex-direction: column;
-    }
-
-    .entry-card:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--shadow-md);
-      border-color: var(--accent);
-    }
-
-    .entry-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .entry-num {
-      background: var(--accent);
-      color: #ffffff;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 800;
-      padding: 2px 9px;
-    }
-    [data-theme="dark"] .entry-num { color: #1b1f27; }
-
-    .entry-sec {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-family: Consolas, monospace;
-    }
-
-    .entry-card h3 {
-      margin: 0 0 6px;
-      font-size: 16.5px;
-      color: var(--text-primary);
-    }
-
-    .entry-card p {
-      margin: 0;
-      font-size: 13.5px;
-      color: var(--text-muted);
-      flex: 1;
-    }
-
-    .entry-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 12px;
-    }
-
-    .home-footer {
-      text-align: center;
-      color: var(--text-muted);
-      font-size: 12.5px;
-      padding: 28px 0 0;
-    }
-
-    /* ======================== 阅读页布局 ======================== */
-    .topbar {
+    .mobile-bar {
+      display: none;
       position: sticky;
       top: 0;
       z-index: 800;
       background: var(--topbar-bg);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border-color);
-      padding: calc(9px + env(safe-area-inset-top)) 16px 9px;
-      display: flex;
+      padding: calc(9px + env(safe-area-inset-top)) 14px 9px;
       align-items: center;
       gap: 8px;
     }
-
-    .topbar-btn {
-      border: 1px solid var(--border-color);
-      background: var(--bg-surface);
-      border-radius: 8px;
-      padding: 5px 11px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-primary);
-      cursor: pointer;
-      text-decoration: none;
-      white-space: nowrap;
-      transition: all 0.15s;
-    }
-    .topbar-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .topbar-btn.accent { color: var(--accent); }
-
-    .topbar strong {
+    .mobile-bar strong {
+      flex: 1;
+      min-width: 0;
       font-size: 13.5px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      color: var(--text-primary);
     }
-    .topbar .spacer { flex: 1; }
-    .menu-toggle { display: none; }
+    .mobile-btn, .mode-btn, .btn-primary, .btn-ghost {
+      border-radius: 8px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .mobile-btn, .mode-btn, .btn-ghost {
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+    }
+    .mobile-btn:hover, .mode-btn:hover, .btn-ghost:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .mode-btn {
+      width: 100%;
+      padding: 7px 12px;
+      background: linear-gradient(135deg, #ffffff 0%, #f1f6ff 100%);
+      color: var(--accent);
+      border-color: #cfe0ff;
+    }
+    .mode-btn:hover { background: var(--accent-soft); }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #4f46e5);
+      color: #ffffff;
+      border: 1px solid var(--accent);
+    }
+    .btn-primary:hover { filter: brightness(1.06); }
 
-    .layout { display: flex; align-items: flex-start; }
+    /* ======================== 侧边栏与主阅读区 ======================== */
+    .layout { display: flex; min-height: 100vh; }
 
     .sidebar {
-      position: sticky;
-      top: 44px;
-      flex: 0 0 var(--sidebar-width);
+      position: fixed;
+      top: 0; left: 0;
       width: var(--sidebar-width);
-      height: calc(100vh - 44px);
+      height: 100vh;
       overflow-y: auto;
       background: var(--bg-surface);
       border-right: 1px solid var(--border-color);
-      padding: 18px 14px;
+      padding: 20px 14px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
 
-    .brand {
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border-color);
-    }
+    .brand { padding-bottom: 12px; border-bottom: 1px solid var(--border-color); }
     .brand-badge {
       display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--accent);
-      background: var(--accent-soft);
-      padding: 2px 8px;
-      border-radius: 999px;
-      margin-bottom: 6px;
+      font-size: 11px; font-weight: 700;
+      color: var(--accent); background: var(--accent-soft);
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
     }
     .brand h2 { font-size: 16px; color: var(--text-primary); margin-bottom: 2px; }
     .brand p { font-size: 12px; color: var(--text-muted); margin: 0; }
 
-    .nav-list {
-      list-style: none;
-      margin: 0; padding: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-    }
-
+    .nav-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
     .nav-list a {
-      display: flex;
-      gap: 9px;
-      align-items: center;
-      padding: 7px 10px;
-      border-radius: 8px;
-      text-decoration: none;
-      color: var(--text-secondary);
-      font-size: 13.2px;
-      font-weight: 500;
+      display: flex; gap: 9px; align-items: center;
+      padding: 7px 10px; border-radius: 8px;
+      text-decoration: none; color: var(--text-secondary);
+      font-size: 13.2px; font-weight: 500;
       transition: all 0.15s;
     }
-
     .nav-list a:hover { background: var(--bg-subtle); color: var(--accent); }
     .nav-list a.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
 
     .nav-num {
-      width: 21px; height: 21px;
-      border-radius: 6px;
-      background: var(--bg-subtle);
-      color: var(--text-muted);
-      font-size: 11px;
-      font-weight: 700;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
+      width: 21px; height: 21px; border-radius: 6px;
+      background: var(--bg-subtle); color: var(--text-muted);
+      font-size: 11px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
     }
     .nav-list a.active .nav-num { background: var(--accent); color: #ffffff; }
-    [data-theme="dark"] .nav-list a.active .nav-num { color: #1b1f27; }
 
     .sidebar-footer {
-      margin-top: auto;
-      padding-top: 12px;
+      margin-top: auto; padding-top: 12px;
       border-top: 1px solid var(--border-color);
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
+      display: flex; flex-direction: column; gap: 10px;
     }
 
-    .mastery-box {
-      background: var(--bg-subtle);
-      padding: 9px 11px;
-      border-radius: 10px;
-      font-size: 12.2px;
-    }
-
-    .mastery-header {
-      display: flex;
-      justify-content: space-between;
-      margin-bottom: 5px;
-      color: var(--text-secondary);
-      font-weight: 600;
-    }
-
-    .progress-track {
-      height: 7px;
-      border-radius: 999px;
-      background: var(--border-color);
-      overflow: hidden;
-    }
-
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--accent), var(--green));
-      transition: width 0.3s ease;
-    }
+    .mastery-box { background: var(--bg-subtle); padding: 9px 11px; border-radius: 10px; font-size: 12.2px; border: 1px solid var(--border-color); }
+    .mastery-header { display: flex; justify-content: space-between; margin-bottom: 5px; color: var(--text-secondary); font-weight: 600; }
+    .progress-track { height: 7px; border-radius: 999px; background: var(--border-color); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--green)); transition: width 0.3s ease; }
 
     .content {
+      margin-left: var(--sidebar-width);
       flex: 1;
       min-width: 0;
-      padding: 24px 30px 72px;
-      max-width: 980px;
-      margin: 0 auto;
+      padding: 26px 34px 72px;
+      max-width: calc(100% - var(--sidebar-width));
     }
+    .content-inner { max-width: 940px; margin: 0 auto; }
 
-    .doc-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 6px;
-      flex-wrap: wrap;
+    .doc-banner {
+      background: var(--hero-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-sm);
     }
-
+    .doc-head { display: flex; align-items: center; gap: 11px; margin-bottom: 6px; flex-wrap: wrap; }
     .doc-head .no {
-      background: var(--accent);
-      color: #ffffff;
-      font-weight: 800;
-      font-size: 13px;
-      padding: 3px 10px;
-      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: #ffffff; font-weight: 800; font-size: 12.5px; padding: 3px 10px; border-radius: 7px;
     }
-    [data-theme="dark"] .doc-head .no { color: #1b1f27; }
-
-    .doc-head h1 { font-size: 24px; color: var(--text-primary); }
-    .doc-sub { color: var(--text-muted); margin: 0 0 14px; font-size: 13.5px; }
+    .doc-head h1 { font-size: 22.5px; color: var(--text-primary); line-height: 1.3; }
+    .doc-sub { color: var(--text-muted); margin: 0; font-size: 13.4px; }
 
     /* 正文卡片节 */
     .card-sec {
@@ -520,7 +292,6 @@
       align-items: center;
       justify-content: center;
     }
-    [data-theme="dark"] .card-sec h2 .num { color: #1b1f27; }
 
     .card-sec h3 {
       font-size: 16px;
@@ -807,7 +578,6 @@
     }
     .lab-btn:hover { border-color: var(--accent); color: var(--accent); }
     .lab-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
-    [data-theme="dark"] .lab-btn.active { color: #1b1f27; }
     .lab-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .lab-input {
@@ -960,7 +730,6 @@
       transition: all 0.15s;
     }
     .toggle-ans-btn:hover { background: var(--accent); color: #ffffff; }
-    [data-theme="dark"] .toggle-ans-btn:hover { color: #1b1f27; }
 
     .quiz-ans {
       display: none;
@@ -1004,221 +773,56 @@
     }
 
     /* ======================== 响应式 & 打印 ======================== */
-    @media (max-width: 920px) {
+    @media (max-width: 860px) {
+      .mobile-bar { display: flex; }
       .sidebar {
-        position: fixed;
-        left: 0; top: 44px;
-        z-index: 900;
+        top: 0; z-index: 900;
         transform: translateX(-100%);
         transition: transform 0.22s ease;
         box-shadow: var(--shadow-md);
       }
       .sidebar.open { transform: translateX(0); }
-      .menu-toggle { display: inline-block; }
-      .content { padding: 18px 14px 60px; }
+      .content {
+        margin-left: 0;
+        max-width: 100%;
+        padding: 16px 14px 60px;
+      }
+      .doc-banner { padding: 15px 16px; }
+      .doc-head h1 { font-size: 20px; }
       .card-sec { padding: 18px 16px; }
-      .grid-2, .grid-3, .compare-row, .param-grid, .cursor-grid { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-4, .compare-row, .tx-grid, .mvcc-grid, .dual-grid, .io-grid { grid-template-columns: 1fr; }
     }
-
-    @media (max-width: 600px) {
-      .home-main { padding: calc(16px + env(safe-area-inset-top)) 14px 54px; }
-      .hero { padding: 22px 18px; }
-      .hero h1 { font-size: 22px; }
-      .cards { grid-template-columns: 1fr; }
-    }
-
     @media print {
-      .sidebar, .topbar, .lib-bar, #reading-progress, .copy-btn, .lab-controls, .pager { display: none !important; }
-      .content { padding: 0; max-width: 100%; }
+      .sidebar, .mobile-bar, #reading-progress, .copy-btn, .lab-controls, .pager { display: none !important; }
+      .content { margin-left: 0; max-width: 100%; padding: 0; }
       .quiz-ans { display: block !important; }
+      details.deep-fold { display: block; }
       .card-sec { break-inside: avoid; box-shadow: none; }
     }
   </style>
 </head>
 <body>
   <div id="reading-progress"></div>
-  <!-- ==================== 首页：卡片总览入口 ==================== -->
-  <div id="view-home">
-    <div class="home-main">
-      <div class="lib-bar">
-        <a class="lib-back" href="../index.html">← 返回阅读库</a>
-      </div>
-      <header class="hero">
-        <div class="hero-top">
-          <div class="hero-tags">
-            <span class="tag">2.进阶 · 第 5 章</span>
-            <span class="tag">全局锁 / 表级锁 / 行级锁</span>
-            <span class="tag">9 章图解 + 双客户端实验</span>
-          </div>
-          <button class="btn-ghost" data-theme-toggle>🌙 切换深色模式</button>
-        </div>
-        <h1>MySQL 锁机制学习笔记</h1>
-        <p>
-          按讲义 <strong>5.1 概述 ~ 5.4 行级锁</strong> 的完整脉络拆分为 <strong>9 个模块</strong>：从「锁与粒度全景 → 全局锁 → 表锁 → 元数据锁 → 意向锁 → 行级锁与加锁规则 → 四组双客户端实验 → 间隙锁与临键锁 → 兼容矩阵与自测」，所有客户端演示都改写为左右双栏可复制的 SQL，配合流程演示与掌握度打卡。
-        </p>
-        <div class="hero-actions">
-          <button class="btn-primary" data-doc="01">从第 01 章开始学习 →</button>
-          <button class="btn-ghost" data-doc="09">直达兼容矩阵 &amp; 课后自测</button>
-        </div>
-      </header>
-
-      <div class="cards">
-        <div class="entry-card" data-doc="01">
-          <div class="entry-top">
-            <span class="entry-num">01</span>
-            <span class="entry-sec">5.1</span>
-          </div>
-          <h3>锁的由来与粒度全景</h3>
-          <p>为什么并发访问共享数据必须加锁，以及全局锁、表级锁、行级锁三层粒度在冲突概率与并发度上的取舍。</p>
-          <div class="entry-tags">
-            <span class="pill blue">并发一致性</span>
-            <span class="pill purple">三层粒度</span>
-            <span class="pill green">全景图</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="02">
-          <div class="entry-top">
-            <span class="entry-num">02</span>
-            <span class="entry-sec">5.2.1 ~ 5.2.3</span>
-          </div>
-          <h3>全局锁：全库备份的一致性</h3>
-          <p>FTWRL 让整个实例进入只读状态，用库存表与订单表备份错位的例子说明为什么必须先加锁，以及主从两侧的代价与替代方案。</p>
-          <div class="entry-tags">
-            <span class="pill red">flush tables with read lock</span>
-            <span class="pill orange">备份时序</span>
-            <span class="pill green">mysqldump</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="03">
-          <div class="entry-top">
-            <span class="entry-num">03</span>
-            <span class="entry-sec">5.3.1 ~ 5.3.2</span>
-          </div>
-          <h3>表级锁：读锁与写锁</h3>
-          <p>表级锁的三大分类，以及 lock tables 加读锁 / 写锁后，本会话与其他会话在读写上的四种组合结果。</p>
-          <div class="entry-tags">
-            <span class="pill blue">lock tables</span>
-            <span class="pill purple">读锁 / 写锁</span>
-            <span class="pill green">兼容矩阵</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="04">
-          <div class="entry-top">
-            <span class="entry-num">04</span>
-            <span class="entry-sec">5.3.3</span>
-          </div>
-          <h3>元数据锁 MDL</h3>
-          <p>访问表时系统自动加锁，DML 拿 MDL 读锁、DDL 拿 MDL 写锁，解释为什么一个未提交的事务能把 ALTER 卡住。</p>
-          <div class="entry-tags">
-            <span class="pill purple">SHARED_READ</span>
-            <span class="pill red">EXCLUSIVE</span>
-            <span class="pill green">metadata_locks</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="05">
-          <div class="entry-top">
-            <span class="entry-num">05</span>
-            <span class="entry-sec">5.3.4</span>
-          </div>
-          <h3>意向锁 IS / IX</h3>
-          <p>没有意向锁时表锁要逐行判断，有了表级意向标记后一步就能裁决，附 IS / IX 的兼容关系与查看方式。</p>
-          <div class="entry-tags">
-            <span class="pill orange">减少表锁检查</span>
-            <span class="pill blue">IS / IX</span>
-            <span class="pill green">data_locks</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="06">
-          <div class="entry-top">
-            <span class="entry-num">06</span>
-            <span class="entry-sec">5.4.1 ~ 5.4.2</span>
-          </div>
-          <h3>行级锁：S / X 与加锁规则</h3>
-          <p>行锁锁的是索引项，共享锁与排他锁的兼容矩阵，各类 SQL 自动加什么锁，以及 RR 下的 next-key 扫描。</p>
-          <div class="entry-tags">
-            <span class="pill blue">S / X</span>
-            <span class="pill purple">索引项加锁</span>
-            <span class="pill green">RR 隔离级别</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="07">
-          <div class="entry-top">
-            <span class="entry-num">07</span>
-            <span class="entry-sec">5.4.2 演示</span>
-          </div>
-          <h3>stu 表四组双客户端实验</h3>
-          <p>普通查询不加锁、共享锁与排他锁的兼容与互斥、排他锁直到提交才释放，以及无索引条件导致行锁升级为表锁。</p>
-          <div class="entry-tags">
-            <span class="pill blue">四组实验</span>
-            <span class="pill red">升级表锁</span>
-            <span class="pill green">加索引验证</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="08">
-          <div class="entry-top">
-            <span class="entry-num">08</span>
-            <span class="entry-sec">5.4.3</span>
-          </div>
-          <h3>间隙锁与临键锁</h3>
-          <p>三条加锁优化规则：唯一索引等值未命中退化为间隙锁、非唯一索引等值退化为间隙锁、范围查询一直扫到第一个不满足的值。</p>
-          <div class="entry-tags">
-            <span class="pill purple">Gap Lock</span>
-            <span class="pill orange">Next-Key</span>
-            <span class="pill green">防幻读</span>
-          </div>
-        </div>
-
-        <div class="entry-card" data-doc="09">
-          <div class="entry-top">
-            <span class="entry-num">09</span>
-            <span class="entry-sec">总结与自测</span>
-          </div>
-          <h3>兼容矩阵、避坑与课后自测</h3>
-          <p>三层锁的总览与兼容矩阵、9 个高频踩坑对比、全章语法速查表，以及 9 道分层自测题（进度自动保存）。</p>
-          <div class="entry-tags">
-            <span class="pill red">9 大避坑</span>
-            <span class="pill blue">语法速查</span>
-            <span class="pill green">自测打卡</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="home-footer">
-        参考来源：MySQL 进阶篇 5. 锁讲义（5.1 ~ 5.4 全章） · 离线单文件 HTML · 按 <code>Ctrl + P</code> 可导出 PDF
-      </div>
-    </div>
+  <!-- ==================== 移动端顶栏 ==================== -->
+  <div class="mobile-bar">
+    <a class="lib-back" href="../index.html">← 阅读库</a>
+    <strong id="mobileTitle">MySQL 锁机制笔记</strong>
+    <button class="mobile-btn" data-mode-toggle="short">全文</button>
+    <button class="mobile-btn" id="menuToggle">目录</button>
   </div>
 
-  <!-- ==================== 阅读页：侧边栏 + 分章正文 + 进度打卡 ==================== -->
-  <div id="view-reader" hidden>
-    <div class="topbar">
-      <a class="topbar-btn accent" href="../index.html">← 阅读库</a>
-      <button class="topbar-btn accent" data-home>全部章节</button>
-      <strong id="mobileTitle">MySQL 锁笔记</strong>
-      <span class="spacer"></span>
-      <button class="topbar-btn" id="viewModeBtn" onclick="toggleAllMode()">切换单页长文</button>
-      <button class="topbar-btn" data-theme-toggle>🌙 深色</button>
-      <button class="topbar-btn menu-toggle" id="menuToggle">目录</button>
-    </div>
-
-    <div class="layout">
+  <!-- ==================== 左侧固定目录 + 主阅读区 ==================== -->
+  <div class="layout">
       <aside class="sidebar" id="sidebar">
         <a class="lib-back" href="../index.html">← 返回阅读库</a>
         <div class="brand">
           <span class="brand-badge">5.1 ~ 5.4 · 全 9 章</span>
           <h2>MySQL 锁机制笔记</h2>
-          <p>粒度图解 · 双客户端实验 · 自测打卡</p>
+          <p>全局锁 · 表级锁 · 行级锁</p>
         </div>
 
         <ul class="nav-list" id="navList">
-          <li><a href="#doc-01" data-doc="01"><span class="nav-num">01</span>锁的由来与粒度全景</a></li>
+          <li><a href="#doc-01" data-doc="01"><span class="nav-num">01</span>锁概述与三层粒度</a></li>
           <li><a href="#doc-02" data-doc="02"><span class="nav-num">02</span>全局锁与全库备份</a></li>
           <li><a href="#doc-03" data-doc="03"><span class="nav-num">03</span>表锁：读锁与写锁</a></li>
           <li><a href="#doc-04" data-doc="04"><span class="nav-num">04</span>元数据锁 MDL</a></li>
@@ -1239,16 +843,19 @@
               <div class="progress-fill" id="mastery-fill"></div>
             </div>
           </div>
-          <button class="topbar-btn" style="width:100%;" data-theme-toggle>🌙 切换深色模式</button>
+          <button class="mode-btn" data-mode-toggle="full">切换单页全文</button>
         </div>
       </aside>
 
       <main class="content" id="contentArea">
+      <div class="content-inner">
 
         <!-- ==================== 第 01 章 ==================== -->
         <article class="doc" data-doc="01" id="anchor-01" hidden>
-          <div class="doc-head"><span class="no">01</span><h1>锁的由来与粒度全景</h1></div>
-          <p class="doc-sub">对应讲义：5.1 概述　·　目标：理解锁解决什么问题，记住全局 / 表级 / 行级三层粒度与各自的取舍</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">01</span><h1>锁概述与三层粒度</h1></div>
+          <p class="doc-sub">5.1 概述 · 全局锁、表级锁与行级锁的粒度与适用场景</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">1.1</span>锁到底在协调什么（5.1）</h2>
@@ -1280,7 +887,7 @@
             </p>
 
             <div class="callout">
-              <span class="callout-title">📌 一句话理解锁的本质</span>
+              <span class="callout-title">锁的核心作用</span>
               锁 = 在「数据」这个共享资源上贴的<strong>占用标签</strong>。标签的范围越大，越不容易出错，但能同时进来的人越少；
               范围越小，并发越高，但管理器要维护的标签数量越多。
             </div>
@@ -1348,7 +955,7 @@
             </div>
 
             <div class="callout deep">
-              <span class="callout-title">🧭 全章主线</span>
+              <span class="callout-title">本章结构</span>
               后面每一节其实都在回答同一个问题：<strong>这次操作到底锁住了多大一片数据？</strong>
               全局锁锁住整个实例，表锁锁住一张表，行锁锁住索引项 —— 范围越小，越要借助索引，也越容易出现「你以为只锁了一行，其实锁了一片」的情况。
             </div>
@@ -1357,8 +964,10 @@
 
         <!-- ==================== 第 02 章 ==================== -->
         <article class="doc" data-doc="02" id="anchor-02" hidden>
-          <div class="doc-head"><span class="no">02</span><h1>全局锁：全库逻辑备份的一致性</h1></div>
-          <p class="doc-sub">对应讲义：5.2.1 介绍 &amp; 5.2.2 语法 &amp; 5.2.3 特点　·　目标：说清为什么备份前必须加锁，以及加锁的代价</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">02</span><h1>全局锁：全库逻辑备份的一致性</h1></div>
+          <p class="doc-sub">5.2 全局锁 · 全库逻辑备份一致性、语法与性能影响</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">2.1</span>什么是全局锁（5.2.1）</h2>
@@ -1473,7 +1082,7 @@ mysqldump -uroot -p1234 itcast &gt; itcast.sql
             </div>
 
             <div class="callout">
-              <span class="callout-title">📌 操作顺序不要颠倒</span>
+              <span class="callout-title">操作顺序不要颠倒</span>
               一定要<strong>先加锁再开始备份</strong>，备份结束后立刻 <code>unlock tables</code>。
               如果在备份完成前就释放锁，中间的业务写入会让备份再次失去一致性。数据备份的相关指令，在 MySQL 管理章节还会详细讲解。
             </div>
@@ -1515,7 +1124,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout warn">
-              <span class="callout-title">⚠️ 选型结论</span>
+              <span class="callout-title">选型结论</span>
               <strong>MyISAM 等非事务引擎</strong>只能用全局锁备份；<strong>InnoDB</strong> 优先用 <code>--single-transaction</code>，
               避免为了备份把整个业务停掉。注意它依赖事务与 MVCC，所以只对 InnoDB 有效。
             </div>
@@ -1523,8 +1132,10 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         </article>
 
         <article class="doc" data-doc="03" id="anchor-03" hidden>
-          <div class="doc-head"><span class="no">03</span><h1>表级锁（一）：表锁的读锁与写锁</h1></div>
-          <p class="doc-sub">对应讲义：5.3.1 介绍 &amp; 5.3.2 表锁　·　目标：掌握 lock tables 两种模式，分清「自己立刻报错」与「别人卡住等待」</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">03</span><h1>表级锁（一）：表锁的读锁与写锁</h1></div>
+          <p class="doc-sub">5.3.1 ~ 5.3.2 表锁 · 读锁与写锁的行为差异</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">3.1</span>表级锁的三大分类（5.3.1）</h2>
@@ -1549,7 +1160,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout deep">
-              <span class="callout-title">🧭 三类锁的分工</span>
+              <span class="callout-title">三类锁的分工</span>
               表锁是<strong>人手动加的</strong>；MDL 是<strong>系统自动加的</strong>；意向锁是<strong>InnoDB 用来给表锁“打前站”的</strong>。
               三者都属于「锁整张表」这一层，但触发方式和目的完全不同。
             </div>
@@ -1574,7 +1185,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout warn">
-              <span class="callout-title">⚠️ InnoDB 平时为什么不用表锁</span>
+              <span class="callout-title">InnoDB 平时为什么不用表锁</span>
               InnoDB 也支持 <code>lock tables</code>，但它的并发靠<strong>事务 + 行锁</strong>，手动加表锁会把整张表堵死，
               所以实际开发中几乎不用；只有 MyISAM 这种<strong>没有行锁</strong>的引擎才靠表锁控制并发。
               下面的实验就用 MyISAM 的 <code>tb_table_lock</code> 与另一张 <code>tb_lock_other</code> 来演示。
@@ -1614,7 +1225,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             <p>而会话 B（另一个窗口）的表现完全不同：读被锁表<strong>正常返回</strong>，写被锁表<strong>不报错，一直卡住</strong>，读写其他表<strong>不受影响</strong>。</p>
 
             <div class="callout">
-              <span class="callout-title">📌 两种表现别混</span>
+              <span class="callout-title">两种表现别混</span>
               <strong>加锁会话自己写 = 立刻报错</strong>；<strong>其他会话写 = 卡住等待</strong>，直到 <code>unlock tables</code> 才继续。
               确实要访问多张表，就得一起锁上：<code>lock tables tb_table_lock read, tb_lock_other read;</code>
             </div>
@@ -1681,7 +1292,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout ok">
-              <span class="callout-title">✅ 结论（讲义原话）</span>
+              <span class="callout-title">✓ 结论（讲义原话）</span>
               读锁不会阻塞其他客户端的读，但是会阻塞写；写锁既会阻塞其他客户端的读，又会阻塞其他客户端的写。
               一句话记忆：<strong>读锁 = 大家一起读；写锁 = 只能我读写。</strong>
             </div>
@@ -1700,8 +1311,10 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         </article>
 
         <article class="doc" data-doc="04" id="anchor-04" hidden>
-          <div class="doc-head"><span class="no">04</span><h1>表级锁（二）：元数据锁 MDL</h1></div>
-          <p class="doc-sub">对应讲义：5.3.3 元数据锁　·　目标：搞清 MDL 锁的是表结构，以及长事务如何把整张表堵死</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">04</span><h1>表级锁（二）：元数据锁 MDL</h1></div>
+          <p class="doc-sub">5.3.3 元数据锁（MDL） · 表结构并发控制与阻塞传播</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">4.1</span>MDL 锁的是表结构，不是数据</h2>
@@ -1763,7 +1376,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout deep">
-              <span class="callout-title">🧠 关键点：读锁跟事务走</span>
+              <span class="callout-title">关键点：读锁跟事务走</span>
               DML 加的 MDL 读锁<strong>一直持有到事务提交或回滚</strong>，不是语句结束就放。
               所以「长事务持有读锁 + DDL 需要写锁」成了线上最常见的事故组合。
             </div>
@@ -1835,7 +1448,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout">
-              <span class="callout-title">📌 此时普通查询还能跑</span>
+              <span class="callout-title">此时普通查询还能跑</span>
               其他窗口的 <code>select</code>、<code>update</code> 仍然能执行 —— 它们要的是 <code>SHARED_READ</code> / <code>SHARED_WRITE</code>，
               和会话 A 的 <code>SHARED_READ</code> 兼容。真正开始堵死，是下一步。
             </div>
@@ -1862,7 +1475,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </p>
 
             <div class="callout danger">
-              <span class="callout-title">🚨 教训</span>
+              <span class="callout-title">阻塞风险说明</span>
               一个长事务 + 一条 DDL，足以让整张表的访问全部停摆。
               排查时同时看 <code>metadata_locks</code>（谁 GRANTED、谁 PENDING）和 <code>information_schema.innodb_trx</code>（哪个事务开太久）。
             </div>
@@ -1891,15 +1504,17 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout ok">
-              <span class="callout-title">✅ 规范层面怎么避免</span>
+              <span class="callout-title">✓ 规范层面怎么避免</span>
               事务尽量短、查完就提交；DDL 放到业务低峰期，执行前确认没有长事务和大查询；给发布脚本设置 <code>lock_wait_timeout</code>。
             </div>
           </section>
         </article>
 
         <article class="doc" data-doc="05" id="anchor-05" hidden>
-          <div class="doc-head"><span class="no">05</span><h1>表级锁（三）：意向锁 IS / IX</h1></div>
-          <p class="doc-sub">对应讲义：5.3.4 意向锁　·　目标：说清意向锁为什么存在、IS / IX 怎么触发、与表锁如何互斥</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">05</span><h1>表级锁（三）：意向锁 IS / IX</h1></div>
+          <p class="doc-sub">5.3.4 意向锁 · IS / IX 触发条件与表锁兼容关系</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">5.1</span>问题的由来：表锁要逐行检查</h2>
@@ -1923,7 +1538,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout">
-              <span class="callout-title">📌 意向锁的本质</span>
+              <span class="callout-title">意向锁的本质</span>
               它是 InnoDB 自动加的<strong>表级锁</strong>，用户不能手动加，SQL 里也看不到。
               作用就是给「表里某一行被加了行锁」这件事<strong>做个标记</strong>，判断代价从「扫表」变成「看一眼」。
             </div>
@@ -1976,7 +1591,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout ok">
-              <span class="callout-title">✅ 两句话记住</span>
+              <span class="callout-title">✓ 两句话记住</span>
               <strong>意向锁之间互相兼容</strong>（IS-IS、IS-IX、IX-IX 都不冲突），所以不影响行锁的并发能力；
               <strong>意向锁与表级读 / 写锁互斥</strong>，所以表里有行锁时就加不上表锁。
             </div>
@@ -2031,14 +1646,14 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </p>
 
             <div class="callout warn">
-              <span class="callout-title">⚠️ 版本差异</span>
+              <span class="callout-title">版本差异</span>
               MySQL 5.7 没有 <code>performance_schema.data_locks</code>，对应的是
               <code>information_schema.innodb_locks</code>（MySQL 8 已废弃），字段含义基本一致。
               两个会话 <code>commit</code> 后，行锁与意向锁一起释放，卡住的表锁才能加上。
             </div>
 
             <div class="callout deep">
-              <span class="callout-title">🧭 本章小结</span>
+              <span class="callout-title">本章小结</span>
               意向锁由 InnoDB 自动维护、不能手动加，也不用刻意管；但要能解释两个现象：
               <strong>表里有写事务（IX）时加不上表锁</strong>，以及<strong>行锁只要不是同一行就能并发</strong>。
             </div>
@@ -2046,8 +1661,10 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         </article>
 
         <article class="doc" data-doc="06" id="anchor-06" hidden>
-          <div class="doc-head"><span class="no">06</span><h1>行级锁（一）：S / X 与加锁规则</h1></div>
-          <p class="doc-sub">对应讲义：5.4.1 介绍 &amp; 5.4.2 行锁（1）介绍　·　代码取自 <code>05_行级锁-行锁与加锁规则.sql</code></p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">06</span><h1>行级锁（一）：S / X 与加锁规则</h1></div>
+          <p class="doc-sub">5.4.1 ~ 5.4.2 行锁 · S/X 锁兼容关系与加锁规则</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">6.1</span>行级锁的特征与三类划分（5.4.1）</h2>
@@ -2219,7 +1836,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             <p>排他锁场景同理：<code>TABLE IX</code> + <code>RECORD X,REC_NOT_GAP</code>、<code>lock_data = 1</code>。</p>
 
             <div class="callout">
-              <span class="callout-title">📌 为什么带 REC_NOT_GAP</span>
+              <span class="callout-title">为什么带 REC_NOT_GAP</span>
               唯一索引等值命中时不会锁间隙，所以行锁标注为 <code>REC_NOT_GAP</code>；这一点在下一节的规则一里会再验证一次。
             </div>
           </section>
@@ -2292,7 +1909,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout warn">
-              <span class="callout-title">⚠️ 这就是“行锁升级为表锁”</span>
+              <span class="callout-title">这就是“行锁升级为表锁”</span>
               按无索引字段更新时，<code>data_locks</code> 会把 id=1/3/8/11/19/25 以及 <code>supremum</code> 全部列出来，
               整张表都被加上临键锁，其他会话更新任意一行都会阻塞。给 <code>name</code> 建索引后，锁的范围立刻收窄。
             </div>
@@ -2311,13 +1928,15 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         </article>
 
         <article class="doc" data-doc="07" id="anchor-07" hidden>
-          <div class="doc-head"><span class="no">07</span><h1>stu 表四组双客户端实验</h1></div>
-          <p class="doc-sub">对应讲义：5.4.2 行锁（2）演示　·　代码取自 <code>06_行级锁-stu表四组实验.sql</code></p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">07</span><h1>stu 表四组双客户端实验</h1></div>
+          <p class="doc-sub">5.4.2 行锁演示 · stu 表四组双客户端对比实验</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">7.1</span>实验方法与数据准备</h2>
             <div class="callout">
-              <span class="callout-title">📌 怎么开两个会话</span>
+              <span class="callout-title">怎么开两个会话</span>
               两个客户端窗口都连到 <code>itheima_01</code>；会话 A 执行 <code>begin</code> 后先不提交，再到会话 B 执行观察语句，
               看它是「立即返回」还是「一直转圈等锁」；每轮结束回会话 A 执行 <code>commit</code> 或 <code>rollback</code>。
               脚本里会话 B 的语句都写成了注释，需要手动复制到另一个窗口执行。
@@ -2448,7 +2067,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout ok">
-              <span class="callout-title">✅ 释放时机</span>
+              <span class="callout-title">✓ 释放时机</span>
               行锁不是语句结束就释放，而是跟随事务，<code>commit</code> / <code>rollback</code> 时才释放。
               会话 A 提交后，会话 B 被卡住的 update 才执行成功。
             </div>
@@ -2501,7 +2120,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout warn">
-              <span class="callout-title">⚠️ 对比结论</span>
+              <span class="callout-title">对比结论</span>
               <strong>没有索引：</strong>全表扫描 → 所有记录加锁 → 其他行也阻塞（升级为表锁）；<br>
               <strong>有了索引：</strong>定位到 name='lily' 的索引项 → 只锁相关行 → 其他行正常更新。
             </div>
@@ -2520,8 +2139,10 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         </article>
 
         <article class="doc" data-doc="08" id="anchor-08" hidden>
-          <div class="doc-head"><span class="no">08</span><h1>行级锁（二）：间隙锁与临键锁</h1></div>
-          <p class="doc-sub">对应讲义：5.4.3 间隙锁 &amp; 临键锁　·　代码取自 <code>07_行级锁-间隙锁与临键锁.sql</code></p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">08</span><h1>行级锁（二）：间隙锁与临键锁</h1></div>
+          <p class="doc-sub">5.4.3 间隙锁与临键锁 · 等值不存在、非唯一索引与范围查询</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">8.1</span>先看清主键上的间隙</h2>
@@ -2784,7 +2405,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             </div>
 
             <div class="callout warn">
-              <span class="callout-title">⚠️ 验证环境要注意</span>
+              <span class="callout-title">验证环境要注意</span>
               间隙锁和临键锁只在 RR 下生效；用 RC 去验证会查不到任何 <code>RECORD</code> 锁。验证完记得切回 RR，避免影响后面的实验。
             </div>
           </section>
@@ -2804,8 +2425,10 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
 
         <!-- ==================== 第 09 章 ==================== -->
         <article class="doc" data-doc="09" id="anchor-09" hidden>
-          <div class="doc-head"><span class="no">09</span><h1>兼容矩阵、避坑指南与课后自测</h1></div>
-          <p class="doc-sub">对应讲义：5.1 ~ 5.4 全章复盘　·　目标：一页看清所有锁的兼容关系，避开 9 个高频坑，用 9 道题打卡</p>
+          <div class="doc-banner">
+            <div class="doc-head"><span class="no">09</span><h1>兼容矩阵、易错点与自测</h1></div>
+          <p class="doc-sub">5.1 ~ 5.4 复盘 · 锁兼容矩阵、常见易错点、语法速查与自测</p>
+          </div>
 
           <section class="card-sec">
             <h2><span class="num">9.1</span>三层锁总览与兼容矩阵</h2>
@@ -2885,13 +2508,13 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">9.2</span>锁机制 9 大高频避坑卡片</h2>
+            <h2><span class="num">9.2</span>9 个常见易错点</h2>
 
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">1. 业务高峰期在主库跑全局锁备份</span><span class="pill red">影响最大</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ flush tables with read lock → mysqldump → unlock</div>
-                <div class="good-box">✅ mysqldump --single-transaction（InnoDB）</div>
+                <div class="bad-box">✗ flush tables with read lock → mysqldump → unlock</div>
+                <div class="good-box">✓ mysqldump --single-transaction（InnoDB）</div>
               </div>
               <p class="pitfall-note">全局锁期间业务基本停摆，从库备份又会造成主从延迟；InnoDB 用 <code>--single-transaction</code> 拿一致性快照即可。</p>
             </div>
@@ -2899,8 +2522,8 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">2. 加表锁后忘了释放，还以为锁会自动过期</span><span class="pill orange">常见</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ lock tables stu read; ... 然后直接切窗口继续干活</div>
-                <div class="good-box">✅ 用完 unlock tables; 或会话结束自动释放</div>
+                <div class="bad-box">✗ lock tables stu read; ... 然后直接切窗口继续干活</div>
+                <div class="good-box">✓ 用完 unlock tables; 或会话结束自动释放</div>
               </div>
               <p class="pitfall-note">表锁在会话内一直有效；加读锁后本会话访问<strong>其他表</strong>同样会报错。</p>
             </div>
@@ -2908,8 +2531,8 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">3. 长事务不提交，把 DDL 和后续查询全堵住</span><span class="pill red">线上事故</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ begin; select ...; 然后事务一直挂着</div>
-                <div class="good-box">✅ 及时 commit / rollback，DDL 前先查长事务</div>
+                <div class="bad-box">✗ begin; select ...; 然后事务一直挂着</div>
+                <div class="good-box">✓ 及时 commit / rollback，DDL 前先查长事务</div>
               </div>
               <p class="pitfall-note">MDL 读锁跟事务走，<code>alter</code> 等不到锁会排队，而后续所有查询又要排在 <code>alter</code> 后面。</p>
             </div>
@@ -2917,8 +2540,8 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">4. 以为意向锁之间会互相阻塞</span><span class="pill blue">概念混淆</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ IS 与 IX 互斥，所以两个 DML 事务不能并发</div>
-                <div class="good-box">✅ 意向锁之间不互斥，只与表级读写锁冲突</div>
+                <div class="bad-box">✗ IS 与 IX 互斥，所以两个 DML 事务不能并发</div>
+                <div class="good-box">✓ 意向锁之间不互斥，只与表级读写锁冲突</div>
               </div>
               <p class="pitfall-note">意向锁只是「表里有行锁」的标记，多个事务可以同时持有 IS / IX。</p>
             </div>
@@ -2926,8 +2549,8 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">5. where 条件字段没有索引，行锁升级表锁</span><span class="pill red">最高频</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ update stu set age=99 where name='lily';（name 无索引）</div>
-                <div class="good-box">✅ 先 create index idx_stu_name on stu(name);</div>
+                <div class="bad-box">✗ update stu set age=99 where name='lily';（name 无索引）</div>
+                <div class="good-box">✓ 先 create index idx_stu_name on stu(name);</div>
               </div>
               <p class="pitfall-note">行锁锁的是索引项，没有索引就全表扫描，所有记录都被锁；建索引后只锁对应行。</p>
             </div>
@@ -2935,8 +2558,8 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">6. 唯一索引等值命中，却担心锁了间隙</span><span class="pill orange">规则记反</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ select ... where id=3 for update; 认为锁住 (1,3) 和 (3,8)</div>
-                <div class="good-box">✅ 唯一索引 + 记录存在 → 优化为行锁，只锁 id=3</div>
+                <div class="bad-box">✗ select ... where id=3 for update; 认为锁住 (1,3) 和 (3,8)</div>
+                <div class="good-box">✓ 唯一索引 + 记录存在 → 优化为行锁，只锁 id=3</div>
               </div>
               <p class="pitfall-note">只有「等值查询且记录不存在」才优化为间隙锁；命中已存在记录退化为行锁。</p>
             </div>
@@ -2944,8 +2567,8 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">7. 范围查询以为只锁命中行</span><span class="pill orange">范围偏大</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ where id &gt;= 19 认为只锁 19、25 两行</div>
-                <div class="good-box">✅ 19 行锁 + (19,25] 临键 + (25,+∞] 临键</div>
+                <div class="bad-box">✗ where id &gt;= 19 认为只锁 19、25 两行</div>
+                <div class="good-box">✓ 19 行锁 + (19,25] 临键 + (25,+∞] 临键</div>
               </div>
               <p class="pitfall-note">唯一索引范围查询会访问到不满足条件的第一个值为止，正无穷方向也不放过。</p>
             </div>
@@ -2953,8 +2576,8 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">8. 想靠间隙锁阻止别人加间隙锁</span><span class="pill blue">理解偏差</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ 我锁了 (1,3)，另一个事务就不能再锁这个间隙</div>
-                <div class="good-box">✅ 间隙锁可以共存，它只阻止 insert</div>
+                <div class="bad-box">✗ 我锁了 (1,3)，另一个事务就不能再锁这个间隙</div>
+                <div class="good-box">✓ 间隙锁可以共存，它只阻止 insert</div>
               </div>
               <p class="pitfall-note">间隙锁的唯一目的是防止其他事务插入间隙，并不排斥其他间隙锁。</p>
             </div>
@@ -2962,15 +2585,15 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
             <div class="pitfall-card">
               <div class="pitfall-head"><span class="pitfall-title">9. 在 RC 隔离级别下验证间隙锁，发现“没有锁”</span><span class="pill red">实验环境</span></div>
               <div class="compare-row">
-                <div class="bad-box">❌ set session transaction isolation level read committed;</div>
-                <div class="good-box">✅ 先确认 select @@transaction_isolation; 为 REPEATABLE-READ</div>
+                <div class="bad-box">✗ set session transaction isolation level read committed;</div>
+                <div class="good-box">✓ 先确认 select @@transaction_isolation; 为 REPEATABLE-READ</div>
               </div>
               <p class="pitfall-note">间隙锁与临键锁只在 RR 下生效，RC 下只有行锁，实验现象会完全不同。</p>
             </div>
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">9.3</span>5.1 ~ 5.4 一页语法速查表</h2>
+            <h2><span class="num">9.3</span>5.1 ~ 5.4 语法速查</h2>
             <div class="table-wrap">
               <table>
                 <thead>
@@ -2992,7 +2615,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
           </section>
 
           <section class="card-sec">
-            <h2><span class="num">9.4</span>课后自测与掌握度打卡</h2>
+            <h2><span class="num">9.4</span>自测题（9 题）</h2>
             <p>点击「查看解析」核对答案，勾选「已掌握」会实时更新侧边栏掌握度，并保存到浏览器本地。</p>
 
             <div class="quiz-item" data-qid="lk_q1">
@@ -3122,28 +2745,24 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         </article>
 
         <div class="pager" id="pager"></div>
-        <footer class="page-footer">
-          MySQL 锁机制学习笔记（参考 5.1 ~ 5.4 讲义） · 离线单文件 HTML · 按 <code>Ctrl + P</code> 可导出 PDF
-        </footer>
-      </main>
+        <footer class="page-footer">MySQL 锁机制笔记（5.1 ~ 5.4） · 离线单文件 HTML</footer>
+      </div>
+    </main>
     </div>
-  </div>
 
   <script>
     (function () {
       /* ======================== 1. 路由、分章 / 单页双模式 ======================== */
-      const home = document.getElementById("view-home");
-      const reader = document.getElementById("view-reader");
       const docs = Array.from(document.querySelectorAll(".doc"));
       const navLinks = Array.from(document.querySelectorAll("#navList a"));
       const mobileTitle = document.getElementById("mobileTitle");
       const sidebar = document.getElementById("sidebar");
       const pager = document.getElementById("pager");
       const progress = document.getElementById("reading-progress");
-      const viewModeBtn = document.getElementById("viewModeBtn");
+      const modeButtons = Array.from(document.querySelectorAll("[data-mode-toggle]"));
 
       const titles = {
-        "01": "锁的由来与粒度全景",
+        "01": "锁概述与三层粒度",
         "02": "全局锁与全库备份",
         "03": "表锁：读锁与写锁",
         "04": "元数据锁 MDL",
@@ -3158,6 +2777,15 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
       let allInOneMode = false;
       let currentDocId = "01";
 
+      function updateModeButtons() {
+        modeButtons.forEach(btn => {
+          const isShort = btn.getAttribute("data-mode-toggle") === "short";
+          btn.textContent = allInOneMode
+            ? (isShort ? "分章" : "切回分章阅读")
+            : (isShort ? "全文" : "切换单页全文");
+        });
+      }
+
       function buildPager(id) {
         if (allInOneMode) {
           pager.innerHTML = "";
@@ -3169,10 +2797,10 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         let html = "";
         html += prev
           ? `<a class="prev" href="#doc-${prev}" data-doc="${prev}"><span class="lbl">上一章</span>← ${prev} ${titles[prev]}</a>`
-          : `<a class="prev" href="#home" data-home><span class="lbl">返回</span>← 全部章节首页</a>`;
+          : `<a class="prev" href="../index.html"><span class="lbl">返回</span>← 返回阅读库</a>`;
         html += next
           ? `<a class="next" href="#doc-${next}" data-doc="${next}"><span class="lbl">下一章</span>${next} ${titles[next]} →</a>`
-          : `<a class="next" href="#home" data-home><span class="lbl">学完了</span>返回首页 →</a>`;
+          : `<a class="next" href="../index.html"><span class="lbl">阅读完毕</span>返回阅读库 →</a>`;
         pager.innerHTML = html;
       }
 
@@ -3181,15 +2809,13 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
       }
 
       function showDoc(id) {
-        if (!titles[id]) return;
+        if (!titles[id]) id = "01";
         currentDocId = id;
-        home.hidden = true;
-        reader.hidden = false;
 
         if (allInOneMode) {
           docs.forEach(d => (d.hidden = false));
-          mobileTitle.textContent = "MySQL 锁 · 单页全文模式";
-          document.title = "MySQL 锁机制学习笔记（全文）";
+          mobileTitle.textContent = "MySQL 锁机制笔记 · 全文";
+          document.title = "MySQL 锁机制笔记（5.1 ~ 5.4）（全文）";
           highlightNav(id);
           buildPager(id);
           const target = document.getElementById("anchor-" + id);
@@ -3198,7 +2824,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
           docs.forEach(d => (d.hidden = d.getAttribute("data-doc") !== id));
           highlightNav(id);
           mobileTitle.textContent = id + " " + titles[id];
-          document.title = titles[id] + " · MySQL 锁笔记";
+          document.title = titles[id] + " · MySQL 锁机制笔记";
           buildPager(id);
           window.scrollTo(0, 0);
           progress.style.width = "0%";
@@ -3206,24 +2832,14 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         sidebar.classList.remove("open");
       }
 
-      function showHome() {
-        home.hidden = false;
-        reader.hidden = true;
-        docs.forEach(d => (d.hidden = true));
-        navLinks.forEach(a => a.classList.remove("active"));
-        document.title = "MySQL 锁机制学习笔记（5.1 ~ 5.4 全章图解）";
-        window.scrollTo(0, 0);
-        progress.style.width = "0%";
-      }
-
       window.toggleAllMode = function () {
         allInOneMode = !allInOneMode;
-        viewModeBtn.textContent = allInOneMode ? "切回分章阅读" : "切换单页长文";
+        updateModeButtons();
         showDoc(currentDocId);
       };
 
       document.addEventListener("click", function (e) {
-        const docTrigger = e.target.closest("a[data-doc], .entry-card[data-doc], button[data-doc]");
+        const docTrigger = e.target.closest("a[data-doc], button[data-doc]");
         if (docTrigger) {
           e.preventDefault();
           const id = docTrigger.getAttribute("data-doc");
@@ -3231,14 +2847,8 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
           showDoc(id);
           return;
         }
-        if (e.target.closest("[data-home]")) {
-          e.preventDefault();
-          if (location.hash !== "#home") location.hash = "home";
-          showHome();
-          return;
-        }
-        if (e.target.closest("[data-theme-toggle]")) {
-          toggleTheme();
+        if (e.target.closest("[data-mode-toggle]")) {
+          window.toggleAllMode();
         }
       });
 
@@ -3247,42 +2857,13 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         if (hash.startsWith("doc-") && titles[hash.slice(4)]) {
           showDoc(hash.slice(4));
         } else {
-          showHome();
+          showDoc("01");
         }
       }
       window.addEventListener("hashchange", route);
+      updateModeButtons();
 
-      /* ======================== 2. 双主题切换（与首页 reading-library-theme 同步） ======================== */
-      const THEME_KEY = "reading-library-theme";
-      const LEGACY_THEME_KEY = "mysql_lock_notes_theme_v1";
-
-      function applyTheme(theme) {
-        if (theme === "dark") {
-          document.documentElement.setAttribute("data-theme", "dark");
-          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
-            btn.textContent = btn.classList.contains("topbar-btn") && !btn.style.width ? "☀️ 浅色" : "☀️ 切换浅色模式";
-          });
-        } else {
-          document.documentElement.removeAttribute("data-theme");
-          document.querySelectorAll("[data-theme-toggle]").forEach(btn => {
-            btn.textContent = btn.classList.contains("topbar-btn") && !btn.style.width ? "🌙 深色" : "🌙 切换深色模式";
-          });
-        }
-      }
-
-      function toggleTheme() {
-        const isDark = document.documentElement.getAttribute("data-theme") === "dark";
-        const next = isDark ? "light" : "dark";
-        applyTheme(next);
-        try {
-          localStorage.setItem(THEME_KEY, next);
-          localStorage.setItem(LEGACY_THEME_KEY, next);
-        } catch (e) {}
-      }
-
-      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light");
-
-      /* ======================== 3. 代码块一键复制 ======================== */
+      /* ======================== 2. 代码块一键复制 ======================== */
       document.querySelectorAll(".copy-btn").forEach(btn => {
         btn.addEventListener("click", function () {
           const code = btn.closest(".code-block").querySelector("pre").innerText;
@@ -3310,7 +2891,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         sidebar.classList.toggle("open");
       });
       document.addEventListener("click", e => {
-        if (window.innerWidth <= 920 && !sidebar.contains(e.target) && !e.target.closest("#menuToggle")) {
+        if (window.innerWidth <= 860 && !sidebar.contains(e.target) && !e.target.closest("#menuToggle")) {
           sidebar.classList.remove("open");
         }
       });
@@ -3320,7 +2901,7 @@ mysqldump <span class="kw">--single-transaction</span> -uroot -p123456 itcast &g
         const pct = h > 0 ? Math.min(100, Math.max(0, (window.scrollY / h) * 100)) : 0;
         progress.style.width = pct + "%";
 
-        if (allInOneMode && !reader.hidden) {
+        if (allInOneMode) {
           let activeId = order[0];
           docs.forEach(d => {
             if (d.getBoundingClientRect().top <= 130) activeId = d.getAttribute("data-doc");

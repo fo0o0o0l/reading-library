@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>SQL 优化笔记 · 七个优化主题图解</title>
+<title>SQL 优化笔记（7 个主题）</title>
 <style>
   :root{
     --bg:#f6f7fb; --card:#ffffff; --ink:#1f2430; --muted:#6b7280;
@@ -28,8 +28,6 @@
     border-radius:999px;padding:2px 12px;font-size:12px;margin-right:8px}
   section{background:var(--card);border:1px solid var(--line);border-radius:14px;
     padding:24px 26px;margin-top:22px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
-  #view-home, #view-reader{background:transparent;border:none;border-radius:0;
-    padding:0;margin:0;box-shadow:none;max-width:none}
   h2{font-size:20px;margin:0 0 14px;display:flex;align-items:center;gap:10px}
   h2 .num{min-width:26px;height:26px;padding:0 8px;border-radius:8px;background:var(--primary);
     color:#fff;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
@@ -140,97 +138,76 @@
     font-family:Consolas,"Cascadia Code",monospace;font-size:13px;line-height:1.65}
   .code-block pre code{background:transparent;color:inherit;padding:0;font-size:inherit}
 
-  /* ===== 返回阅读库入口 ===== */
-  .lib-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
-  .lib-back{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9px;
-    background:#fff;border:1px solid var(--line);color:var(--primary);font-size:13px;
-    font-weight:600;text-decoration:none;transition:border-color .15s,background-color .15s}
+  /* ===== 导航与双栏布局（对标管理笔记结构） ===== */
+  .lib-back{display:inline-flex;align-items:center;gap:5px;padding:6px 11px;border-radius:8px;
+    background:#fff;border:1px solid var(--line);color:var(--primary);font-size:12.5px;
+    font-weight:600;text-decoration:none;white-space:nowrap;transition:border-color .15s,background-color .15s}
   .lib-back:hover{border-color:var(--primary);background:var(--primary-soft)}
-  .sidebar .lib-back{width:100%;justify-content:center;margin-bottom:14px;font-size:12.5px}
+  .sidebar .lib-back{width:100%;justify-content:center}
 
-  /* ===== 首页与阅读页外壳 ===== */
-  .home-main{max-width:1080px;margin:0 auto;padding:calc(24px + env(safe-area-inset-top)) 20px 72px}
-  .hero{background:linear-gradient(135deg,#ffffff 0%,#f2f6ff 55%,#f7f2ff 100%);
-    border:1px solid var(--line);border-radius:16px;padding:28px 32px;margin-bottom:24px;
-    box-shadow:0 1px 2px rgba(16,24,40,.04)}
-  .hero h1{font-size:27px;margin:6px 0 10px}
-  .hero p{margin:0;color:var(--muted);max-width:720px}
-  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-  .tags .tag{margin:0}
-  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
-  .entry-card{background:var(--card);border:1px solid var(--line);border-radius:14px;
-    padding:18px 20px;cursor:pointer;transition:transform .18s,box-shadow .18s,border-color .18s;
-    box-shadow:0 1px 2px rgba(16,24,40,.04)}
-  .entry-card:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(16,24,40,.08);border-color:var(--primary)}
-  .entry-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-  .entry-num{background:var(--primary);color:#fff;border-radius:8px;font-size:12px;font-weight:700;padding:2px 9px}
-  .entry-go{color:#9aa4b8;font-size:16px}
-  .entry-card h3{margin:0 0 6px;font-size:16.5px}
-  .entry-card p{margin:0;font-size:13.5px;color:var(--muted)}
-  .entry-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-  .pill{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:999px}
-  .pill.blue{background:var(--primary-soft);color:var(--primary)}
-  .pill.green{background:var(--ok-soft);color:var(--ok)}
-  .pill.orange{background:var(--warn-soft);color:var(--warn)}
-  .pill.purple{background:var(--new-soft);color:var(--new)}
-  .home-footer{text-align:center;color:var(--muted);font-size:12.5px;padding:24px 0 0}
-
-  .topbar{position:sticky;top:0;z-index:800;background:rgba(246,247,251,.92);
+  .mobile-bar{display:none;position:sticky;top:0;z-index:800;background:rgba(246,247,251,.94);
     backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
-    padding:calc(9px + env(safe-area-inset-top)) 16px 9px;
-    display:flex;align-items:center;gap:8px}
-  .topbar .home-btn{border:1px solid var(--line);background:#fff;border-radius:8px;
-    padding:5px 11px;font-size:12.5px;font-weight:600;color:var(--primary);cursor:pointer;
-    text-decoration:none;white-space:nowrap}
-  .topbar .home-btn:hover{border-color:var(--primary);background:var(--primary-soft)}
-  .topbar strong{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .topbar .spacer{flex:1}
-  .menu-toggle{display:none;border:1px solid var(--line);background:#fff;border-radius:8px;
-    padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}
-  .layout{display:flex;align-items:flex-start}
-  .sidebar{position:sticky;top:0;flex:0 0 250px;width:250px;height:100vh;overflow-y:auto;
-    background:#fff;border-right:1px solid var(--line);padding:20px 14px}
-  .brand{font-size:12px;color:var(--muted);letter-spacing:.06em;font-weight:700;padding:0 10px 10px}
+    padding:calc(9px + env(safe-area-inset-top)) 14px 9px;align-items:center;gap:8px}
+  .mobile-bar strong{flex:1;min-width:0;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mobile-btn,.mode-btn{border:1px solid var(--line);background:#fff;border-radius:8px;
+    padding:5px 11px;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer;white-space:nowrap;transition:all .15s}
+  .mobile-btn:hover,.mode-btn:hover{border-color:var(--primary);color:var(--primary)}
+  .mode-btn{width:100%;padding:7px 12px;background:linear-gradient(135deg,#ffffff 0%,#f1f6ff 100%);
+    color:var(--primary);border-color:#cfe0ff}
+  .mode-btn:hover{background:var(--primary-soft)}
+
+  .layout{display:flex;min-height:100vh}
+  .sidebar{position:fixed;top:0;left:0;width:252px;height:100vh;overflow-y:auto;
+    background:#fff;border-right:1px solid var(--line);padding:20px 14px;
+    display:flex;flex-direction:column;gap:14px}
+  .brand{padding-bottom:12px;border-bottom:1px solid var(--line)}
+  .brand-badge{display:inline-block;font-size:11px;font-weight:700;color:var(--primary);
+    background:var(--primary-soft);padding:2px 8px;border-radius:999px;margin-bottom:6px}
+  .brand h2{font-size:16px;margin:0 0 2px;display:block;color:var(--ink)}
+  .brand p{font-size:12px;color:var(--muted);margin:0}
   .nav-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
-  .nav-list a{display:flex;gap:9px;align-items:center;padding:6.5px 10px;border-radius:8px;
-    text-decoration:none;color:#4b5563;font-size:13.3px}
+  .nav-list a{display:flex;gap:9px;align-items:center;padding:7px 10px;border-radius:8px;
+    text-decoration:none;color:#4b5563;font-size:13.3px;font-weight:500;transition:all .15s}
   .nav-list a:hover{background:#f3f6fc;color:var(--primary)}
   .nav-list a.active{background:var(--primary-soft);color:var(--primary);font-weight:700}
   .nav-num{width:21px;height:21px;border-radius:6px;background:#f1f3f9;color:#7b8497;
     font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
   .nav-list a.active .nav-num{background:var(--primary);color:#fff}
-  .content{flex:1;min-width:0;padding:22px 26px 70px;max-width:980px;margin:0 auto}
-  .doc-head{display:flex;align-items:center;gap:12px;margin-bottom:6px;flex-wrap:wrap}
-  .doc-head .no{background:var(--primary);color:#fff;font-weight:800;font-size:13px;
-    padding:3px 10px;border-radius:8px}
-  .doc-head h1{font-size:24px;margin:0}
-  .doc-sub{color:var(--muted);margin:0 0 8px;font-size:13.5px}
+  .sidebar-footer{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+
+  .content{margin-left:252px;flex:1;min-width:0;padding:26px 34px 72px;max-width:calc(100% - 252px)}
+  .content-inner{max-width:940px;margin:0 auto}
+  .doc-banner{background:linear-gradient(135deg,#ffffff 0%,#f2f6ff 58%,#f7f2ff 100%);
+    border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin-bottom:18px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .doc-head{display:flex;align-items:center;gap:11px;margin-bottom:6px;flex-wrap:wrap}
+  .doc-head .no{background:linear-gradient(135deg,var(--primary),var(--new));color:#fff;font-weight:800;
+    font-size:12.5px;padding:3px 10px;border-radius:7px}
+  .doc-head h1{font-size:22.5px;margin:0;line-height:1.3}
+  .doc-sub{color:var(--muted);margin:0;font-size:13.4px}
   .pager{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
   .pager a{flex:1;display:block;padding:12px 16px;background:#fff;border:1px solid var(--line);
-    border-radius:10px;text-decoration:none;color:#4b5563;font-size:13.2px}
+    border-radius:10px;text-decoration:none;color:#4b5563;font-size:13.2px;font-weight:600;transition:all .15s}
   .pager a:hover{border-color:var(--primary);color:var(--primary)}
   .pager a.next{text-align:right}
-  .pager .lbl{display:block;font-size:11.5px;color:var(--muted);margin-bottom:2px}
+  .pager .lbl{display:block;font-size:11.5px;color:var(--muted);font-weight:400;margin-bottom:2px}
   footer.page-footer{text-align:center;color:var(--muted);font-size:12.5px;margin-top:26px}
 
-  @media (max-width:900px){
-    .sidebar{position:fixed;left:0;top:0;z-index:900;transform:translateX(-100%);
+  @media (max-width:860px){
+    .mobile-bar{display:flex}
+    .sidebar{top:0;z-index:900;transform:translateX(-100%);
       transition:transform .22s;box-shadow:0 0 30px rgba(16,24,40,.15)}
     .sidebar.open{transform:translateX(0)}
-    .menu-toggle{display:inline-block}
-    .content{padding:18px 14px 60px}
+    .content{margin-left:0;max-width:100%;padding:16px 14px 60px}
+    .doc-banner{padding:15px 16px}
+    .doc-head h1{font-size:20px}
     .vs{grid-template-columns:1fr}
-    .wrap,.home-main{padding:calc(16px + env(safe-area-inset-top)) 14px 56px}
-    header h1{font-size:23px}
   }
   @media (max-width:600px){
-    .hero{padding:20px 18px}
-    .hero h1{font-size:22px}
-    .cards{grid-template-columns:1fr}
     section{padding:18px 16px}
     table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
   }
-  @media print{ .sidebar,.topbar,.lib-bar,#reading-progress,.copy-btn,.code-head{display:none!important} .content{padding:0} }
+  @media print{ .sidebar,.mobile-bar,#reading-progress,.copy-btn,.code-head,.pager{display:none!important} .content{margin-left:0;max-width:100%;padding:0} }
 
   .code-block pre .kw{color:#c678dd;font-weight:600}
   .code-block pre .str{color:#98c379}
@@ -243,97 +220,43 @@
 <body>
 <div id="reading-progress"></div>
 
-<!-- ==================== 首页 ==================== -->
-<section id="view-home">
-  <div class="home-main">
-    <div class="lib-bar">
-      <a class="lib-back" href="../index.html">← 返回阅读库</a>
-    </div>
-    <div class="hero">
-      <div class="tags">
-        <span class="tag">2.进阶</span><span class="tag">02 SQL 优化</span><span class="tag">7 个主题</span>
-        <span class="tag">代码来自脚本</span>
-      </div>
-      <h1>SQL 优化笔记</h1>
-      <p>七个优化主题，每个主题按“原理图解 → 执行计划对比 → 脚本代码 → 结论”展开。代码取自 2.进阶/02.SQL优化 下的 01~07 脚本，每段标注来源。</p>
-    </div>
+<!-- ==================== 移动端顶栏 ==================== -->
+<div class="mobile-bar">
+  <a class="lib-back" href="../index.html">← 阅读库</a>
+  <strong id="mobileTitle">SQL 优化笔记</strong>
+  <button class="mobile-btn" data-mode-toggle="short">全文</button>
+  <button class="mobile-btn" id="menuToggle">目录</button>
+</div>
 
-    <div class="cards">
-      <div class="entry-card" data-doc="01">
-        <div class="entry-top"><span class="entry-num">01</span><span class="entry-go">→</span></div>
-        <h3>插入优化</h3>
-        <p>批量插入、手动事务、主键顺序插入、load 指令，减少交互与提交次数。</p>
-        <div class="entry-tags"><span class="pill blue">values</span><span class="pill green">load data</span></div>
-      </div>
-      <div class="entry-card" data-doc="02">
-        <div class="entry-top"><span class="entry-num">02</span><span class="entry-go">→</span></div>
-        <h3>主键优化</h3>
-        <p>索引组织表、页分裂、页合并、MERGE_THRESHOLD 与主键设计。</p>
-        <div class="entry-tags"><span class="pill purple">页分裂</span><span class="pill orange">页合并</span></div>
-      </div>
-      <div class="entry-card" data-doc="03">
-        <div class="entry-top"><span class="entry-num">03</span><span class="entry-go">→</span></div>
-        <h3>排序优化</h3>
-        <p>Using filesort 与 Using index，最左前缀、覆盖索引、降序索引。</p>
-        <div class="entry-tags"><span class="pill blue">order by</span><span class="pill green">覆盖索引</span></div>
-      </div>
-      <div class="entry-card" data-doc="04">
-        <div class="entry-top"><span class="entry-num">04</span><span class="entry-go">→</span></div>
-        <h3>分组优化</h3>
-        <p>Using temporary 的成因，以及联合索引和 where 过滤怎么消除它。</p>
-        <div class="entry-tags"><span class="pill blue">group by</span><span class="pill orange">临时表</span></div>
-      </div>
-      <div class="entry-card" data-doc="05">
-        <div class="entry-top"><span class="entry-num">05</span><span class="entry-go">→</span></div>
-        <h3>分页优化</h3>
-        <p>深分页越翻越慢，覆盖索引 + 子查询改写，keyset 分页思路。</p>
-        <div class="entry-tags"><span class="pill blue">limit</span><span class="pill orange">深分页</span></div>
-      </div>
-      <div class="entry-card" data-doc="06">
-        <div class="entry-top"><span class="entry-num">06</span><span class="entry-go">→</span></div>
-        <h3>计数优化</h3>
-        <p>MyISAM 与 InnoDB 的 count 差异，四种写法的过程与效率排序。</p>
-        <div class="entry-tags"><span class="pill purple">count(*)</span><span class="pill orange">MVCC</span></div>
-      </div>
-      <div class="entry-card" data-doc="07">
-        <div class="entry-top"><span class="entry-num">07</span><span class="entry-go">→</span></div>
-        <h3>更新优化</h3>
-        <p>where 命中索引只锁一行，没命中锁整表；两个客户端时间线。</p>
-        <div class="entry-tags"><span class="pill orange">行锁</span><span class="pill purple">表锁</span></div>
-      </div>
+<!-- ==================== 左侧固定目录 + 主阅读区 ==================== -->
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <a class="lib-back" href="../index.html">← 返回阅读库</a>
+    <div class="brand">
+      <span class="brand-badge">MySQL 进阶 · 7 个主题</span>
+      <h2>SQL 优化笔记</h2>
+      <p>原理图解 · 执行计划 · 优化要点</p>
     </div>
-
-    <div class="home-footer">代码来源：2.进阶/02.SQL优化/01~07 脚本　·　单文件、可直接双击打开</div>
+    <ul class="nav-list" id="navList">
+      <li><a href="#doc-01" data-doc="01"><span class="nav-num">01</span>插入优化</a></li>
+      <li><a href="#doc-02" data-doc="02"><span class="nav-num">02</span>主键优化</a></li>
+      <li><a href="#doc-03" data-doc="03"><span class="nav-num">03</span>排序优化</a></li>
+      <li><a href="#doc-04" data-doc="04"><span class="nav-num">04</span>分组优化</a></li>
+      <li><a href="#doc-05" data-doc="05"><span class="nav-num">05</span>分页优化</a></li>
+      <li><a href="#doc-06" data-doc="06"><span class="nav-num">06</span>计数优化</a></li>
+      <li><a href="#doc-07" data-doc="07"><span class="nav-num">07</span>更新优化</a></li>
+    </ul>
+    <div class="sidebar-footer">
+      <button class="mode-btn" data-mode-toggle="full">切换单页全文</button>
+    </div>
+  </aside>
+  <main class="content" id="contentArea">
+    <div class="content-inner">
+<article class="doc" data-doc="01" id="anchor-01" hidden>
+  <div class="doc-banner">
+    <div class="doc-head"><span class="no">01</span><h1>插入优化</h1></div>
+  <p class="doc-sub">01_插入优化.sql · 减少网络交互与事务提交次数</p>
   </div>
-</section>
-
-<!-- ==================== 阅读页 ==================== -->
-<section id="view-reader" hidden>
-  <div class="topbar">
-    <a class="home-btn" href="../index.html">← 阅读库</a>
-    <button class="home-btn" data-home>全部章节</button>
-    <strong id="mobileTitle">SQL 优化笔记</strong>
-    <span class="spacer"></span>
-    <button class="menu-toggle" id="menuToggle">目录</button>
-  </div>
-  <div class="layout">
-    <aside class="sidebar" id="sidebar">
-      <a class="lib-back" href="../index.html">← 返回阅读库</a>
-      <div class="brand">SQL 优化 · 七个主题</div>
-      <ul class="nav-list" id="navList">
-        <li><a href="#doc-01" data-doc="01"><span class="nav-num">01</span>插入优化</a></li>
-        <li><a href="#doc-02" data-doc="02"><span class="nav-num">02</span>主键优化</a></li>
-        <li><a href="#doc-03" data-doc="03"><span class="nav-num">03</span>排序优化</a></li>
-        <li><a href="#doc-04" data-doc="04"><span class="nav-num">04</span>分组优化</a></li>
-        <li><a href="#doc-05" data-doc="05"><span class="nav-num">05</span>分页优化</a></li>
-        <li><a href="#doc-06" data-doc="06"><span class="nav-num">06</span>计数优化</a></li>
-        <li><a href="#doc-07" data-doc="07"><span class="nav-num">07</span>更新优化</a></li>
-      </ul>
-    </aside>
-    <div class="content" id="contentArea">
-<article class="doc" data-doc="01" hidden>
-  <div class="doc-head"><span class="no">01</span><h1>插入优化</h1></div>
-  <p class="doc-sub">来源：01_插入优化.sql　·　目标：减少数据库交互次数、减少事务提交次数</p>
 
   <section>
     <h2><span class="num">1.1</span>插入慢在哪：一次 insert 的三块成本</h2>
@@ -459,9 +382,11 @@
     <div class="note ok">小结：数据量小用“批量 values + 手动事务”，数据量大用 load；主键始终尽量顺序插入。</div>
   </section>
 </article>
-<article class="doc" data-doc="02" hidden>
-  <div class="doc-head"><span class="no">02</span><h1>主键优化</h1></div>
-  <p class="doc-sub">来源：02_主键优化.sql　·　目标：理解数据怎么存，避免页分裂</p>
+<article class="doc" data-doc="02" id="anchor-02" hidden>
+  <div class="doc-banner">
+    <div class="doc-head"><span class="no">02</span><h1>主键优化</h1></div>
+  <p class="doc-sub">02_主键优化.sql · 数据页组织与页分裂/页合并</p>
+  </div>
 
 <section>
   <h2><span class="num">2.1</span>先记住三个前提</h2>
@@ -886,9 +811,11 @@
 </section>
 </article>
 
-<article class="doc" data-doc="03" hidden>
-  <div class="doc-head"><span class="no">03</span><h1>排序优化</h1></div>
-  <p class="doc-sub">来源：03_排序优化.sql　·　目标：把 Using filesort 优化成 Using index</p>
+<article class="doc" data-doc="03" id="anchor-03" hidden>
+  <div class="doc-banner">
+    <div class="doc-head"><span class="no">03</span><h1>排序优化</h1></div>
+  <p class="doc-sub">03_排序优化.sql · 从 Using filesort 优化到 Using index</p>
+  </div>
 
   <section>
     <h2><span class="num">3.1</span>排序的两种方式</h2>
@@ -1001,9 +928,11 @@
     <div class="note ok">判断标准很简单：explain 的 Extra 是 Using index 就对了，是 Using filesort 就要考虑加索引或改查询字段。</div>
   </section>
 </article>
-<article class="doc" data-doc="04" hidden>
-  <div class="doc-head"><span class="no">04</span><h1>分组优化</h1></div>
-  <p class="doc-sub">来源：04_分组优化.sql　·　目标：消除 Using temporary 和额外排序</p>
+<article class="doc" data-doc="04" id="anchor-04" hidden>
+  <div class="doc-banner">
+    <div class="doc-head"><span class="no">04</span><h1>分组优化</h1></div>
+  <p class="doc-sub">04_分组优化.sql · 消除 Using temporary 与额外排序</p>
+  </div>
 
   <section>
     <h2><span class="num">4.1</span>分组为什么会用临时表</h2>
@@ -1095,9 +1024,11 @@
     <div class="note ok">调整顺序很关键：先 where 固定最左字段，再 group by 后面的字段，往往就能消掉 Using temporary。</div>
   </section>
 </article>
-<article class="doc" data-doc="05" hidden>
-  <div class="doc-head"><span class="no">05</span><h1>分页优化</h1></div>
-  <p class="doc-sub">来源：05_分页优化.sql　·　目标：解决深分页越翻越慢</p>
+<article class="doc" data-doc="05" id="anchor-05" hidden>
+  <div class="doc-banner">
+    <div class="doc-head"><span class="no">05</span><h1>分页优化</h1></div>
+  <p class="doc-sub">05_分页优化.sql · 覆盖索引子查询与 keyset 分页</p>
+  </div>
 
   <section>
     <h2><span class="num">5.1</span>越往后翻越慢：limit 到底做了什么</h2>
@@ -1205,9 +1136,11 @@
     </ol>
   </section>
 </article>
-<article class="doc" data-doc="06" hidden>
-  <div class="doc-head"><span class="no">06</span><h1>计数优化</h1></div>
-  <p class="doc-sub">来源：06_计数优化.sql　·　目标：弄清 count 慢在哪、四种写法怎么选</p>
+<article class="doc" data-doc="06" id="anchor-06" hidden>
+  <div class="doc-banner">
+    <div class="doc-head"><span class="no">06</span><h1>计数优化</h1></div>
+  <p class="doc-sub">06_计数优化.sql · 引擎差异与四种 count 写法对比</p>
+  </div>
 
 <section>
   <h2><span class="num">6.1</span>为什么 count 会慢：两种引擎的差异</h2>
@@ -1477,9 +1410,11 @@
 </section>
 </article>
 
-<article class="doc" data-doc="07" hidden>
-  <div class="doc-head"><span class="no">07</span><h1>更新优化</h1></div>
-  <p class="doc-sub">来源：07_更新优化.sql　·　目标：让 where 走索引，把锁缩到一行</p>
+<article class="doc" data-doc="07" id="anchor-07" hidden>
+  <div class="doc-banner">
+    <div class="doc-head"><span class="no">07</span><h1>更新优化</h1></div>
+  <p class="doc-sub">07_更新优化.sql · 索引条件与行锁/表锁范围控制</p>
+  </div>
 
 <section>
   <h2><span class="num">7.1</span>先理解一句话：行锁加在索引上，不是加在记录上</h2>
@@ -1693,92 +1628,114 @@
 </article>
 
       <div class="pager" id="pager"></div>
-      <footer class="page-footer">代码取自 2.进阶/02.SQL优化 下的脚本，来源标注在代码块左上角</footer>
+      <footer class="page-footer">SQL 优化笔记（7 个主题） · 离线单文件 HTML</footer>
     </div>
-  </div>
-</section>
+  </main>
+</div>
 
 <script>
 (function () {
-  var home = document.getElementById('view-home');
-  var reader = document.getElementById('view-reader');
   var docs = Array.prototype.slice.call(document.querySelectorAll('.doc'));
   var navLinks = Array.prototype.slice.call(document.querySelectorAll('#navList a'));
   var mobileTitle = document.getElementById('mobileTitle');
   var sidebar = document.getElementById('sidebar');
   var pager = document.getElementById('pager');
   var progress = document.getElementById('reading-progress');
+  var modeButtons = Array.prototype.slice.call(document.querySelectorAll('[data-mode-toggle]'));
   var titles = {
     '01': '插入优化', '02': '主键优化', '03': '排序优化', '04': '分组优化',
     '05': '分页优化', '06': '计数优化', '07': '更新优化'
   };
   var order = ['01', '02', '03', '04', '05', '06', '07'];
+  var allInOneMode = false;
+  var currentDocId = '01';
+
+  function updateModeButtons() {
+    modeButtons.forEach(function (btn) {
+      var isShort = btn.getAttribute('data-mode-toggle') === 'short';
+      btn.textContent = allInOneMode
+        ? (isShort ? '分章' : '切回分章阅读')
+        : (isShort ? '全文' : '切换单页全文');
+    });
+  }
+
+  function highlightNav(id) {
+    navLinks.forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-doc') === id);
+    });
+  }
 
   function buildPager(id) {
+    if (allInOneMode) {
+      pager.innerHTML = '';
+      return;
+    }
     var i = order.indexOf(id);
     var prev = i > 0 ? order[i - 1] : null;
     var next = i > -1 && i < order.length - 1 ? order[i + 1] : null;
     var html = '';
     html += prev
-      ? '<a class="prev" href="#doc-' + prev + '" data-doc="' + prev + '"><span class="lbl">上一篇</span>← ' + titles[prev] + '</a>'
-      : '<a class="prev" href="#home" data-home><span class="lbl">返回</span>← 首页</a>';
+      ? '<a class="prev" href="#doc-' + prev + '" data-doc="' + prev + '"><span class="lbl">上一章</span>← ' + prev + ' ' + titles[prev] + '</a>'
+      : '<a class="prev" href="../index.html"><span class="lbl">返回</span>← 返回阅读库</a>';
     html += next
-      ? '<a class="next" href="#doc-' + next + '" data-doc="' + next + '"><span class="lbl">下一篇</span>' + titles[next] + ' →</a>'
-      : '<a class="next" href="#home" data-home><span class="lbl">结束</span>返回首页 →</a>';
+      ? '<a class="next" href="#doc-' + next + '" data-doc="' + next + '"><span class="lbl">下一章</span>' + next + ' ' + titles[next] + ' →</a>'
+      : '<a class="next" href="../index.html"><span class="lbl">阅读完毕</span>返回阅读库 →</a>';
     pager.innerHTML = html;
   }
 
   function showDoc(id) {
-    if (!titles[id]) return;
-    home.hidden = true;
-    reader.hidden = false;
-    docs.forEach(function (d) { d.hidden = d.getAttribute('data-doc') !== id; });
-    navLinks.forEach(function (a) {
-      a.classList.toggle('active', a.getAttribute('data-doc') === id);
-    });
-    mobileTitle.textContent = id + ' ' + titles[id];
-    document.title = titles[id] + ' · SQL 优化笔记';
-    buildPager(id);
+    if (!titles[id]) id = '01';
+    currentDocId = id;
+    if (allInOneMode) {
+      docs.forEach(function (d) { d.hidden = false; });
+      mobileTitle.textContent = 'SQL 优化笔记 · 全文';
+      document.title = 'SQL 优化笔记（全文）';
+      highlightNav(id);
+      buildPager(id);
+      var target = document.getElementById('anchor-' + id);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      docs.forEach(function (d) { d.hidden = d.getAttribute('data-doc') !== id; });
+      highlightNav(id);
+      mobileTitle.textContent = id + ' ' + titles[id];
+      document.title = titles[id] + ' · SQL 优化笔记';
+      buildPager(id);
+      window.scrollTo(0, 0);
+      progress.style.width = '0%';
+    }
     sidebar.classList.remove('open');
-    window.scrollTo(0, 0);
-    progress.style.width = '0%';
   }
 
-  function showHome() {
-    home.hidden = false;
-    reader.hidden = true;
-    docs.forEach(function (d) { d.hidden = true; });
-    navLinks.forEach(function (a) { a.classList.remove('active'); });
-    document.title = 'SQL 优化笔记 · 七个优化主题图解';
-    window.scrollTo(0, 0);
-    progress.style.width = '0%';
+  function toggleAllMode() {
+    allInOneMode = !allInOneMode;
+    updateModeButtons();
+    showDoc(currentDocId);
   }
 
   document.addEventListener('click', function (e) {
-    // 只拦截"真正的入口"：首页卡片和左侧目录链接；
-    // 不能写成 [data-doc]，否则正文 article（也带 data-doc）被点中会重新执行 showDoc，
-    // 导致页面被 scrollTo(0,0) 拉回顶部
-    var docLink = e.target.closest('a[data-doc], .entry-card[data-doc]');
+    var docLink = e.target.closest('a[data-doc], button[data-doc]');
     if (docLink) {
       e.preventDefault();
       var id = docLink.getAttribute('data-doc');
       if (location.hash !== '#doc-' + id) location.hash = 'doc-' + id;
       showDoc(id);
-      sidebar.classList.remove('open');
       return;
     }
-    if (e.target.closest('[data-home]')) {
-      e.preventDefault();
-      if (location.hash) location.hash = 'home';
-      showHome();
+    if (e.target.closest('[data-mode-toggle]')) {
+      toggleAllMode();
     }
   });
 
   function route() {
     var hash = location.hash.replace('#', '');
-    if (hash.indexOf('doc-') === 0) { showDoc(hash.slice(4)); } else { showHome(); }
+    if (hash.indexOf('doc-') === 0 && titles[hash.slice(4)]) {
+      showDoc(hash.slice(4));
+    } else {
+      showDoc('01');
+    }
   }
   window.addEventListener('hashchange', route);
+  updateModeButtons();
   route();
 
   document.querySelectorAll('.copy-btn').forEach(function (btn) {
@@ -1807,7 +1764,7 @@
     sidebar.classList.toggle('open');
   });
   document.addEventListener('click', function (e) {
-    if (window.innerWidth <= 900 && !sidebar.contains(e.target) && !e.target.closest('#menuToggle')) {
+    if (window.innerWidth <= 860 && !sidebar.contains(e.target) && !e.target.closest('#menuToggle')) {
       sidebar.classList.remove('open');
     }
   });
@@ -1816,7 +1773,14 @@
     var h = document.documentElement.scrollHeight - window.innerHeight;
     var w = h > 0 ? (window.scrollY / h) * 100 : 0;
     progress.style.width = Math.min(100, Math.max(0, w)) + '%';
-  });
+    if (allInOneMode) {
+      var activeId = order[0];
+      docs.forEach(function (d) {
+        if (d.getBoundingClientRect().top <= 130) activeId = d.getAttribute('data-doc');
+      });
+      highlightNav(activeId);
+    }
+  }, { passive: true });
 })();
 </script>
 </body>

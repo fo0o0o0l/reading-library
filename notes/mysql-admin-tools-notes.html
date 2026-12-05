@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>MySQL 管理与常用工具笔记（7.1 ~ 7.2）</title>
+  <style>
+    /* ======================== 极简浅色扁平样式（无渐变、无深色模式） ======================== */
+    :root {
+      --bg-page: #f7f8fa;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f3f5f8;
+      --bg-code: #282c34;
+      --bg-code-head: #21252b;
+      --text-primary: #181c24;
+      --text-secondary: #434b5c;
+      --text-muted: #6b7280;
+      --border: #e2e6ed;
+      --accent: #2563eb;
+      --accent-soft: #eff4ff;
+      --green: #15803d;
+      --green-soft: #eefbf3;
+      --orange: #b45309;
+      --orange-soft: #fff7eb;
+      --red: #b91c1c;
+      --red-soft: #fef2f2;
+      --sidebar-w: 244px;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.72;
+      font-size: 14.8px;
+    }
+
+    /* 返回阅读库入口 */
+    .lib-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--accent);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .lib-back:hover { background: var(--accent-soft); border-color: #bfd4ff; }
+    .sidebar .lib-back { width: 100%; justify-content: center; margin-bottom: 14px; }
+
+    /* 移动端顶栏 */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 800;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mobile-bar strong {
+      font-size: 14px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .menu-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* 整体两栏布局 */
+    .layout { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0;
+      width: var(--sidebar-w);
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+    }
+
+    .brand {
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+    .brand h1 { font-size: 16px; line-height: 1.35; color: var(--text-primary); }
+    .brand p { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+    .nav-list { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+    .nav-list a {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13.2px;
+      font-weight: 500;
+    }
+    .nav-list a:hover { background: var(--bg-subtle); color: var(--accent); }
+    .nav-list a.active { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+    .nav-no {
+      font-family: Consolas, monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      width: 22px;
+      flex-shrink: 0;
+    }
+    .nav-list a.active .nav-no { color: var(--accent); }
+
+    /* 主阅读区 */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 28px 34px 72px;
+      max-width: calc(100% - var(--sidebar-w));
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+
+    /* 页头 */
+    .page-header {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 26px;
+      margin-bottom: 20px;
+    }
+    .page-header h1 { font-size: 23px; margin-bottom: 6px; }
+    .page-header p { margin: 0; font-size: 14px; color: var(--text-secondary); }
+    .meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 4px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+    .badge.blue { background: var(--accent-soft); color: var(--accent); border-color: #d6e4ff; }
+    .badge.green { background: var(--green-soft); color: var(--green); border-color: #ccebd7; }
+    .badge.orange { background: var(--orange-soft); color: var(--orange); border-color: #f6ddb7; }
+    .badge.red { background: var(--red-soft); color: var(--red); border-color: #f6d0d0; }
+
+    /* 章节卡片 */
+    section.sec {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 26px;
+      margin-bottom: 18px;
+      scroll-margin-top: 18px;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-head h2 { font-size: 18.5px; color: var(--text-primary); display: flex; align-items: center; gap: 8px; }
+    .sec-no {
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+    .sec-ref { font-size: 12px; color: var(--text-muted); font-family: Consolas, monospace; }
+
+    h3 {
+      font-size: 15px;
+      color: var(--text-primary);
+      margin: 18px 0 8px;
+      padding-left: 9px;
+      border-left: 3px solid var(--accent);
+    }
+
+    p { margin: 8px 0; color: var(--text-secondary); }
+    ul, ol { padding-left: 20px; margin: 8px 0 12px; color: var(--text-secondary); }
+    li { margin-bottom: 5px; }
+    strong, b { color: var(--text-primary); }
+
+    code {
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--bg-subtle);
+      color: #1d4ed8;
+      padding: 1.5px 5px;
+      border-radius: 4px;
+    }
+
+    /* 提示条（纯色扁平） */
+    .note {
+      padding: 11px 14px;
+      border-radius: 7px;
+      margin: 12px 0;
+      font-size: 13.8px;
+      color: var(--text-secondary);
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+    }
+    .note.warn { background: var(--orange-soft); border-left-color: var(--orange); }
+    .note.err { background: var(--red-soft); border-left-color: var(--red); }
+    .note.ok { background: var(--green-soft); border-left-color: var(--green); }
+    .note b { display: block; margin-bottom: 3px; color: var(--text-primary); }
+
+    /* 表格 */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 12px 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13.6px; text-align: left; }
+    th {
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-weight: 700;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 8.5px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-secondary);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+
+    /* 代码块（Atom One Dark 标准配色） */
+    .code-block {
+      background: var(--bg-code);
+      color: #abb2bf;
+      border: 1px solid #3b4048;
+      border-radius: 8px;
+      margin: 11px 0 14px;
+      overflow: hidden;
+    }
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 14px;
+      background: var(--bg-code-head);
+      border-bottom: 1px solid #3b4048;
+      font-size: 12px;
+      color: #98c379;
+      font-weight: 600;
+    }
+    .copy-btn {
+      background: #323842;
+      color: #abb2bf;
+      border: none;
+      border-radius: 4px;
+      padding: 2.5px 10px;
+      font-size: 11.8px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #61afef; color: #1b1f27; }
+    .copy-btn.done { background: #98c379; color: #1b1f27; }
+
+    pre {
+      padding: 14px 16px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+      font-size: 13px;
+      line-height: 1.66;
+    }
+    pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+    .kw { color: #c678dd; font-weight: 600; }
+    .cmd { color: #61afef; font-weight: 600; }
+    .flag { color: #e5c07b; }
+    .str { color: #98c379; }
+    .num { color: #d19a66; }
+    .var { color: #e06c75; }
+    .cmt { color: #5c6370; font-style: italic; }
+
+    /* 报错条 */
+    .err-line {
+      background: var(--red-soft);
+      border: 1px solid #f5c2c2;
+      color: var(--red);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      margin: 10px 0;
+      overflow-x: auto;
+    }
+
+    /* 矢量示意图容器 */
+    .svg-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 12px 10px;
+      margin: 12px 0;
+      overflow-x: auto;
+      text-align: center;
+    }
+    .svg-box svg { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+    .svg-cap { font-size: 12.2px; color: var(--text-muted); margin-top: 8px; }
+
+    /* 踩坑对比网格 */
+    .pit-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .pit-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: var(--bg-subtle);
+    }
+    .pit-title { font-weight: 700; font-size: 14px; color: var(--text-primary); margin-bottom: 6px; }
+    .pit-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+    .pit-bad, .pit-good {
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+    .pit-bad { background: var(--red-soft); border: 1px solid #f5c2c2; color: var(--red); }
+    .pit-good { background: var(--green-soft); border: 1px solid #bfe6cc; color: var(--green); }
+    .pit-desc { font-size: 13px; color: var(--text-secondary); margin: 0; }
+
+    footer {
+      text-align: center;
+      font-size: 12.2px;
+      color: var(--text-muted);
+      padding-top: 12px;
+    }
+
+    /* 响应式 & 打印 */
+    @media (max-width: 860px) {
+      .mobile-bar { display: flex; }
+      .sidebar { transform: translateX(-100%); transition: transform 0.2s ease; z-index: 900; }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; max-width: 100%; padding: 16px 14px 56px; }
+      section.sec { padding: 18px 16px; }
+      .pit-cols { grid-template-columns: 1fr; }
+    }
+    @media print {
+      .sidebar, .mobile-bar, .lib-back, .copy-btn { display: none !important; }
+      .main { margin-left: 0; max-width: 100%; padding: 0; }
+      section.sec { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-bar">
+    <a class="lib-back" href="../index.html">← 阅读库</a>
+    <strong>MySQL 管理与常用工具笔记</strong>
+    <button class="menu-btn" id="menuBtn">目录</button>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <a class="lib-back" href="../index.html">← 返回阅读库</a>
+      <div class="brand">
+        <span class="brand-tag">MySQL 进阶 · 第 7 章</span>
+        <h1>MySQL 管理与工具</h1>
+        <p>4 个系统库 · 6 组命令行工具</p>
+      </div>
+      <ul class="nav-list" id="navList">
+        <li><a href="#sec-1" class="active"><span class="nav-no">7.1</span>系统数据库</a></li>
+        <li><a href="#sec-2"><span class="nav-no">7.2.1</span>mysql 客户端</a></li>
+        <li><a href="#sec-3"><span class="nav-no">7.2.2</span>mysqladmin 管理</a></li>
+        <li><a href="#sec-4"><span class="nav-no">7.2.3</span>mysqlbinlog 日志</a></li>
+        <li><a href="#sec-5"><span class="nav-no">7.2.4</span>mysqlshow 对象统计</a></li>
+        <li><a href="#sec-6"><span class="nav-no">7.2.5</span>mysqldump 备份迁移</a></li>
+        <li><a href="#sec-7"><span class="nav-no">7.2.6</span>mysqlimport 与 source</a></li>
+        <li><a href="#sec-8"><span class="nav-no">速查</span>场景速查与避坑</a></li>
+      </ul>
+    </aside>
+
+    <main class="main">
+      <div class="container">
+        <header class="page-header">
+          <h1>MySQL 管理与常用工具笔记</h1>
+          <p>覆盖 4 个自带系统库与 6 组常用命令行工具（连接执行、服务管理、日志解析、对象统计、逻辑备份与数据导入），附参数说明、实战排错与场景速查。</p>
+          <div class="meta-row">
+            <span class="badge blue">7.1 系统数据库</span>
+            <span class="badge">mysql / mysqladmin / mysqlbinlog / mysqlshow / mysqldump / mysqlimport / source</span>
+            <span class="badge green">参数完整 · 可按 Ctrl+P 打印</span>
+          </div>
+        </header>
+
+        <!-- ==================== 7.1 系统数据库 ==================== -->
+        <section class="sec" id="sec-1">
+          <div class="sec-head">
+            <h2><span class="sec-no">7.1</span>系统数据库</h2>
+            <span class="sec-ref">安装后自带 4 个库</span>
+          </div>
+          <p>MySQL 安装初始化后会自动创建以下 4 个系统库，不要手动删除或随意改里面的表结构：</p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:22%;">数据库名</th>
+                  <th>核心作用</th>
+                  <th style="width:28%;">常见查阅场景</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>mysql</code></td>
+                  <td>存储 MySQL 服务器正常运行所需的配置信息（用户、权限、时区、主从复制信息等）。</td>
+                  <td>查账号权限表 <code>mysql.user</code></td>
+                </tr>
+                <tr>
+                  <td><code>information_schema</code></td>
+                  <td>提供访问数据库<strong>元数据</strong>的表和视图（库名、表名、字段类型、索引、存储过程、权限等）。</td>
+                  <td>查表结构、索引、<code>ROUTINES</code>、锁元数据</td>
+                </tr>
+                <tr>
+                  <td><code>performance_schema</code></td>
+                  <td>提供 MySQL 运行时状态的底层监控，收集服务器各类性能与等待事件参数。</td>
+                  <td>排查锁等待（<code>data_locks</code>、<code>metadata_locks</code>）、耗时统计</td>
+                </tr>
+                <tr>
+                  <td><code>sys</code></td>
+                  <td>基于 <code>performance_schema</code> 封装的视图集合，把晦涩的底层指标整理成易读报表。</td>
+                  <td>DBA / 开发快速做性能诊断和调优</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="svg-box">
+            <svg viewBox="0 0 820 118" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="四个系统数据库分工关系">
+              <defs>
+                <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                </marker>
+              </defs>
+              <rect x="14" y="18" width="176" height="82" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+              <text x="102" y="45" text-anchor="middle" font-family="Consolas, monospace" font-size="13" font-weight="700" fill="#181c24">mysql</text>
+              <text x="102" y="67" text-anchor="middle" font-size="11.5" fill="#434b5c">账号 / 权限 / 时区</text>
+              <text x="102" y="85" text-anchor="middle" font-size="11" fill="#6b7280">管“能不能连、能干啥”</text>
+
+              <rect x="208" y="18" width="184" height="82" rx="7" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.4"/>
+              <text x="300" y="45" text-anchor="middle" font-family="Consolas, monospace" font-size="13" font-weight="700" fill="#181c24">information_schema</text>
+              <text x="300" y="67" text-anchor="middle" font-size="11.5" fill="#434b5c">库 / 表 / 列 / 过程元数据</text>
+              <text x="300" y="85" text-anchor="middle" font-size="11" fill="#6b7280">管“库里都有什么结构”</text>
+
+              <rect x="410" y="18" width="184" height="82" rx="7" fill="#eff4ff" stroke="#2563eb" stroke-width="1.4"/>
+              <text x="502" y="45" text-anchor="middle" font-family="Consolas, monospace" font-size="13" font-weight="700" fill="#2563eb">performance_schema</text>
+              <text x="502" y="67" text-anchor="middle" font-size="11.5" fill="#434b5c">运行时底层性能监控数据</text>
+              <text x="502" y="85" text-anchor="middle" font-size="11" fill="#6b7280">管“跑得怎么样、卡在哪”</text>
+
+              <line x1="596" y1="59" x2="628" y2="59" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-b)"/>
+
+              <rect x="634" y="18" width="172" height="82" rx="7" fill="#eefbf3" stroke="#15803d" stroke-width="1.4"/>
+              <text x="720" y="45" text-anchor="middle" font-family="Consolas, monospace" font-size="13" font-weight="700" fill="#15803d">sys</text>
+              <text x="720" y="67" text-anchor="middle" font-size="11.5" fill="#434b5c">封装可读的诊断视图</text>
+              <text x="720" y="85" text-anchor="middle" font-size="11" fill="#6b7280">人眼更易读的调优入口</text>
+            </svg>
+            <div class="svg-cap">四个系统库的职责分工（sys 是 performance_schema 的上层视图封装）</div>
+          </div>
+        </section>
+
+        <!-- ==================== 7.2.1 mysql ==================== -->
+        <section class="sec" id="sec-2">
+          <div class="sec-head">
+            <h2><span class="sec-no">7.2.1</span>mysql（客户端工具）</h2>
+            <span class="sec-ref">mysql [options] [database]</span>
+          </div>
+          <p>这里的 <code>mysql</code> 指<strong>客户端程序</strong>（不是服务端进程 <code>mysqld</code>），用于连接数据库或直接执行单条 SQL。</p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th style="width:26%;">选项</th><th>说明</th><th style="width:28%;">写法注意</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>-u, --user=name</code></td><td>指定登录用户名</td><td>如 <code>-uroot</code> 或 <code>-u root</code></td></tr>
+                <tr><td><code>-p, --password[=name]</code></td><td>指定密码</td><td><strong>密码直接跟在 <code>-p</code> 后不能有空格</strong>；只写 <code>-p</code> 回车再输更安全</td></tr>
+                <tr><td><code>-h, --host=name</code></td><td>指定服务器 IP 或域名</td><td>省略默认连本机 <code>localhost</code></td></tr>
+                <tr><td><code>-P, --port=port</code></td><td>指定连接端口</td><td><strong>大写 <code>-P</code></strong>，省略默认 <code>3306</code></td></tr>
+                <tr><td><code>-e, --execute=name</code></td><td>直接执行 SQL 语句并立刻退出</td><td>不进入 <code>mysql&gt;</code> 交互界面，适合 Shell 定时/批处理脚本</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head">
+              <span>Shell · 非交互执行 SQL 示例（-e 选项）</span>
+              <button class="copy-btn">复制</button>
+            </div>
+<pre><code><span class="cmt"># 1. 连接本机指定库，执行一条查询后立刻返回系统命令行（不进入 mysql&gt; 提示符）</span>
+<span class="cmt"># 注意：&lt;db_name&gt; 替换为实际库名（如示例中的 db01）；-p 后紧贴密码不要加空格</span>
+<span class="cmd">mysql</span> <span class="flag">-u</span>root <span class="flag">-p</span>123456 &lt;db_name&gt; <span class="flag">-e</span> <span class="str">"select * from stu;"</span>
+
+<span class="cmt"># 2. 连接远程服务器（完整带上 -h 主机和 -P 端口；输出表格后自动退出回到 shell）</span>
+<span class="cmd">mysql</span> <span class="flag">-h</span>192.168.200.202 <span class="flag">-P</span>3306 <span class="flag">-u</span>root <span class="flag">-p</span>1234 &lt;db_name&gt; <span class="flag">-e</span> <span class="str">"select * from stu"</span></code></pre>
+          </div>
+
+          <div class="note warn">
+            <b>命令行明文密码警告说明</b>
+            在命令里写 <code>-p1234</code> 时，终端会提示 <code>Warning: Using a password on the command line interface can be insecure</code>，这是安全提醒而非报错（历史命令会留下密码）。生产环境建议只写 <code>-p</code> 交互输入，或通过配置文件 <code>~/.my.cnf</code> 认证。
+          </div>
+        </section>
+
+        <!-- ==================== 7.2.2 mysqladmin ==================== -->
+        <section class="sec" id="sec-3">
+          <div class="sec-head">
+            <h2><span class="sec-no">7.2.2</span>mysqladmin（服务端管理客户端）</h2>
+            <span class="sec-ref">mysqladmin [options] command ...</span>
+          </div>
+          <p>用于在操作系统命令行直接执行管理动作（查服务状态与版本、存活探测、建库删库、刷新日志或权限等），无需先登录 <code>mysql&gt;</code>。连接选项同样是 <code>-u</code>、<code>-p</code>、<code>-h</code>、<code>-P</code>。</p>
+
+          <h3>常用管理子命令（来自 <code>mysqladmin --help</code>）</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th style="width:28%;">子命令</th><th>作用</th><th style="width:24%;">典型场景</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>version</code></td><td>查看服务端版本、协议版本、Socket、运行时长（Uptime）与简要负载</td><td>快速巡检版本与运行状态</td></tr>
+                <tr><td><code>status</code> / <code>extended-status</code></td><td>查看简短运行状态 / 详细状态指标</td><td>监控 QPS、连接数、慢查询数</td></tr>
+                <tr><td><code>ping</code></td><td>探测 <code>mysqld</code> 服务是否存活（存活返回 <code>mysqld is alive</code>）</td><td>运维健康检查脚本</td></tr>
+                <tr><td><code>create &lt;db&gt;</code> / <code>drop &lt;db&gt;</code></td><td>创建数据库 / 删除数据库及其所有表（会二次确认）</td><td>命令行快速建库删库</td></tr>
+                <tr><td><code>processlist</code> / <code>kill id,...</code></td><td>查看当前活跃线程列表 / 杀掉指定线程 ID</td><td>紧急排查阻塞或慢查询</td></tr>
+                <tr><td><code>flush-logs</code> / <code>flush-privileges</code></td><td>滚动刷新日志文件 / 重载权限表（等价于 <code>reload</code>）</td><td>切割日志、权限生效</td></tr>
+                <tr><td><code>variables</code></td><td>打印当前所有系统变量</td><td>批量导出配置核对</td></tr>
+                <tr><td><code>shutdown</code></td><td>安全关闭 MySQL 服务</td><td>运维停机维护</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head">
+              <span>Shell · mysqladmin 常用操作示例</span>
+              <button class="copy-btn">复制</button>
+            </div>
+<pre><code><span class="cmt"># 1. 查看所有支持的子命令与选项（记不住子命令名时直接翻 help）</span>
+<span class="cmd">mysqladmin</span> <span class="flag">--help</span>
+
+<span class="cmt"># 2. 删除指定数据库（执行后会交互提示 Do you really want to drop... 输入 y 才真删）</span>
+<span class="cmd">mysqladmin</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 drop <span class="str">'test01'</span>
+
+<span class="cmt"># 3. 查看服务器版本、Uptime 运行时长、Threads 线程数、Queries per second 等信息</span>
+<span class="cmd">mysqladmin</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 version
+
+<span class="cmt"># 4. 探测 MySQL 服务是否存活（返回 mysqld is alive 表示正常，常写进监控脚本）</span>
+<span class="cmd">mysqladmin</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 ping</code></pre>
+          </div>
+        </section>
+
+        <!-- ==================== 7.2.3 mysqlbinlog ==================== -->
+        <section class="sec" id="sec-4">
+          <div class="sec-head">
+            <h2><span class="sec-no">7.2.3</span>mysqlbinlog（二进制日志解析工具）</h2>
+            <span class="sec-ref">mysqlbinlog [options] log-file ...</span>
+          </div>
+          <p>MySQL 生成的二进制日志（binlog，记录所有 DDL 和 DML 变更）以二进制格式存储，不能直接用 <code>cat</code> 查看。<code>mysqlbinlog</code> 负责将其解析为可读文本，也是<strong>按时间点 / 位置点做数据恢复</strong>的核心工具。</p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th style="width:36%;">选项</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>-d, --database=name</code></td><td>指定数据库名，只列出该数据库相关的操作</td></tr>
+                <tr><td><code>-o, --offset=#</code></td><td>忽略掉日志中的前 n 行命令</td></tr>
+                <tr><td><code>-r, --result-file=name</code></td><td>将解析后的文本格式日志输出到指定文件（等价于重定向，跨平台换行更稳）</td></tr>
+                <tr><td><code>-s, --short-form</code></td><td>显示简单格式，省略时间戳、server_id 等部分元信息（更易扫读 SQL）</td></tr>
+                <tr><td><code>--start-datetime=date1</code><br><code>--stop-datetime=date2</code></td><td>只截取指定时间区间内的日志（如 <code>'2026-01-01 10:00:00'</code>）</td></tr>
+                <tr><td><code>--start-position=pos1</code><br><code>--stop-position=pos2</code></td><td>只截取指定位置区间（<code># at xxx</code> 对应的字节偏移量）内的日志，比按时间更精确</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head">
+              <span>Shell · 查看 binlog 与误操作定位恢复思路</span>
+              <button class="copy-btn">复制</button>
+            </div>
+<pre><code><span class="cmt"># 1. 查看完整二进制日志（输出包含头部元信息、# at 位置号、事件内容，信息量较大）</span>
+<span class="cmd">mysqlbinlog</span> binlog.000008
+
+<span class="cmt"># 2. 加 -s 显示简单格式，过滤掉冗长注释，只保留核心 SQL 语句</span>
+<span class="cmt"># 注意：MySQL 8.0 会提示 WARNING: --short-form is deprecated（未来版本将移除，目前仍可用）</span>
+<span class="cmd">mysqlbinlog</span> <span class="flag">-s</span> binlog.000008
+
+<span class="cmt"># 3. 【实战延伸】MySQL 8.0 默认 binlog_format=ROW，行变更在原输出里是 Base64 乱码</span>
+<span class="cmt"># 加上 --base64-output=DECODE-ROWS -v 可以把行级增删改解码成人类可读的伪 SQL，方便排查</span>
+<span class="cmd">mysqlbinlog</span> <span class="flag">--base64-output=DECODE-ROWS -v</span> <span class="flag">-d</span> &lt;db_name&gt; binlog.000008
+
+<span class="cmt"># 4. 【实战误删恢复思路】先查出误删 SQL 之前的位置点 pos2，再用区间导出并管道重放</span>
+<span class="cmd">mysqlbinlog</span> <span class="flag">--start-position=</span>233 <span class="flag">--stop-position=</span>1024 <span class="flag">-d</span> &lt;db_name&gt; binlog.000008 <span class="flag">-r</span> recover.sql
+<span class="cmt"># 核对 recover.sql 确认不含误删语句后，再导入回 MySQL（或直接 | mysql -uroot -p 管道执行）</span></code></pre>
+          </div>
+        </section>
+
+        <!-- ==================== 7.2.4 mysqlshow ==================== -->
+        <section class="sec" id="sec-5">
+          <div class="sec-head">
+            <h2><span class="sec-no">7.2.4</span>mysqlshow（对象查找与统计工具）</h2>
+            <span class="sec-ref">mysqlshow [options] [db [table [col]]]</span>
+          </div>
+          <p>用于在命令行快速查看存在哪些库、库里有哪些表、表里有哪些列或索引，支持<strong>从库到列逐层下钻</strong>。</p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th style="width:22%;">选项</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>--count</code></td><td>显示数据库及表的统计信息（表数量、列数量、总行数）；库名和表名均可省略</td></tr>
+                <tr><td><code>-i</code></td><td>显示指定数据库或指定表的状态信息（引擎、行格式、数据/索引大小等，等价于 <code>show table status</code>）</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="code-block">
+            <div class="code-head">
+              <span>Shell · mysqlshow 四级逐层下钻示例（不指定 → 库 → 表 → 列）</span>
+              <button class="copy-btn">复制</button>
+            </div>
+<pre><code><span class="cmt"># 第 1 级（不指定库）：统计当前实例下【每个数据库】各有多少张表、合计多少行记录</span>
+<span class="cmd">mysqlshow</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 <span class="flag">--count</span>
+
+<span class="cmt"># 第 2 级（指定库）：统计指定库下【每张表】各有多少个字段（Columns）及总行数（Total Rows）</span>
+<span class="cmd">mysqlshow</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 &lt;db_name&gt; <span class="flag">--count</span>
+
+<span class="cmt"># 第 3 级（指定库 + 表）：查看该表所有字段详情（类型、排序规则、是否为空、Key、Extra、注释等）</span>
+<span class="cmd">mysqlshow</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 &lt;db_name&gt; course <span class="flag">--count</span>
+
+<span class="cmt"># 第 4 级（指定库 + 表 + 列）：只精准查看 course 表里 id 这一个字段的详细信息</span>
+<span class="cmd">mysqlshow</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 &lt;db_name&gt; course id <span class="flag">--count</span>
+
+<span class="cmt"># 补充：加 -i 查看指定库下各表的存储引擎、行数、数据大小等状态信息</span>
+<span class="cmd">mysqlshow</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 <span class="flag">-i</span> &lt;db_name&gt;</code></pre>
+          </div>
+        </section>
+
+        <!-- ==================== 7.2.5 mysqldump ==================== -->
+        <section class="sec" id="sec-6">
+          <div class="sec-head">
+            <h2><span class="sec-no">7.2.5</span>mysqldump（逻辑备份与数据迁移）</h2>
+            <span class="sec-ref">mysqldump [options] ...</span>
+          </div>
+          <p>最常用的逻辑备份工具，导出内容默认包含<strong>删表、建表（DDL）以及插入数据（DML）</strong>的 SQL 语句，适合中小型库备份和跨库迁移。</p>
+
+          <h3>三种备份范围语法</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th style="width:42%;">语法形式</th><th>备份范围与关键区别</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>mysqldump [options] db_name [tables]</code></td><td>备份单个库（或该库中指定的几张表）。<strong>不含</strong> <code>CREATE DATABASE</code> 和 <code>USE</code>，恢复前需先手动建库并选中库。</td></tr>
+                <tr><td><code>mysqldump [options] --databases/-B db1 [db2 ...]</code></td><td>一次备份多个库。<strong>自动包含</strong> <code>CREATE DATABASE</code> 和 <code>USE</code>，恢复时直接导入即可。</td></tr>
+                <tr><td><code>mysqldump [options] --all-databases/-A</code></td><td>备份当前实例里的<strong>全部数据库</strong>。</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>连接选项与输出选项（完整清单）</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th style="width:36%;">选项</th><th>说明</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>-u</code> / <code>-p</code> / <code>-h</code> / <code>-P</code></td><td>连接选项：用户名、密码、主机 IP/域名、端口（与 <code>mysql</code> 客户端一致）</td></tr>
+                <tr><td><code>--add-drop-database</code></td><td>在每个建库语句前加上 <code>DROP DATABASE IF EXISTS</code></td></tr>
+                <tr><td><code>--add-drop-table</code></td><td>在每个建表语句前加上 <code>DROP TABLE IF EXISTS</code>（<strong>默认开启</strong>；如需关闭用 <code>--skip-add-drop-table</code>）</td></tr>
+                <tr><td><code>-n, --no-create-db</code></td><td>不包含数据库的创建语句</td></tr>
+                <tr><td><code>-t, --no-create-info</code></td><td><strong>不包含建表语句</strong>（只备份 <code>INSERT</code> 数据）</td></tr>
+                <tr><td><code>-d, --no-data</code></td><td><strong>不包含数据</strong>（只备份表结构 DDL）</td></tr>
+                <tr><td><code>-T, --tab=dir_name</code></td><td>将结构与数据分开导出为两个文件：<code>表名.sql</code>（建表语句）+ <code>表名.txt</code>（纯文本数据，非 INSERT）</td></tr>
+                <tr><td><code>--single-transaction</code> <span class="badge blue">实战必知</span></td><td>对 InnoDB 表通过快照读实现<strong>一致性在线热备</strong>，全程不锁表（替代 <code>FLUSH TABLES WITH READ LOCK</code>）</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>示例 A &amp; B：整库备份、只备数据、只备结构</h3>
+          <div class="code-block">
+            <div class="code-head">
+              <span>Shell · mysqldump 常见备份组合（输出通过 &gt; 重定向保存为 .sql）</span>
+              <button class="copy-btn">复制</button>
+            </div>
+<pre><code><span class="cmt"># A. 整库备份：默认导出 DROP TABLE + CREATE TABLE + INSERT 语句（并包含 LOCK TABLES 加速写入）</span>
+<span class="cmd">mysqldump</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 &lt;db_name&gt; &gt; backup_all.sql
+
+<span class="cmt"># B1. 只备份表数据，不备份建表结构（-t = --no-create-info）：打开文件只有 INSERT 语句</span>
+<span class="cmd">mysqldump</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 <span class="flag">-t</span> &lt;db_name&gt; &gt; backup_data_only.sql
+
+<span class="cmt"># B2. 只备份表结构，不备份数据（-d = --no-data）：常用于把生产表结构同步到测试环境</span>
+<span class="cmd">mysqldump</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 <span class="flag">-d</span> &lt;db_name&gt; &gt; backup_schema_only.sql
+
+<span class="cmt"># 实战推荐：InnoDB 在线业务库热备，加 --single-transaction 避免锁表阻塞线上写入</span>
+<span class="cmd">mysqldump</span> <span class="flag">--single-transaction</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 <span class="flag">-B</span> &lt;db_name&gt; &gt; backup_online.sql</code></pre>
+          </div>
+
+          <h3>示例 C：分离备份（<code>-T</code>）与 Error 1290 排错流程</h3>
+          <p>用 <code>-T</code> 把某张表的结构和数据分开导出时，若随便指定一个目录（如 <code>/root</code>），MySQL 会拒绝写入并报错：</p>
+          <div class="err-line">
+            mysqldump: Got error: 1290: The MySQL server is running with the --secure-file-priv option so it cannot execute this statement when executing 'SELECT INTO OUTFILE'
+          </div>
+          <p><strong>原因：</strong><code>-T</code> 底层走服务端 <code>SELECT INTO OUTFILE</code>，为了防止越权写系统任意目录，MySQL 只允许写进系统变量 <code>secure_file_priv</code> 指定的受信任目录。</p>
+
+          <div class="code-block">
+            <div class="code-head">
+              <span>Shell &amp; SQL · 解决 1290 报错并完成 -T 分离备份</span>
+              <button class="copy-btn">复制</button>
+            </div>
+<pre><code><span class="cmt">-- 步骤 1：在 MySQL 中查询受信任的导入/导出目录（常见默认值为 /var/lib/mysql-files/）</span>
+<span class="kw">show variables like</span> <span class="str">'%secure_file_priv%'</span>;
+
+<span class="cmt"># 步骤 2：把 -T 的目标目录改为上面查到的信任目录，再执行分离备份（以 score 表为例）</span>
+<span class="cmd">mysqldump</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 <span class="flag">-T</span> /var/lib/mysql-files/ &lt;db_name&gt; score
+
+<span class="cmt"># 步骤 3：查看生成的两个文件</span>
+<span class="cmt">#   score.sql → 建表 DDL 语句</span>
+<span class="cmt">#   score.txt → 纯文本行数据（字段间默认 Tab 分隔，不是 INSERT 语句，体积更小、导入更快）</span>
+<span class="cmd">ls -l</span> /var/lib/mysql-files/score.*</code></pre>
+          </div>
+        </section>
+
+        <!-- ==================== 7.2.6 mysqlimport / source ==================== -->
+        <section class="sec" id="sec-7">
+          <div class="sec-head">
+            <h2><span class="sec-no">7.2.6</span>mysqlimport 与 source（数据导入）</h2>
+            <span class="sec-ref">两种导出对应两种导入</span>
+          </div>
+          <p>导出的文件格式不同，对应的导入工具也不同，先看清两条完整闭环，不要混用：</p>
+
+          <div class="svg-box">
+            <svg viewBox="0 0 820 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="备份与导入两条完整闭环">
+              <defs>
+                <marker id="arr-b7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                </marker>
+                <marker id="arr-g7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#15803d"/>
+                </marker>
+              </defs>
+
+              <!-- 路径 A -->
+              <rect x="12" y="14" width="796" height="64" rx="7" fill="#eff4ff" stroke="#bfdbfe"/>
+              <text x="26" y="34" font-size="11.5" font-weight="700" fill="#2563eb">路径 A：常规 SQL 备份与导入</text>
+              <rect x="26" y="42" width="218" height="28" rx="5" fill="#ffffff" stroke="#93c5fd"/>
+              <text x="135" y="60" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" fill="#181c24">mysqldump db &gt; db.sql</text>
+              <line x1="248" y1="56" x2="286" y2="56" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-b7)"/>
+              <rect x="292" y="42" width="136" height="28" rx="5" fill="#ffffff" stroke="#93c5fd"/>
+              <text x="360" y="60" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" fill="#181c24">db.sql (DDL+DML)</text>
+              <line x1="432" y1="56" x2="470" y2="56" stroke="#2563eb" stroke-width="1.8" marker-end="url(#arr-b7)"/>
+              <rect x="476" y="42" width="318" height="28" rx="5" fill="#ffffff" stroke="#2563eb" stroke-width="1.4"/>
+              <text x="635" y="60" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#2563eb">mysql&gt; source db.sql 或 mysql db &lt; db.sql</text>
+
+              <!-- 路径 B -->
+              <rect x="12" y="92" width="796" height="64" rx="7" fill="#eefbf3" stroke="#bbf7d0"/>
+              <text x="26" y="112" font-size="11.5" font-weight="700" fill="#15803d">路径 B：分离式备份（-T）与高速文本导入</text>
+              <rect x="26" y="120" width="218" height="28" rx="5" fill="#ffffff" stroke="#86efac"/>
+              <text x="135" y="138" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" fill="#181c24">mysqldump -T 安全目录 db tbl</text>
+              <line x1="248" y1="134" x2="286" y2="134" stroke="#15803d" stroke-width="1.8" marker-end="url(#arr-g7)"/>
+              <rect x="292" y="120" width="136" height="28" rx="5" fill="#ffffff" stroke="#86efac"/>
+              <text x="360" y="138" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" fill="#181c24">tbl.sql + tbl.txt</text>
+              <line x1="432" y1="134" x2="470" y2="134" stroke="#15803d" stroke-width="1.8" marker-end="url(#arr-g7)"/>
+              <rect x="476" y="120" width="318" height="28" rx="5" fill="#ffffff" stroke="#15803d" stroke-width="1.4"/>
+              <text x="635" y="138" text-anchor="middle" font-family="Consolas, monospace" font-size="11.5" font-weight="700" fill="#15803d">先 source tbl.sql 建表 → mysqlimport db tbl.txt</text>
+            </svg>
+            <div class="svg-cap">mysqldump 两种导出方式与 source / mysqlimport 的对应关系</div>
+          </div>
+
+          <h3>1. <code>mysqlimport</code>（专导文本数据文件）</h3>
+          <p>客户端导入工具，本质是把 <code>LOAD DATA INFILE</code> 封装成了命令行工具，专门用来导入 <code>mysqldump -T</code> 导出的 <code>.txt</code> 文件。</p>
+
+          <div class="code-block">
+            <div class="code-head">
+              <span>Shell · mysqlimport 导入文本文件</span>
+              <button class="copy-btn">复制</button>
+            </div>
+<pre><code><span class="cmt"># 语法：mysqlimport [options] db_name textfile1 [textfile2 ...]</span>
+<span class="cmt"># 关键规则：导入到哪张表由【文件名去掉后缀】决定！例如 score.txt 会自动导入 score 表（表须先存在）</span>
+<span class="cmd">mysqlimport</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 &lt;db_name&gt; /var/lib/mysql-files/score.txt
+
+<span class="cmt"># 成功输出示例：db01.score: Records: 3  Deleted: 0  Skipped: 0  Warnings: 0</span></code></pre>
+          </div>
+
+          <h3>2. <code>source</code>（在 mysql 客户端内导入 .sql 脚本）</h3>
+          <div class="code-block">
+            <div class="code-head">
+              <span>SQL &amp; Shell · 导入 .sql 文件的两种方式</span>
+              <button class="copy-btn">复制</button>
+            </div>
+<pre><code><span class="cmt">-- 方式 1：已登录 mysql&gt; 命令行后，先切换到目标库，再用 source 执行 .sql 脚本</span>
+<span class="cmt">-- 注意：如果 .sql 文件里不含 CREATE DATABASE / USE（即导单库没加 -B），必须先手动 use</span>
+<span class="kw">use</span> <span class="var">&lt;db_name&gt;</span>;
+<span class="kw">source</span> /root/backup_all.sql;
+
+<span class="cmt"># 方式 2（Shell 直接导入，无需进 mysql&gt;，和上面 source 效果等价，更适合脚本自动化）</span>
+<span class="cmd">mysql</span> <span class="flag">-u</span>root <span class="flag">-p</span>1234 &lt;db_name&gt; &lt; /root/backup_all.sql</code></pre>
+          </div>
+        </section>
+
+        <!-- ==================== 速查与避坑 ==================== -->
+        <section class="sec" id="sec-8">
+          <div class="sec-head">
+            <h2><span class="sec-no">速查</span>按场景选工具 &amp; 高频踩坑</h2>
+            <span class="sec-ref">一页翻查</span>
+          </div>
+
+          <h3>一、按场景选工具速查表</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th style="width:32%;">遇到什么需求？</th><th style="width:18%;">用哪个工具</th><th>关键参数 / 写法</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>写定时脚本跑一条 SQL，不想进交互界面</td><td><code>mysql</code></td><td><code>mysql -u... -p... &lt;db&gt; -e "SQL"</code></td></tr>
+                <tr><td>检查 MySQL 是否存活、查版本/运行时长</td><td><code>mysqladmin</code></td><td><code>ping</code> / <code>version</code> / <code>status</code></td></tr>
+                <tr><td>查在线连接、紧急杀慢查询、刷日志/权限</td><td><code>mysqladmin</code></td><td><code>processlist</code> / <code>kill</code> / <code>flush-logs</code></td></tr>
+                <tr><td>查看 binlog 操作记录、按时间/位置定位误删</td><td><code>mysqlbinlog</code></td><td><code>-d</code> / <code>-s</code> / <code>--start-position</code> / <code>-v</code></td></tr>
+                <tr><td>快速统计各库表数量、各表字段数与总行数</td><td><code>mysqlshow</code></td><td><code>--count</code>（可下钻到库/表/列）/ <code>-i</code></td></tr>
+                <tr><td>整库备份并自动带上建库语句</td><td><code>mysqldump</code></td><td><code>-B &lt;db&gt; &gt; xxx.sql</code>（InnoDB 加 <code>--single-transaction</code>）</td></tr>
+                <tr><td>只要表结构（建测试库） / 只要数据</td><td><code>mysqldump</code></td><td><code>-d</code>（只要结构） / <code>-t</code>（只要数据）</td></tr>
+                <tr><td>把表结构与纯文本数据拆开导出</td><td><code>mysqldump</code></td><td><code>-T &lt;secure_file_priv目录&gt; &lt;db&gt; &lt;tbl&gt;</code></td></tr>
+                <tr><td>导入 <code>-T</code> 导出的 <code>.txt</code> 纯数据文件</td><td><code>mysqlimport</code></td><td><code>mysqlimport -u... -p... &lt;db&gt; /path/tbl.txt</code></td></tr>
+                <tr><td>导入常规 <code>.sql</code> 备份文件</td><td><code>source</code> / <code>mysql</code></td><td><code>mysql&gt; source xxx.sql;</code> 或 <code>mysql &lt;db&gt; &lt; xxx.sql</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3>二、6 条高频踩坑对照</h3>
+          <div class="pit-list">
+            <div class="pit-item">
+              <div class="pit-title">1. <code>-p</code> 和密码之间加了空格</div>
+              <div class="pit-cols">
+                <div class="pit-bad">❌ mysql -uroot -p 1234 db01</div>
+                <div class="pit-good">✅ mysql -uroot -p1234 db01（或只写 -p 回车再输）</div>
+              </div>
+              <p class="pit-desc"><code>-p</code> 后加空格时，<code>1234</code> 会被当成数据库名解析，同时仍提示你输入密码。</p>
+            </div>
+
+            <div class="pit-item">
+              <div class="pit-title">2. 端口 <code>-P</code> 与密码 <code>-p</code> 大小写写反</div>
+              <div class="pit-cols">
+                <div class="pit-bad">❌ mysql -h127.0.0.1 -p3306 -uroot</div>
+                <div class="pit-good">✅ mysql -h127.0.0.1 -P3306 -uroot -p</div>
+              </div>
+              <p class="pit-desc">大写 <code>-P</code> 是端口（Port），小写 <code>-p</code> 是密码（Password），写反会被当成密码 <code>3306</code> 登录失败。</p>
+            </div>
+
+            <div class="pit-item">
+              <div class="pit-title">3. <code>mysqldump -T</code> 输出到任意目录报 Error 1290</div>
+              <div class="pit-cols">
+                <div class="pit-bad">❌ mysqldump -uroot -p1234 -T /root db01 score</div>
+                <div class="pit-good">✅ 先查 show variables like '%secure_file_priv%'; 再导出到该目录</div>
+              </div>
+              <p class="pit-desc"><code>-T</code> 底层调用服务端 <code>SELECT INTO OUTFILE</code>，受 <code>secure_file_priv</code> 目录白名单限制。</p>
+            </div>
+
+            <div class="pit-item">
+              <div class="pit-title">4. <code>mysqldump</code> 的 <code>-d</code> 和 <code>-t</code> 记反</div>
+              <div class="pit-cols">
+                <div class="pit-bad">❌ 误把 -d 当成“要 data”、把 -t 当成“要 table 结构”</div>
+                <div class="pit-good">✅ -d = --no-data（不要数据，只要结构）；-t = --no-create-info（不要结构，只要数据）</div>
+              </div>
+              <p class="pit-desc">两个参数都是“排除谁”：记全称 <code>no-data</code>（<code>-d</code>）和 <code>no-create-info</code>（<code>-t</code>）就不会反。</p>
+            </div>
+
+            <div class="pit-item">
+              <div class="pit-title">5. 用 <code>mysqlimport</code> 去导入 <code>.sql</code> 文件，或改乱了 <code>.txt</code> 文件名</div>
+              <div class="pit-cols">
+                <div class="pit-bad">❌ mysqlimport -uroot -p1234 db01 backup.sql</div>
+                <div class="pit-good">✅ .sql 用 source / mysql &lt; 导入；.txt 用 mysqlimport 且文件名必须等于目标表名</div>
+              </div>
+              <p class="pit-desc"><code>mysqlimport</code> 只认纯文本数据文件，并根据文件名自动匹配同名表。</p>
+            </div>
+
+            <div class="pit-item">
+              <div class="pit-title">6. 导出单库未加 <code>-B</code>，导入时报错 <code>No database selected</code></div>
+              <div class="pit-cols">
+                <div class="pit-bad">❌ 直接 mysql -uroot -p1234 &lt; db01.sql（文件里无 USE 语句）</div>
+                <div class="pit-good">✅ 导出时加 -B，或导入时显式指定目标库：mysql -uroot -p1234 &lt;db&gt; &lt; db01.sql</div>
+              </div>
+              <p class="pit-desc">不加 <code>-B</code> 导出的文件不含建库与 <code>USE</code> 语句，好处是方便跨名导入到另一个新库，但前提是导入时必须先选中目标库。</p>
+            </div>
+          </div>
+        </section>
+
+        <footer>MySQL 管理与常用工具笔记（7.1 ~ 7.2） · 离线单文件 HTML</footer>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      /* 1. 代码块一键复制 */
+      document.querySelectorAll(".copy-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.closest(".code-block").querySelector("pre").innerText;
+          var done = function () {
+            btn.textContent = "已复制";
+            btn.classList.add("done");
+            setTimeout(function () { btn.textContent = "复制"; btn.classList.remove("done"); }, 1400);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, done);
+          } else {
+            var ta = document.createElement("textarea");
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand("copy"); } catch (e) {}
+            document.body.removeChild(ta);
+            done();
+          }
+        });
+      });
+
+      /* 2. 移动端目录开关 */
+      var sidebar = document.getElementById("sidebar");
+      var menuBtn = document.getElementById("menuBtn");
+      menuBtn.addEventListener("click", function () { sidebar.classList.toggle("open"); });
+      document.querySelectorAll("#navList a").forEach(function (a) {
+        a.addEventListener("click", function () { sidebar.classList.remove("open"); });
+      });
+
+      /* 3. 滚动目录高亮 */
+      var sections = Array.prototype.slice.call(document.querySelectorAll("section.sec"));
+      var navLinks = Array.prototype.slice.call(document.querySelectorAll("#navList a"));
+      function syncNav() {
+        var cur = sections[0].id;
+        for (var i = 0; i < sections.length; i++) {
+          if (sections[i].getBoundingClientRect().top <= 120) cur = sections[i].id;
+        }
+        navLinks.forEach(function (a) {
+          a.classList.toggle("active", a.getAttribute("href") === "#" + cur);
+        });
+      }
+      window.addEventListener("scroll", syncNav, { passive: true });
+      syncNav();
+    })();
+  </script>
+</body>
+</html>
