@@ -222,7 +222,7 @@
 
 <!-- ==================== 移动端顶栏 ==================== -->
 <div class="mobile-bar">
-  <a class="lib-back" href="../index.html">← 阅读库</a>
+  <a class="lib-back" href="../index.html">← 笔记汇总</a>
   <strong id="mobileTitle">SQL 优化笔记</strong>
   <button class="mobile-btn" data-mode-toggle="short">全文</button>
   <button class="mobile-btn" id="menuToggle">目录</button>
@@ -231,7 +231,7 @@
 <!-- ==================== 左侧固定目录 + 主阅读区 ==================== -->
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <a class="lib-back" href="../index.html">← 返回阅读库</a>
+    <a class="lib-back" href="../index.html">← 返回笔记汇总</a>
     <div class="brand">
       <span class="brand-badge">MySQL 进阶 · 7 个主题</span>
       <h2>SQL 优化笔记</h2>
@@ -1676,10 +1676,10 @@
     var html = '';
     html += prev
       ? '<a class="prev" href="#doc-' + prev + '" data-doc="' + prev + '"><span class="lbl">上一章</span>← ' + prev + ' ' + titles[prev] + '</a>'
-      : '<a class="prev" href="../index.html"><span class="lbl">返回</span>← 返回阅读库</a>';
+      : '<a class="prev" href="../index.html"><span class="lbl">返回</span>← 返回笔记汇总</a>';
     html += next
       ? '<a class="next" href="#doc-' + next + '" data-doc="' + next + '"><span class="lbl">下一章</span>' + next + ' ' + titles[next] + ' →</a>'
-      : '<a class="next" href="../index.html"><span class="lbl">阅读完毕</span>返回阅读库 →</a>';
+      : '<a class="next" href="../index.html"><span class="lbl">阅读完毕</span>返回笔记汇总 →</a>';
     pager.innerHTML = html;
   }
 

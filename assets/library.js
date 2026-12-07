@@ -1,5 +1,5 @@
 /* ==========================================================================
-   手机复习阅读库 · 首页逻辑（左侧分类目录 + 全局搜索 + 同会话记忆）
+   个人笔记汇总 · 首页逻辑（左侧分类目录 + 全局搜索 + 同会话记忆）
    数据来源：assets/notes-data.js（window.LIBRARY_CONFIG / CATEGORIES / NOTES）
    ========================================================================== */
 (function () {
@@ -154,7 +154,8 @@
     }
     var hay = [n.kicker, (n.tags || []).join(' '), n.title].join(' ').toLowerCase();
     if (/mysql|数据库|sql|索引/.test(hay) && categoryMap.mysql) return 'mysql';
-    if (/网络|http|tcp|udp|socket/.test(hay) && categoryMap.network) return 'network';
+    if (/计算机网络|物理层|数据链路层|网络层|传输层|应用层/.test(hay) && categoryMap['cs-network']) return 'cs-network';
+    if (/协议|http|tcp|udp|socket|网络/.test(hay) && categoryMap.protocol) return 'protocol';
     if (/linux|ubuntu|系统运维/.test(hay) && categoryMap.linux) return 'linux';
     if (!categoryMap.other) {
       registerCategory({ id: 'other', name: '其他笔记', desc: '未归类的复习笔记', icon: 'def', tone: 'def' });

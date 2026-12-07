@@ -25,14 +25,21 @@
 
 window.LIBRARY_CONFIG = {
   // 全新打开主页时默认显示的分类 id（对应下面 CATEGORIES 里的某一项，或填 'all' 显示全部）
-  defaultCategory: 'network'
+  defaultCategory: 'protocol'
 };
 
 window.CATEGORIES = [
   {
-    id: 'network',
-    name: '网络',
+    id: 'protocol',
+    name: '协议',
     desc: 'TCP / HTTP 协议原理、状态机流程图解与抓包实战',
+    icon: 'flow',
+    tone: 'algo'
+  },
+  {
+    id: 'cs-network',
+    name: '计算机网络',
+    desc: '计算机网络体系结构、交换方式、性能指标、物理层及各层原理图解',
     icon: 'net',
     tone: 'net'
   },
@@ -53,6 +60,28 @@ window.CATEGORIES = [
 ];
 
 window.NOTES = [
+  {
+    id: 'cn-overview',
+    category: 'cs-network',
+    title: '第 1 章 · 计算机网络基础概述（图解笔记）',
+    kicker: '计算机网络 · 第 1 章',
+    desc: '电路/报文/分组三种交换方式时序图解、五大分类与四种拓扑、速率/带宽/吞吐量/时延/RTT/利用率/丢包率 8 大性能指标，以及 OSI/TCP-IP/五层模型封装解封装与核心术语。',
+    href: 'notes/cn-overview-notes.html',
+    tags: ['计算机网络', '交换方式', '性能指标', '体系结构', '图解'],
+    added: '2026-12-07',
+    minutes: '4 节 · 7 张图解'
+  },
+  {
+    id: 'cn-physical-layer',
+    category: 'cs-network',
+    title: '第 2 章 · 物理层笔记（图解笔记）',
+    kicker: '计算机网络 · 第 2 章',
+    desc: '物理层四大特性、导引/非导引传输媒体与单/多模光纤、串并行/同步异步/单双工、NRZ/RZ/NRZI/曼彻斯特编码波形与 ASK/FSK/PSK 调制、奈氏准则与香农公式、四种信道复用及中继器/集线器。',
+    href: 'notes/cn-physical-layer-notes.html',
+    tags: ['计算机网络', '物理层', '编码调制', '信道复用', '图解'],
+    added: '2026-12-07',
+    minutes: '7 节 · 6 张图解'
+  },
   {
     id: 'mysql-admin-tools',
     category: 'mysql',
@@ -143,34 +172,34 @@ window.NOTES = [
   },
   {
     id: 'http',
-    category: 'network',
+    category: 'protocol',
     title: 'HTTP 协议通俗学习笔记',
-    kicker: '网络 · 图解与实战',
+    kicker: '协议 · 图解与实战',
     desc: '9 大主题图解 HTTP：一问一答全景、URL 彩色拆解、请求/响应报文解剖、方法安全与幂等、可筛选状态码、Cookie/Session/Token、缓存与跨域，附 5 场景交互解剖台、FastAPI 对照代码与自测 6 题。',
     href: 'notes/http-protocol-notes.html',
-    tags: ['网络', '应用层', 'HTTP', 'FastAPI', '面试', '自测'],
+    tags: ['协议', '网络', '应用层', 'HTTP', 'FastAPI', '面试', '自测'],
     added: '2026-12-01',
     minutes: '9 章 · 约 15 分钟'
   },
   {
     id: 'tcp-flow',
-    category: 'network',
+    category: 'protocol',
     title: 'TCP 开发流程图',
-    kicker: '网络 · 图解',
+    kicker: '协议 · 图解',
     desc: '服务端与客户端两条泳道，把 socket/bind/listen/accept 与 connect/close 对应到内核状态迁移，并标出 ①–⑤ 五处最容易翻车的坑。',
     href: 'notes/tcp-flow-chart.html',
-    tags: ['网络', '传输层', 'TCP', '图解'],
+    tags: ['协议', '网络', '传输层', 'TCP', '图解'],
     added: '2026-11-06',
     minutes: '1 张流程图'
   },
   {
     id: 'tcp',
-    category: 'network',
+    category: 'protocol',
     title: 'TCP 协议学习笔记',
-    kicker: '网络 · RFC 9293 基准',
+    kicker: '协议 · RFC 9293 基准',
     desc: '以 RFC 9293 为准绳重写：16 章从速览、握手挥手讲到可靠传输、流控拥塞、报文段结构，附易错点、面试题、参数速查、自测十题与抓包验证。',
     href: 'notes/tcp-protocol-notes.html',
-    tags: ['网络', '传输层', 'TCP', '面试', '自测'],
+    tags: ['协议', '网络', '传输层', 'TCP', '面试', '自测'],
     added: '2026-11-06',
     minutes: '16 章 · 约 25 分钟'
   }

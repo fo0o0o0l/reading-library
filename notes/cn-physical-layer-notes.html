@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>物理层笔记 · 图解笔记</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #1e293b;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+
+      --green: #0f766e;
+      --green-bg: #f0fdfa;
+      --green-border: #99f6e4;
+
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+
+      --sidebar-w: 236px;
+      --radius: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 15px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .lib-back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 100%;
+      padding: 6px 10px;
+      margin-bottom: 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--blue);
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .lib-back:hover {
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+    }
+
+    /* ===== 整体布局：左侧固定目录 + 右侧文档区 ===== */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: var(--sidebar-w);
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 0 8px 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-sub {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .sidebar nav {
+      flex: 1;
+    }
+
+    .toc {
+      list-style: none;
+    }
+
+    .toc > li {
+      margin-bottom: 8px;
+    }
+
+    .toc a {
+      display: block;
+      text-decoration: none;
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .toc > li > a {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .toc a:hover {
+      background: var(--surface-subtle);
+      color: var(--blue);
+    }
+
+    .toc-sub {
+      list-style: none;
+      margin-top: 2px;
+      padding-left: 12px;
+      border-left: 1px solid var(--border);
+      margin-left: 10px;
+    }
+
+    .toc-sub a {
+      font-size: 0.82rem;
+      padding: 3px 8px;
+      color: var(--text-muted);
+    }
+
+    /* 侧边栏底部轻量系列互链 */
+    .sidebar-related {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-related-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 0 8px 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .sidebar-related a {
+      display: block;
+      text-decoration: none;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar-related a:hover {
+      background: var(--surface-subtle);
+      color: var(--blue);
+    }
+
+    .sidebar-related a.active {
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 36px 40px 72px;
+      min-width: 0;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    /* ===== 页头 ===== */
+    .doc-header {
+      margin-bottom: 28px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .doc-header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .doc-meta {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    /* ===== 章节卡片 ===== */
+    section.chapter {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      margin-bottom: 24px;
+    }
+
+    section.chapter h2 {
+      font-size: 1.28rem;
+      font-weight: 700;
+      color: var(--text);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-size: 0.88rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 22px 0 10px;
+    }
+
+    h3:first-of-type {
+      margin-top: 6px;
+    }
+
+    p {
+      margin-bottom: 10px;
+      color: var(--text-secondary);
+    }
+
+    ul, ol {
+      padding-left: 20px;
+      margin-bottom: 12px;
+      color: var(--text-secondary);
+    }
+
+    li {
+      margin-bottom: 5px;
+    }
+
+    strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-subtle);
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    /* ===== 图解容器 ===== */
+    .diagram-box {
+      background: #fcfdff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 14px 12px;
+      margin: 14px 0 18px;
+      overflow-x: auto;
+      break-inside: avoid;
+    }
+
+    .diagram-box svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .diagram-caption {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* ===== 表格 ===== */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 12px 0 16px;
+      break-inside: avoid;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    td {
+      color: var(--text-secondary);
+    }
+
+    td ul {
+      margin: 0;
+      padding-left: 16px;
+    }
+
+    td li {
+      margin-bottom: 3px;
+    }
+
+    /* ===== 标签与提示块 ===== */
+    .tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      vertical-align: middle;
+    }
+
+    .tag-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+    .tag-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .tag-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .tag-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+    .tag-slate { background: var(--surface-subtle); color: #334155; border: 1px solid var(--border-strong); }
+
+    .callout {
+      border-left: 3px solid var(--blue);
+      background: var(--blue-bg);
+      padding: 11px 14px;
+      border-radius: 0 6px 6px 0;
+      margin: 14px 0 6px;
+      font-size: 0.9rem;
+      color: var(--text);
+      break-inside: avoid;
+    }
+
+    .callout-warn {
+      border-left-color: var(--amber);
+      background: var(--amber-bg);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 3px;
+      font-size: 0.88rem;
+      color: var(--blue);
+    }
+
+    .callout-warn .callout-title {
+      color: var(--amber);
+    }
+
+    /* ===== 公式卡片与双栏 ===== */
+    .formula-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 14px;
+      margin: 12px 0 16px;
+    }
+
+    .formula-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      break-inside: avoid;
+    }
+
+    .formula-card .f-name {
+      font-weight: 700;
+      font-size: 0.94rem;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .formula-card .f-expr {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      color: var(--blue);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      margin-bottom: 8px;
+    }
+
+    .formula-card .f-desc {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      margin: 0;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 12px 0 14px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      background: var(--bg);
+      break-inside: avoid;
+    }
+
+    .mini-card h4 {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .mini-card p, .mini-card ul {
+      font-size: 0.86rem;
+      margin-bottom: 0;
+    }
+
+    /* ===== 窄屏自适应 ===== */
+    @media (max-width: 960px) {
+      .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: calc(16px + env(safe-area-inset-top)) 20px 16px;
+      }
+
+      .layout {
+        flex-direction: column;
+      }
+
+      .main {
+        margin-left: 0;
+        padding: 20px 16px 48px;
+      }
+
+      section.chapter {
+        padding: 20px 18px;
+      }
+
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ===== 打印 / 导出 PDF 优化 ===== */
+    @media print {
+      body {
+        background: #ffffff;
+        font-size: 13px;
+      }
+
+      .sidebar, .lib-back {
+        display: none;
+      }
+
+      .main {
+        margin-left: 0;
+        padding: 0;
+      }
+
+      section.chapter {
+        border: none;
+        border-bottom: 1px solid #cbd5e1;
+        border-radius: 0;
+        padding: 14px 0;
+        margin-bottom: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- ===== 左侧目录 ===== -->
+    <aside class="sidebar">
+      <a class="lib-back" href="../index.html">← 返回笔记汇总</a>
+      <div class="sidebar-title">
+        计算机网络 · 物理层
+        <span class="sidebar-sub">第 2 章核心图解笔记</span>
+      </div>
+      <nav>
+        <ul class="toc">
+          <li><a href="#sec-concept">1. 物理层基本概念</a></li>
+          <li>
+            <a href="#sec-media">2. 物理层传输媒体</a>
+            <ul class="toc-sub">
+              <li><a href="#media-table">导引型 vs 非导引型</a></li>
+              <li><a href="#media-fiber">单模与多模光纤</a></li>
+            </ul>
+          </li>
+          <li><a href="#sec-mode">3. 传输方式</a></li>
+          <li>
+            <a href="#sec-coding">4. 编码与调制</a>
+            <ul class="toc-sub">
+              <li><a href="#coding-wave">常用编码波形图</a></li>
+              <li><a href="#mod-wave">基本带通调制</a></li>
+            </ul>
+          </li>
+          <li><a href="#sec-capacity">5. 信道的极限容量</a></li>
+          <li><a href="#sec-mux">6. 信道复用技术</a></li>
+          <li><a href="#sec-device">7. 物理层设备</a></li>
+        </ul>
+      </nav>
+      <div class="sidebar-related">
+        <div class="sidebar-related-title">系列笔记</div>
+        <a href="./cn-overview-notes.html">第 1 章 · 基础概述</a>
+        <a href="./cn-physical-layer-notes.html" class="active">第 2 章 · 物理层</a>
+      </div>
+    </aside>
+
+    <!-- ===== 右侧正文 ===== -->
+    <main class="main">
+      <div class="container">
+        <header class="doc-header">
+          <h1>物理层笔记</h1>
+          <div class="doc-meta">
+            <span>范围：基本概念 · 传输媒体 · 传输方式 · 编码与调制 · 极限容量 · 信道复用 · 物理层设备</span>
+            <span>核心任务：透明传输比特流（0/1 信号）</span>
+          </div>
+        </header>
+
+        <!-- ==========================================================
+             第 1 节：物理层基本概念
+        ========================================================== -->
+        <section class="chapter" id="sec-concept">
+          <h2><span class="sec-num">1</span>物理层基本概念</h2>
+          <p>
+            现实中的传输媒介五花八门（网线、光纤、Wi-Fi、卫星）。物理层的核心任务是<strong>屏蔽底层传输媒体与通信手段的差异</strong>，让上面的数据链路层感觉不到物理细节，只管收发一条连续的 <code>0/1</code> <strong>比特流</strong>——这叫做<strong>透明传输</strong>。
+          </p>
+          <p>
+            物理层协议（常称物理层规程）主要规定了与传输媒体接口有关的<strong>四大特性</strong>：
+          </p>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 18%;">特性名称</th>
+                  <th style="width: 44%;">规定什么内容</th>
+                  <th style="width: 38%;">直观例子</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><span class="tag tag-blue">机械特性</span></td>
+                  <td>接口所用接线器的<strong>形状、尺寸、引脚数目和排列</strong>、固定锁定装置</td>
+                  <td>网线水晶头 <code>RJ-45</code> 的 8 根针脚排列、USB 接口外形</td>
+                </tr>
+                <tr>
+                  <td><span class="tag tag-green">电气特性</span></td>
+                  <td>接口电缆各条线上出现的<strong>电压范围</strong>、阻抗匹配与传输速率限制</td>
+                  <td>某标准规定 <code>-5V ~ -15V</code> 与 <code>+5V ~ +15V</code> 的电平区间</td>
+                </tr>
+                <tr>
+                  <td><span class="tag tag-amber">功能特性</span></td>
+                  <td>某条线上出现的<strong>某一电平电压代表何种意义</strong></td>
+                  <td>规定 <code>+5V</code> 表示比特 <code>1</code>、<code>0V</code> 表示比特 <code>0</code></td>
+                </tr>
+                <tr>
+                  <td><span class="tag tag-slate">过程特性</span></td>
+                  <td>对于不同功能的各种可能事件，规定它们的<strong>出现顺序（时序）</strong></td>
+                  <td>发送端先拉高“请求发送”线，等对端回应“允许发送”后再发数据</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="callout">
+            <div class="callout-title">易混点提示</div>
+            物理层只关心怎么把 <code>0</code> 和 <code>1</code> 变成电/光/电磁波信号传过去，<strong>不关心这些比特合起来代表什么含义</strong>（既不认识 MAC 地址，也不认识 IP 和端口）。
+          </div>
+        </section>
+
+        <!-- ==========================================================
+             第 2 节：物理层下面的传输媒体
+        ========================================================== -->
+        <section class="chapter" id="sec-media">
+          <h2><span class="sec-num">2</span>物理层下面的传输媒体</h2>
+          <p>
+            <strong>传输媒体</strong>是发送端与接收端之间的物理通路（常被称为“第 0 层”，位于物理层之下，本身不是协议）。按信号是否沿固体介质传播，分为<strong>导引型（有线）</strong>与<strong>非导引型（无线）</strong>两类。
+          </p>
+
+          <h3 id="media-table">2.1 导引型与非导引型传输媒体对比</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 14%;">大类</th>
+                  <th style="width: 18%;">具体媒体</th>
+                  <th style="width: 40%;">结构与核心特点</th>
+                  <th style="width: 28%;">常见场景</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td rowspan="3"><span class="tag tag-blue">导引型</span><br/>（有线）</td>
+                  <td><strong>双绞线</strong><br/>（网线）</td>
+                  <td>两根绝缘铜线相互绞合，用于<strong>抵消电磁干扰</strong>；分非屏蔽 <code>UTP</code> 与屏蔽 <code>STP</code>，便宜易布线，但传输距离有限（通常 ≤ 100m）</td>
+                  <td>家用/办公室以太网（超五类/六类网线）</td>
+                </tr>
+                <tr>
+                  <td><strong>同轴电缆</strong></td>
+                  <td>铜芯外包绝缘层与网状屏蔽层，抗干扰能力比普通双绞线强，成本略高</td>
+                  <td>有线电视网络、早期总线型以太网</td>
+                </tr>
+                <tr>
+                  <td><strong>光纤</strong></td>
+                  <td>利用<strong>光的全反射</strong>传输光脉冲；<strong>带宽极大、损耗极低、不怕电磁干扰、保密性好</strong>，但端接和熔接成本高</td>
+                  <td>光纤宽带入户（FTTH）、机房互联、海底/骨干光缆</td>
+                </tr>
+                <tr>
+                  <td rowspan="3"><span class="tag tag-green">非导引型</span><br/>（无线）</td>
+                  <td><strong>无线电波</strong></td>
+                  <td>穿透力强、可全向传播、覆盖广，易受同频干扰</td>
+                  <td>Wi-Fi、蓝牙、4G/5G 移动通信、广播</td>
+                </tr>
+                <tr>
+                  <td><strong>微波</strong></td>
+                  <td>频率高、带宽大，但主要沿<strong>直线传播</strong>（需视线可达），易受建筑和恶劣天气影响</td>
+                  <td>地面微波接力、卫星通信（如星链）</td>
+                </tr>
+                <tr>
+                  <td><strong>红外 / 可见光</strong></td>
+                  <td>点对点直线传输、穿透力极差（一堵墙即挡住），无需申请频谱</td>
+                  <td>电视遥控器、极短距直连通信</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="media-fiber">2.2 多模光纤 vs 单模光纤图解</h3>
+          <div class="diagram-box">
+            <svg viewBox="0 0 820 198" width="820" height="198" role="img" aria-label="多模光纤与单模光纤传播原理对比图">
+              <defs>
+                <marker id="opt-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                </marker>
+                <marker id="opt-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+                </marker>
+                <marker id="opt-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+                </marker>
+              </defs>
+
+              <!-- ===== 左侧：多模光纤 ===== -->
+              <g transform="translate(14, 10)">
+                <rect x="0" y="0" width="386" height="176" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="193" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">多模光纤（较粗纤芯 · 50~62.5 μm）</text>
+
+                <!-- 光源 -->
+                <rect x="16" y="76" width="40" height="32" rx="4" fill="#fffbeb" stroke="#d97706"/>
+                <text x="36" y="96" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">LED</text>
+
+                <!-- 包层 + 粗纤芯 -->
+                <rect x="64" y="46" width="302" height="92" rx="4" fill="#e2e8f0" stroke="#94a3b8"/>
+                <rect x="64" y="64" width="302" height="56" fill="#eff6ff" stroke="#93c5fd"/>
+                <text x="358" y="59" text-anchor="end" font-size="9.5" fill="#475569">包层（低折射率）</text>
+
+                <!-- 3 条不同角度光线 -->
+                <line x1="64" y1="92" x2="360" y2="92" stroke="#2563eb" stroke-width="1.6" marker-end="url(#opt-b)"/>
+                <polyline points="64,92 140,66 216,118 292,66 360,112" fill="none" stroke="#0f766e" stroke-width="1.6" marker-end="url(#opt-g)"/>
+                <polyline points="64,92 108,118 152,66 196,118 240,66 284,118 328,66 360,104" fill="none" stroke="#d97706" stroke-width="1.4" stroke-dasharray="4 2" marker-end="url(#opt-a)"/>
+
+                <text x="193" y="160" text-anchor="middle" font-size="11" fill="#475569">多条光线反射路程不同 → 易展宽失真 → <tspan font-weight="700" fill="#b45309">适合短距离（机房/校园）</tspan></text>
+              </g>
+
+              <!-- ===== 右侧：单模光纤 ===== -->
+              <g transform="translate(420, 10)">
+                <rect x="0" y="0" width="386" height="176" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="193" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">单模光纤（极细纤芯 · 8~10 μm）</text>
+
+                <!-- 激光光源 -->
+                <rect x="16" y="76" width="40" height="32" rx="4" fill="#eff6ff" stroke="#2563eb"/>
+                <text x="36" y="96" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">激光</text>
+
+                <!-- 包层 + 极细纤芯 -->
+                <rect x="64" y="46" width="302" height="92" rx="4" fill="#e2e8f0" stroke="#94a3b8"/>
+                <rect x="64" y="85" width="302" height="14" fill="#dbeafe" stroke="#2563eb"/>
+                <text x="358" y="59" text-anchor="end" font-size="9.5" fill="#475569">包层（低折射率）</text>
+                <text x="358" y="79" text-anchor="end" font-size="9.5" fill="#1d4ed8">细纤芯（仅容单束光直穿）</text>
+
+                <!-- 单条直线激光 -->
+                <line x1="64" y1="92" x2="360" y2="92" stroke="#2563eb" stroke-width="2.2" marker-end="url(#opt-b)"/>
+
+                <text x="193" y="160" text-anchor="middle" font-size="11" fill="#475569">衰减小、几乎无色散、成本略高 → <tspan font-weight="700" fill="#0f766e">适合远距离骨干网</tspan></text>
+              </g>
+            </svg>
+            <div class="diagram-caption">图 2-1：多模光纤（多角度全反射）与单模光纤（直线传输）对比</div>
+          </div>
+        </section>
+
+        <!-- ==========================================================
+             第 3 节：传输方式
+        ========================================================== -->
+        <section class="chapter" id="sec-mode">
+          <h2><span class="sec-num">3</span>传输方式</h2>
+          <p>
+            数据在物理线路上怎么跑，常按三个维度划分：<strong>一次发几位</strong>（串行/并行）、<strong>怎么对齐时钟</strong>（同步/异步）、<strong>能往哪边发</strong>（单工/半双工/全双工）。
+          </p>
+
+          <div class="diagram-box">
+            <svg viewBox="0 0 820 236" width="820" height="236" role="img" aria-label="串行并行、同步异步、单工半双工全双工传输方式图解">
+              <defs>
+                <marker id="md-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                </marker>
+                <marker id="md-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+                </marker>
+                <marker id="md-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+                </marker>
+              </defs>
+
+              <!-- ===== 卡片 1：串行 vs 并行 ===== -->
+              <g transform="translate(14, 10)">
+                <rect x="0" y="0" width="256" height="214" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="128" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">① 串行 vs 并行传输</text>
+
+                <!-- 串行 -->
+                <text x="16" y="50" font-size="11" font-weight="700" fill="#1d4ed8">串行（1 条线逐比特发）</text>
+                <rect x="16" y="60" width="32" height="26" rx="4" fill="#eff6ff" stroke="#2563eb"/>
+                <text x="32" y="77" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">发</text>
+                <line x1="48" y1="73" x2="202" y2="73" stroke="#2563eb" stroke-width="1.8" marker-end="url(#md-b)"/>
+                <g font-family="monospace" font-size="10" font-weight="700" fill="#1e3a8a" text-anchor="middle">
+                  <rect x="64" y="63" width="20" height="20" rx="3" fill="#dbeafe" stroke="#2563eb"/><text x="74" y="77">1</text>
+                  <rect x="92" y="63" width="20" height="20" rx="3" fill="#dbeafe" stroke="#2563eb"/><text x="102" y="77">0</text>
+                  <rect x="120" y="63" width="20" height="20" rx="3" fill="#dbeafe" stroke="#2563eb"/><text x="130" y="77">1</text>
+                  <rect x="148" y="63" width="20" height="20" rx="3" fill="#dbeafe" stroke="#2563eb"/><text x="158" y="77">1</text>
+                </g>
+                <rect x="208" y="60" width="32" height="26" rx="4" fill="#f0fdfa" stroke="#0f766e"/>
+                <text x="224" y="77" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">收</text>
+                <text x="128" y="102" text-anchor="middle" font-size="10" fill="#64748b">成本低、抗串扰 · 远距/网络通信主流</text>
+
+                <line x1="16" y1="114" x2="240" y2="114" stroke="#f1f5f9" stroke-width="1.5"/>
+
+                <!-- 并行 -->
+                <text x="16" y="132" font-size="11" font-weight="700" fill="#0f766e">并行（多条线同时发）</text>
+                <rect x="16" y="142" width="32" height="44" rx="4" fill="#eff6ff" stroke="#2563eb"/>
+                <text x="32" y="168" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1d4ed8">发</text>
+                <g stroke="#0f766e" stroke-width="1.4" marker-end="url(#md-g)">
+                  <line x1="48" y1="149" x2="202" y2="149"/>
+                  <line x1="48" y1="164" x2="202" y2="164"/>
+                  <line x1="48" y1="179" x2="202" y2="179"/>
+                </g>
+                <g font-family="monospace" font-size="9.5" font-weight="700" fill="#115e59" text-anchor="middle">
+                  <rect x="112" y="141" width="16" height="14" rx="2" fill="#ccfbf1"/><text x="120" y="151">1</text>
+                  <rect x="112" y="156" width="16" height="14" rx="2" fill="#ccfbf1"/><text x="120" y="166">0</text>
+                  <rect x="112" y="171" width="16" height="14" rx="2" fill="#ccfbf1"/><text x="120" y="181">1</text>
+                </g>
+                <rect x="208" y="142" width="32" height="44" rx="4" fill="#f0fdfa" stroke="#0f766e"/>
+                <text x="224" y="168" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">收</text>
+                <text x="128" y="202" text-anchor="middle" font-size="10" fill="#64748b">仅限极短距（如芯片/早期主板内部）</text>
+              </g>
+
+              <!-- ===== 卡片 2：同步 vs 异步 ===== -->
+              <g transform="translate(282, 10)">
+                <rect x="0" y="0" width="256" height="214" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="128" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">② 同步 vs 异步传输</text>
+
+                <!-- 同步 -->
+                <text x="16" y="50" font-size="11" font-weight="700" fill="#1d4ed8">同步传输（按统一时钟成块连发）</text>
+                <rect x="20" y="60" width="216" height="26" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="1.3"/>
+                <text x="128" y="77" text-anchor="middle" font-family="monospace" font-size="11" font-weight="700" fill="#1e3a8a">10110010 11010110 01...</text>
+                <text x="128" y="102" text-anchor="middle" font-size="10" fill="#64748b">需外同步(时钟线)或内同步(自同步编码)</text>
+
+                <line x1="16" y1="114" x2="240" y2="114" stroke="#f1f5f9" stroke-width="1.5"/>
+
+                <!-- 异步 -->
+                <text x="16" y="132" font-size="11" font-weight="700" fill="#b45309">异步传输（逐字节加起始/停止位）</text>
+                <g font-size="9.5" text-anchor="middle">
+                  <rect x="16" y="144" width="20" height="26" rx="2" fill="#fef3c7" stroke="#d97706"/>
+                  <text x="26" y="160" font-weight="700" fill="#92400e">起</text>
+                  <rect x="36" y="144" width="52" height="26" fill="#eff6ff" stroke="#2563eb"/>
+                  <text x="62" y="160" fill="#1e3a8a">1 字节</text>
+                  <rect x="88" y="144" width="20" height="26" rx="2" fill="#fee2e2" stroke="#dc2626"/>
+                  <text x="98" y="160" font-weight="700" fill="#b91c1c">止</text>
+
+                  <text x="126" y="160" font-size="9.5" fill="#94a3b8">间隔</text>
+
+                  <rect x="144" y="144" width="20" height="26" rx="2" fill="#fef3c7" stroke="#d97706"/>
+                  <text x="154" y="160" font-weight="700" fill="#92400e">起</text>
+                  <rect x="164" y="144" width="52" height="26" fill="#eff6ff" stroke="#2563eb"/>
+                  <text x="190" y="160" fill="#1e3a8a">1 字节</text>
+                  <rect x="216" y="144" width="20" height="26" rx="2" fill="#fee2e2" stroke="#dc2626"/>
+                  <text x="226" y="160" font-weight="700" fill="#b91c1c">止</text>
+                </g>
+                <text x="128" y="188" text-anchor="middle" font-size="10" fill="#64748b">字节之间异步，字节内部比特仍同步</text>
+                <text x="128" y="203" text-anchor="middle" font-size="10" fill="#64748b">典型：串口通信（UART）</text>
+              </g>
+
+              <!-- ===== 卡片 3：单工 / 半双工 / 全双工 ===== -->
+              <g transform="translate(550, 10)">
+                <rect x="0" y="0" width="256" height="214" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="128" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">③ 通信方向（单/双工）</text>
+
+                <!-- 单工 -->
+                <text x="16" y="49" font-size="11" font-weight="700" fill="#475569">单工：只能单向（如广播）</text>
+                <rect x="18" y="56" width="32" height="22" rx="4" fill="#f1f5f9" stroke="#64748b"/><text x="34" y="71" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">A</text>
+                <line x1="52" y1="67" x2="198" y2="67" stroke="#2563eb" stroke-width="1.8" marker-end="url(#md-b)"/>
+                <rect x="204" y="56" width="32" height="22" rx="4" fill="#f1f5f9" stroke="#64748b"/><text x="220" y="71" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">B</text>
+
+                <!-- 半双工 -->
+                <text x="16" y="106" font-size="11" font-weight="700" fill="#b45309">半双工：双向交替（如对讲机）</text>
+                <rect x="18" y="113" width="32" height="26" rx="4" fill="#fffbeb" stroke="#d97706"/><text x="34" y="130" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">A</text>
+                <line x1="52" y1="120" x2="198" y2="120" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#md-a)"/>
+                <line x1="202" y1="132" x2="56" y2="132" stroke="#d97706" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#md-a)"/>
+                <rect x="204" y="113" width="32" height="26" rx="4" fill="#fffbeb" stroke="#d97706"/><text x="220" y="130" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">B</text>
+
+                <!-- 全双工 -->
+                <text x="16" y="166" font-size="11" font-weight="700" fill="#0f766e">全双工：双向同时（如现代以太网）</text>
+                <rect x="18" y="173" width="32" height="26" rx="4" fill="#f0fdfa" stroke="#0f766e"/><text x="34" y="190" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">A</text>
+                <line x1="52" y1="180" x2="198" y2="180" stroke="#0f766e" stroke-width="1.8" marker-end="url(#md-g)"/>
+                <line x1="202" y1="192" x2="56" y2="192" stroke="#0f766e" stroke-width="1.8" marker-end="url(#md-g)"/>
+                <rect x="204" y="173" width="32" height="26" rx="4" fill="#f0fdfa" stroke="#0f766e"/><text x="220" y="190" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">B</text>
+              </g>
+            </svg>
+            <div class="diagram-caption">图 3-1：三种常见维度的物理层传输方式对比</div>
+          </div>
+
+          <div class="callout">
+            <div class="callout-title">工程直觉</div>
+            直觉上以为“并行一定比串行快”，但频率一高，多根并行导线间会产生严重电磁串扰且信号到达时间对不齐。因此现代高速接口（千兆网线、光纤、甚至电脑里的 SATA / PCIe / USB）全部转向<strong>高速差分串行 + 全双工</strong>。
+          </div>
+        </section>
+
+        <!-- ==========================================================
+             第 4 节：编码与调制
+        ========================================================== -->
+        <section class="chapter" id="sec-coding">
+          <h2><span class="sec-num">4</span>编码与调制</h2>
+          <p>
+            计算机内部处理的是离散的 <code>0/1</code> 数字信号，但不同信道允许通过的信号形态不同，因此需要转换：
+          </p>
+          <ul>
+            <li><strong>编码（数字 → 数字基带信号）</strong>：把 <code>0/1</code> 直接变成高低电平脉冲，适合局域网双绞线等<strong>基带信道</strong>。</li>
+            <li><strong>调制（数字 → 模拟带通信号）</strong>：把 <code>0/1</code> 加载到高频正弦波（载波）上，适合无线电、Wi-Fi、4G/5G 等<strong>带通信道</strong>。</li>
+          </ul>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            注：波形中每一个基本脉冲单元叫<strong>码元（Symbol）</strong>；1 个码元可以携带 1 比特（二元），也可以携带多个比特（如 4 进制码元携带 2 比特）。
+          </p>
+
+          <h3 id="coding-wave">4.1 五种常用基带编码波形与对比</h3>
+          <div class="diagram-box">
+            <svg viewBox="0 0 820 384" width="820" height="384" role="img" aria-label="不归零制、归零制、反向不归零、曼彻斯特、差分曼彻斯特五种编码波形对齐图">
+              <!-- 背景竖向码元网格（每格 76px，8 格：176..784） -->
+              <g stroke="#e2e8f0" stroke-width="1">
+                <line x1="176" y1="34" x2="176" y2="344"/>
+                <line x1="252" y1="34" x2="252" y2="344"/>
+                <line x1="328" y1="34" x2="328" y2="344"/>
+                <line x1="404" y1="34" x2="404" y2="344"/>
+                <line x1="480" y1="34" x2="480" y2="344"/>
+                <line x1="556" y1="34" x2="556" y2="344"/>
+                <line x1="632" y1="34" x2="632" y2="344"/>
+                <line x1="708" y1="34" x2="708" y2="344"/>
+                <line x1="784" y1="34" x2="784" y2="344"/>
+              </g>
+              <!-- 码元中点浅虚线 -->
+              <g stroke="#f1f5f9" stroke-width="1" stroke-dasharray="3 3">
+                <line x1="214" y1="34" x2="214" y2="344"/>
+                <line x1="290" y1="34" x2="290" y2="344"/>
+                <line x1="366" y1="34" x2="366" y2="344"/>
+                <line x1="442" y1="34" x2="442" y2="344"/>
+                <line x1="518" y1="34" x2="518" y2="344"/>
+                <line x1="594" y1="34" x2="594" y2="344"/>
+                <line x1="670" y1="34" x2="670" y2="344"/>
+                <line x1="746" y1="34" x2="746" y2="344"/>
+              </g>
+
+              <!-- 顶部比特序列：1 0 1 1 0 0 1 0 -->
+              <text x="14" y="24" font-size="11.5" font-weight="700" fill="#475569">原始比特序列</text>
+              <g font-family="monospace" font-size="14" font-weight="700" fill="#1e293b" text-anchor="middle">
+                <text x="214" y="24">1</text>
+                <text x="290" y="24">0</text>
+                <text x="366" y="24">1</text>
+                <text x="442" y="24">1</text>
+                <text x="518" y="24">0</text>
+                <text x="594" y="24">0</text>
+                <text x="670" y="24">1</text>
+                <text x="746" y="24">0</text>
+              </g>
+
+              <!-- ===== 1. 不归零制（NRZ） ===== -->
+              <text x="14" y="62" font-size="11.5" font-weight="700" fill="#1d4ed8">1. 不归零制（NRZ）</text>
+              <text x="14" y="77" font-size="9.5" fill="#64748b">正电平=1，负电平=0</text>
+              <line x1="176" y1="66" x2="784" y2="66" stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="4 3"/>
+              <text x="171" y="70" text-anchor="end" font-size="8.5" fill="#64748b">0V</text>
+              <polyline points="176,50 252,50 252,82 328,82 328,50 480,50 480,82 632,82 632,50 708,50 708,82 784,82"
+                        fill="none" stroke="#2563eb" stroke-width="2.1"/>
+
+              <!-- ===== 2. 归零制（RZ） ===== -->
+              <text x="14" y="122" font-size="11.5" font-weight="700" fill="#0f766e">2. 归零制（RZ）</text>
+              <text x="14" y="137" font-size="9.5" fill="#64748b">正脉冲=1，负脉冲=0</text>
+              <line x1="176" y1="126" x2="784" y2="126" stroke="#94a3b8" stroke-width="0.9" stroke-dasharray="4 3"/>
+              <text x="171" y="130" text-anchor="end" font-size="8.5" fill="#64748b">0V</text>
+              <polyline points="176,110 214,110 214,126 252,126 252,142 290,142 290,126 328,126 328,110 366,110 366,126 404,126 404,110 442,110 442,126 480,126 480,142 518,142 518,126 556,126 556,142 594,142 594,126 632,126 632,110 670,110 670,126 708,126 708,142 746,142 746,126 784,126"
+                        fill="none" stroke="#0f766e" stroke-width="2.1"/>
+
+              <!-- ===== 3. 反向不归零编码（NRZI） ===== -->
+              <text x="14" y="182" font-size="11.5" font-weight="700" fill="#7c3aed">3. 反向不归零 NRZI</text>
+              <text x="14" y="197" font-size="9.5" fill="#64748b">遇 0 翻转，遇 1 不变</text>
+              <polyline points="176,170 252,170 252,202 480,202 480,170 556,170 556,202 708,202 708,170 784,170"
+                        fill="none" stroke="#7c3aed" stroke-width="2.1"/>
+              <g fill="#b91c1c">
+                <circle cx="252" cy="186" r="3.2"/>
+                <circle cx="480" cy="186" r="3.2"/>
+                <circle cx="556" cy="186" r="3.2"/>
+                <circle cx="708" cy="186" r="3.2"/>
+              </g>
+
+              <!-- ===== 4. 曼彻斯特编码 ===== -->
+              <text x="14" y="244" font-size="11.5" font-weight="700" fill="#b45309">4. 曼彻斯特编码</text>
+              <text x="14" y="259" font-size="9.5" fill="#64748b">中心跳变：↓为 1，↑为 0</text>
+              <polyline points="176,232 214,232 214,264 252,264 290,264 290,232 328,232 366,232 366,264 404,264 404,232 442,232 442,264 480,264 518,264 518,232 556,232 556,264 594,264 594,232 632,232 670,232 670,264 708,264 746,264 746,232 784,232"
+                        fill="none" stroke="#d97706" stroke-width="2.1"/>
+              <text x="220" y="251" font-size="10" font-weight="700" fill="#b45309">↓</text>
+              <text x="296" y="251" font-size="10" font-weight="700" fill="#b45309">↑</text>
+
+              <!-- ===== 5. 差分曼彻斯特编码 ===== -->
+              <text x="14" y="306" font-size="11.5" font-weight="700" fill="#0369a1">5. 差分曼彻斯特</text>
+              <text x="14" y="321" font-size="9.5" fill="#64748b">边界跳=0，不跳=1；中点作时钟</text>
+              <polyline points="176,326 214,326 214,294 252,294 252,326 290,326 290,294 328,294 366,294 366,326 404,326 442,326 442,294 480,294 480,326 518,326 518,294 556,294 556,326 594,326 594,294 632,294 670,294 670,326 708,326 708,294 746,294 746,326 784,326"
+                        fill="none" stroke="#0369a1" stroke-width="2.1"/>
+              <g fill="#b91c1c">
+                <circle cx="252" cy="310" r="3.2"/>
+                <circle cx="480" cy="310" r="3.2"/>
+                <circle cx="556" cy="310" r="3.2"/>
+                <circle cx="708" cy="310" r="3.2"/>
+              </g>
+
+              <!-- 底部注释 -->
+              <text x="480" y="366" text-anchor="middle" font-size="10.5" fill="#64748b">
+                说明：红点标出 NRZI 与差分曼彻斯特在边界处的跳变点（代表 0）；曼彻斯特编码的上下跳变对应 0/1 也可反过来定义。
+              </text>
+            </svg>
+            <div class="diagram-caption">图 4-1：比特序列 10110010 在五种常用基带编码下的波形对照</div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 19%;">编码方式</th>
+                  <th style="width: 35%;">编码规则（教材口径）</th>
+                  <th style="width: 13%;">自同步</th>
+                  <th style="width: 33%;">特点与典型场景</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>不归零制</strong><br/>（NRZ）</td>
+                  <td>正电平代表 <code>1</code>，负电平代表 <code>0</code></td>
+                  <td><span class="tag tag-red">无</span></td>
+                  <td>编码效率高，但连续 <code>0</code> 或连续 <code>1</code> 时无跳变，需额外时钟线实现同步</td>
+                </tr>
+                <tr>
+                  <td><strong>归零制</strong><br/>（RZ）</td>
+                  <td>正脉冲代表 <code>1</code>，负脉冲代表 <code>0</code>（每码元内均回归零电平）</td>
+                  <td><span class="tag tag-green">有</span></td>
+                  <td>每次归零都提供时钟同步信号；但一半周期用于归零，编码效率低、占用带宽翻倍</td>
+                </tr>
+                <tr>
+                  <td><strong>反向不归零</strong><br/>（NRZI）</td>
+                  <td>电平<strong>翻转</strong>代表 <code>0</code>，电平<strong>保持不变</strong>代表 <code>1</code>（也可相反约定）</td>
+                  <td><span class="tag tag-amber">部分</span></td>
+                  <td>连续 <code>0</code> 时不断翻转可同步，但连续 <code>1</code> 时仍无跳变；常用于 <code>USB 2.0</code>、<code>100BASE-FX</code></td>
+                </tr>
+                <tr>
+                  <td><strong>曼彻斯特编码</strong><br/>（Manchester）</td>
+                  <td>位周期中心的<strong>向上跳变代表 <code>0</code></strong>，<strong>向下跳变代表 <code>1</code></strong>（也可反过来定义）</td>
+                  <td><span class="tag tag-green">有</span></td>
+                  <td>中心跳变既作时钟又表数据，<strong>传统以太网（10Mb/s）</strong>采用；缺点是频带宽度比 NRZ 宽一倍</td>
+                </tr>
+                <tr>
+                  <td><strong>差分曼彻斯特</strong></td>
+                  <td>每一位的中心处始终都有跳变；<strong>位开始边界有跳变代表 <code>0</code></strong>，<strong>无跳变代表 <code>1</code></strong></td>
+                  <td><span class="tag tag-green">有</span></td>
+                  <td>抗干扰能力比曼彻斯特更强（不依赖绝对电平正负）；常用于<strong>令牌环网</strong>，带宽开销同样翻倍</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="mod-wave">4.2 基本带通调制（ASK / FSK / PSK）与混合调制（QAM）</h3>
+          <div class="diagram-box">
+            <svg viewBox="0 0 820 258" width="820" height="258" role="img" aria-label="调幅ASK、调频FSK、调相PSK波形对比图">
+              <!-- 竖向比特边界（4 格 × 150px = 600px: 180, 330, 480, 630, 780） -->
+              <g stroke="#e2e8f0" stroke-width="1" stroke-dasharray="4 3">
+                <line x1="180" y1="30" x2="180" y2="232"/>
+                <line x1="330" y1="30" x2="330" y2="232"/>
+                <line x1="480" y1="30" x2="480" y2="232"/>
+                <line x1="630" y1="30" x2="630" y2="232"/>
+                <line x1="780" y1="30" x2="780" y2="232"/>
+              </g>
+
+              <!-- 比特头：1 0 1 0 -->
+              <text x="16" y="22" font-size="11.5" font-weight="700" fill="#475569">待发比特</text>
+              <g font-family="monospace" font-size="14" font-weight="700" fill="#1e293b" text-anchor="middle">
+                <text x="255" y="22">1</text>
+                <text x="405" y="22">0</text>
+                <text x="555" y="22">1</text>
+                <text x="705" y="22">0</text>
+              </g>
+
+              <!-- ===== 1. 调幅 ASK (cy = 68) ===== -->
+              <text x="16" y="64" font-size="12" font-weight="700" fill="#1d4ed8">调幅（ASK）</text>
+              <text x="16" y="80" font-size="10" fill="#64748b">变振幅：有波=1，无波=0</text>
+              <line x1="180" y1="68" x2="780" y2="68" stroke="#cbd5e1" stroke-width="0.8"/>
+              <path d="M 180 68 Q 198.75 34, 217.5 68 T 255 68 T 292.5 68 T 330 68
+                       L 480 68
+                       Q 498.75 34, 517.5 68 T 555 68 T 592.5 68 T 630 68
+                       L 780 68"
+                    fill="none" stroke="#2563eb" stroke-width="2.1"/>
+
+              <!-- ===== 2. 调频 FSK (cy = 136) ===== -->
+              <text x="16" y="132" font-size="12" font-weight="700" fill="#0f766e">调频（FSK）</text>
+              <text x="16" y="148" font-size="10" fill="#64748b">变频率：高频=1，低频=0</text>
+              <line x1="180" y1="136" x2="780" y2="136" stroke="#cbd5e1" stroke-width="0.8"/>
+              <path d="M 180 136 Q 189.375 104, 198.75 136 T 217.5 136 T 236.25 136 T 255 136 T 273.75 136 T 292.5 136 T 311.25 136 T 330 136
+                       Q 348.75 104, 367.5 136 T 405 136 T 442.5 136 T 480 136
+                       Q 489.375 104, 498.75 136 T 517.5 136 T 536.25 136 T 555 136 T 573.75 136 T 592.5 136 T 611.25 136 T 630 136
+                       Q 648.75 104, 667.5 136 T 705 136 T 742.5 136 T 780 136"
+                    fill="none" stroke="#0f766e" stroke-width="2"/>
+
+              <!-- ===== 3. 调相 PSK (cy = 204) ===== -->
+              <text x="16" y="200" font-size="12" font-weight="700" fill="#b45309">调相（PSK）</text>
+              <text x="16" y="216" font-size="10" fill="#64748b">变相位：0°=1，180°反相=0</text>
+              <line x1="180" y1="204" x2="780" y2="204" stroke="#cbd5e1" stroke-width="0.8"/>
+              <!-- 1: 向上起振; 0: 向下起振 (反相 180°) -->
+              <path d="M 180 204 Q 198.75 170, 217.5 204 T 255 204 T 292.5 204 T 330 204" fill="none" stroke="#d97706" stroke-width="2.1"/>
+              <path d="M 330 204 Q 348.75 238, 367.5 204 T 405 204 T 442.5 204 T 480 204" fill="none" stroke="#d97706" stroke-width="2.1"/>
+              <path d="M 480 204 Q 498.75 170, 517.5 204 T 555 204 T 592.5 204 T 630 204" fill="none" stroke="#d97706" stroke-width="2.1"/>
+              <path d="M 630 204 Q 648.75 238, 667.5 204 T 705 204 T 742.5 204 T 780 204" fill="none" stroke="#d97706" stroke-width="2.1"/>
+              <!-- 相位反转标注 -->
+              <g fill="#b91c1c">
+                <circle cx="330" cy="204" r="3.5"/>
+                <circle cx="480" cy="204" r="3.5"/>
+                <circle cx="630" cy="204" r="3.5"/>
+              </g>
+
+              <text x="480" y="248" text-anchor="middle" font-size="10.5" fill="#64748b">
+                进阶：混合调制 QAM（正交振幅调制）同时组合“不同相位 + 不同振幅”，让 1 个码元携带多比特（如 16-QAM 携 4 bit，广泛用于 Wi-Fi 与 5G）。
+              </text>
+            </svg>
+            <div class="diagram-caption">图 4-2：三种基本二元带通调制波形对比（红点为 PSK 的 180° 相位反转点）</div>
+          </div>
+        </section>
+
+        <!-- ==========================================================
+             第 5 节：信道的极限容量
+        ========================================================== -->
+        <section class="chapter" id="sec-capacity">
+          <h2><span class="sec-num">5</span>信道的极限容量</h2>
+          <p>
+            任何实际信道都不能无限快地传数据。信号经过信道后会发生<strong>失真</strong>（原因包括：<strong>码元速率过高</strong>导致波形混在一起的“码间串扰”、<strong>传输距离远</strong>、<strong>环境噪声干扰</strong>以及<strong>信道带宽有限</strong>）。描述传输速率上限有两个经典公式：
+          </p>
+
+          <div class="formula-grid">
+            <div class="formula-card">
+              <div class="f-name">奈氏准则（理想无噪声信道）</div>
+              <div class="f-expr">最高码元速率 = 2W (Baud)<br/>极限比特率 = 2W · log₂V (bit/s)</div>
+              <p class="f-desc">
+                <strong>W</strong> 为信道带宽（Hz），<strong>V</strong> 为每个码元可取的离散电平数（进制）。<br/>
+                含义：为了不产生<strong>码间串扰</strong>，每秒最多发 <code>2W</code> 个码元；在无噪声理想条件下，只要增加码元进制 <code>V</code>（如 1 码元带 4 bit），比特率理论上可无限增大。
+              </p>
+            </div>
+            <div class="formula-card">
+              <div class="f-name">香农公式（实际有噪声信道）</div>
+              <div class="f-expr">极限信息速率 C = W · log₂(1 + S/N) (bit/s)</div>
+              <p class="f-desc">
+                <strong>W</strong> 为信道带宽（Hz），<strong>S/N</strong> 为信号功率与噪声功率之比（信噪比，常以分贝 <code>dB = 10·lg(S/N)</code> 表示，如 <code>30 dB ⇒ S/N = 1000</code>）。<br/>
+                含义：有噪声时，电平分太细会被噪声淹没，因此 <strong>C 是不可逾越的物理天花板</strong>；想提速只能拓宽带宽 <code>W</code> 或提高信噪比 <code>S/N</code>。
+              </p>
+            </div>
+          </div>
+
+          <div class="diagram-box">
+            <svg viewBox="0 0 820 176" width="820" height="176" role="img" aria-label="奈氏准则与香农公式限制原因直观对比图">
+              <!-- 左侧：奈氏准则 -->
+              <g transform="translate(14, 10)">
+                <rect x="0" y="0" width="386" height="154" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="193" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4ed8">① 奈氏准则：无噪声时，怕“发太快撞一起”</text>
+
+                <!-- 输入干净方波 -->
+                <text x="20" y="54" font-size="10.5" fill="#475569">发得适中（≤ 2W）</text>
+                <path d="M 130 62 Q 145 36, 160 62 Q 175 36, 190 62 Q 205 36, 220 62" fill="none" stroke="#0f766e" stroke-width="2"/>
+                <text x="234" y="55" font-size="10.5" font-weight="700" fill="#0f766e">波峰清晰可辨</text>
+
+                <!-- 过快导致码间串扰 -->
+                <text x="20" y="102" font-size="10.5" fill="#475569">发得过快（&gt; 2W）</text>
+                <path d="M 130 108 Q 148 80, 166 104 Q 178 82, 192 104 Q 206 82, 220 108" fill="none" stroke="#b91c1c" stroke-width="2"/>
+                <line x1="130" y1="96" x2="220" y2="96" stroke="#fecaca" stroke-width="6" opacity="0.7"/>
+                <text x="234" y="102" font-size="10.5" font-weight="700" fill="#b91c1c">码间串扰（粘连）</text>
+
+                <text x="193" y="138" text-anchor="middle" font-size="10.5" fill="#475569">结论：码元速率有上限，但未限制“单码元比特数”</text>
+              </g>
+
+              <!-- 右侧：香农公式 -->
+              <g transform="translate(420, 10)">
+                <rect x="0" y="0" width="386" height="154" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="193" y="24" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">② 香农公式：有噪声时，怕“分级太细被淹没”</text>
+
+                <!-- 电平阶梯 + 噪声毛刺 -->
+                <g stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3 2">
+                  <line x1="30" y1="54" x2="210" y2="54"/>
+                  <line x1="30" y1="74" x2="210" y2="74"/>
+                  <line x1="30" y1="94" x2="210" y2="94"/>
+                  <line x1="30" y1="114" x2="210" y2="114"/>
+                </g>
+                <!-- 噪声抖动波形 -->
+                <polyline points="30,94 42,87 52,98 64,90 76,74 88,67 100,80 112,70 124,54 136,48 148,60 160,51 172,114 184,106 196,118 210,111"
+                          fill="none" stroke="#d97706" stroke-width="1.8"/>
+
+                <rect x="226" y="50" width="144" height="64" rx="6" fill="#fffbeb" stroke="#fde68a"/>
+                <text x="298" y="70" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">噪声随机上下抖动</text>
+                <text x="298" y="88" text-anchor="middle" font-size="10" fill="#475569">电平档位越密，越容易</text>
+                <text x="298" y="103" text-anchor="middle" font-size="10" fill="#b91c1c">被噪声串档 → 误码</text>
+
+                <text x="193" y="138" text-anchor="middle" font-size="10.5" fill="#475569">结论：实际最高比特率 = min(奈氏上限, 香农上限)</text>
+              </g>
+            </svg>
+            <div class="diagram-caption">图 5-1：奈氏准则（带宽约束码元速率）与香农公式（带宽+信噪比约束比特率天花板）直觉对比</div>
+          </div>
+        </section>
+
+        <!-- ==========================================================
+             第 6 节：信道复用技术
+        ========================================================== -->
+        <section class="chapter" id="sec-mux">
+          <h2><span class="sec-num">6</span>信道复用技术</h2>
+          <p>
+            铺设一条远距离主干信道成本极高，如果每对用户都拉专线会极其浪费。<strong>信道复用（Multiplexing）</strong>的核心思想是：发送端用<strong>复用器</strong>把多路信号合成一路送上共享主干道，接收端用<strong>分用器</strong>按规则拆分还原。
+          </p>
+
+          <div class="diagram-box">
+            <svg viewBox="0 0 820 302" width="820" height="302" role="img" aria-label="FDM频分、TDM与STDM时分、WDM波分、CDM码分四种复用技术图解">
+              <defs>
+                <marker id="mx-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                </marker>
+              </defs>
+
+              <!-- ===== 1. 频分复用 FDM ===== -->
+              <g transform="translate(14, 10)">
+                <rect x="0" y="0" width="388" height="134" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="14" y="22" font-size="12.5" font-weight="700" fill="#1d4ed8">① 频分复用（FDM）— 按“频率”分车道</text>
+
+                <!-- 坐标轴 -->
+                <line x1="44" y1="106" x2="256" y2="106" stroke="#475569" stroke-width="1.3" marker-end="url(#mx-s)"/>
+                <line x1="44" y1="106" x2="44" y2="32" stroke="#475569" stroke-width="1.3" marker-end="url(#mx-s)"/>
+                <text x="36" y="42" text-anchor="end" font-size="10" fill="#64748b">频率</text>
+                <text x="254" y="120" text-anchor="end" font-size="10" fill="#64748b">时间</text>
+
+                <!-- 三个并排频带 -->
+                <rect x="52" y="38" width="186" height="18" rx="3" fill="#dbeafe" stroke="#2563eb"/>
+                <text x="145" y="51" text-anchor="middle" font-size="10" font-weight="700" fill="#1e3a8a">用户 A（频段 1）</text>
+
+                <rect x="52" y="61" width="186" height="18" rx="3" fill="#ccfbf1" stroke="#0f766e"/>
+                <text x="145" y="74" text-anchor="middle" font-size="10" font-weight="700" fill="#115e59">用户 B（频段 2）</text>
+
+                <rect x="52" y="84" width="186" height="18" rx="3" fill="#fef3c7" stroke="#d97706"/>
+                <text x="145" y="97" text-anchor="middle" font-size="10" font-weight="700" fill="#92400e">用户 C（频段 3）</text>
+
+                <!-- 右侧要点 -->
+                <text x="264" y="58" font-size="10.5" fill="#334155">· 所有用户<tspan font-weight="700" fill="#1d4ed8">同时</tspan>发</text>
+                <text x="264" y="76" font-size="10.5" fill="#334155">· 占用<tspan font-weight="700" fill="#1d4ed8">不同频段</tspan></text>
+                <text x="264" y="94" font-size="10.5" fill="#64748b">· 需留保护频带</text>
+              </g>
+
+              <!-- ===== 2. 时分复用 TDM / STDM ===== -->
+              <g transform="translate(418, 10)">
+                <rect x="0" y="0" width="388" height="134" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="14" y="22" font-size="12.5" font-weight="700" fill="#0f766e">② 时分复用（TDM / STDM）— 按“时间片”轮流发</text>
+
+                <!-- 同步 TDM -->
+                <text x="16" y="47" font-size="10.5" font-weight="700" fill="#475569">同步 TDM（固定排班）</text>
+                <g font-size="10" font-weight="700" text-anchor="middle">
+                  <rect x="136" y="34" width="34" height="22" fill="#dbeafe" stroke="#2563eb"/><text x="153" y="49" fill="#1e3a8a">A</text>
+                  <rect x="170" y="34" width="34" height="22" fill="#f1f5f9" stroke="#cbd5e1"/><text x="187" y="49" fill="#94a3b8">空</text>
+                  <rect x="204" y="34" width="34" height="22" fill="#fef3c7" stroke="#d97706"/><text x="221" y="49" fill="#92400e">C</text>
+                  <rect x="242" y="34" width="34" height="22" fill="#dbeafe" stroke="#2563eb"/><text x="259" y="49" fill="#1e3a8a">A</text>
+                  <rect x="276" y="34" width="34" height="22" fill="#ccfbf1" stroke="#0f766e"/><text x="293" y="49" fill="#115e59">B</text>
+                  <rect x="310" y="34" width="34" height="22" fill="#f1f5f9" stroke="#cbd5e1"/><text x="327" y="49" fill="#94a3b8">空</text>
+                </g>
+                <text x="372" y="49" text-anchor="end" font-size="9.5" fill="#b91c1c">有浪费</text>
+
+                <!-- 统计 STDM -->
+                <text x="16" y="89" font-size="10.5" font-weight="700" fill="#0f766e">统计 STDM（按需动态）</text>
+                <g font-size="10" font-weight="700" text-anchor="middle">
+                  <rect x="136" y="74" width="40" height="22" fill="#dbeafe" stroke="#2563eb"/><text x="156" y="89" fill="#1e3a8a">A1</text>
+                  <rect x="176" y="74" width="40" height="22" fill="#fef3c7" stroke="#d97706"/><text x="196" y="89" fill="#92400e">C1</text>
+                  <rect x="216" y="74" width="40" height="22" fill="#dbeafe" stroke="#2563eb"/><text x="236" y="89" fill="#1e3a8a">A2</text>
+                  <rect x="256" y="74" width="40" height="22" fill="#ccfbf1" stroke="#0f766e"/><text x="276" y="89" fill="#115e59">B1</text>
+                </g>
+                <text x="372" y="89" text-anchor="end" font-size="9.5" fill="#0f766e">无空闲</text>
+
+                <text x="194" y="120" text-anchor="middle" font-size="10.5" fill="#475569">不同时间占全部带宽；STDM 需附带地址标记但利用率高</text>
+              </g>
+
+              <!-- ===== 3. 波分复用 WDM ===== -->
+              <g transform="translate(14, 158)">
+                <rect x="0" y="0" width="388" height="134" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="14" y="22" font-size="12.5" font-weight="700" fill="#b45309">③ 波分复用（WDM）— 光的频分复用</text>
+
+                <!-- 三束不同波长光输入 -->
+                <line x1="24" y1="50" x2="96" y2="62" stroke="#dc2626" stroke-width="2"/>
+                <line x1="24" y1="74" x2="96" y2="74" stroke="#0f766e" stroke-width="2"/>
+                <line x1="24" y1="98" x2="96" y2="86" stroke="#2563eb" stroke-width="2"/>
+                <text x="20" y="45" font-size="9.5" fill="#dc2626">λ₁</text>
+                <text x="20" y="71" font-size="9.5" fill="#0f766e">λ₂</text>
+                <text x="20" y="109" font-size="9.5" fill="#2563eb">λ₃</text>
+
+                <!-- 合波器 -->
+                <polygon points="96,46 130,62 130,86 96,102" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+                <text x="111" y="77" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">合波</text>
+
+                <!-- 一根共享光纤 -->
+                <rect x="130" y="65" width="128" height="18" rx="4" fill="#f1f5f9" stroke="#64748b"/>
+                <line x1="134" y1="70" x2="254" y2="70" stroke="#dc2626" stroke-width="1.5"/>
+                <line x1="134" y1="74" x2="254" y2="74" stroke="#0f766e" stroke-width="1.5"/>
+                <line x1="134" y1="78" x2="254" y2="78" stroke="#2563eb" stroke-width="1.5"/>
+                <text x="194" y="59" text-anchor="middle" font-size="9.5" fill="#475569">同一根光纤</text>
+
+                <!-- 分波器 -->
+                <polygon points="258,62 292,46 292,102 258,86" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+                <text x="277" y="77" text-anchor="middle" font-size="9.5" font-weight="700" fill="#92400e">分波</text>
+
+                <!-- 拆分输出 -->
+                <line x1="292" y1="62" x2="364" y2="50" stroke="#dc2626" stroke-width="2"/>
+                <line x1="292" y1="74" x2="364" y2="74" stroke="#0f766e" stroke-width="2"/>
+                <line x1="292" y1="86" x2="364" y2="98" stroke="#2563eb" stroke-width="2"/>
+
+                <text x="194" y="121" text-anchor="middle" font-size="10.5" fill="#475569">一根光纤同时跑多路不同波长光，扩容至数十上百倍</text>
+              </g>
+
+              <!-- ===== 4. 码分复用 CDM / CDMA ===== -->
+              <g transform="translate(418, 158)">
+                <rect x="0" y="0" width="388" height="134" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="14" y="22" font-size="12.5" font-weight="700" fill="#0369a1">④ 码分复用（CDM / CDMA）— 按“正交码”区分</text>
+
+                <!-- 发送站 A/B -->
+                <rect x="18" y="40" width="84" height="24" rx="4" fill="#eff6ff" stroke="#2563eb"/>
+                <text x="60" y="56" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">站 A × 码片 S</text>
+                <rect x="18" y="76" width="84" height="24" rx="4" fill="#f0fdfa" stroke="#0f766e"/>
+                <text x="60" y="92" text-anchor="middle" font-size="10" font-weight="700" fill="#0f766e">站 B × 码片 T</text>
+
+                <!-- 叠加共享信道 -->
+                <line x1="102" y1="52" x2="134" y2="70" stroke="#64748b" stroke-width="1.4"/>
+                <line x1="102" y1="88" x2="134" y2="70" stroke="#64748b" stroke-width="1.4"/>
+                <rect x="134" y="50" width="114" height="40" rx="6" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.5"/>
+                <text x="191" y="67" text-anchor="middle" font-size="10.5" font-weight="700" fill="#075985">同频 · 同时叠加</text>
+                <text x="191" y="83" text-anchor="middle" font-size="9.5" fill="#475569">码片 S ⊥ T（正交）</text>
+
+                <!-- 接收端滤出 -->
+                <line x1="248" y1="70" x2="280" y2="52" stroke="#64748b" stroke-width="1.4"/>
+                <line x1="248" y1="70" x2="280" y2="88" stroke="#64748b" stroke-width="1.4"/>
+                <rect x="280" y="40" width="90" height="24" rx="4" fill="#eff6ff" stroke="#2563eb"/>
+                <text x="325" y="56" text-anchor="middle" font-size="10" fill="#1d4ed8">用 S 滤出站 A</text>
+                <rect x="280" y="76" width="90" height="24" rx="4" fill="#f0fdfa" stroke="#0f766e"/>
+                <text x="325" y="92" text-anchor="middle" font-size="10" fill="#0f766e">用 T 滤出站 B</text>
+
+                <text x="194" y="121" text-anchor="middle" font-size="10.5" fill="#475569">类比：同一房间里有人说中文、有人说英文，各听各的互不干扰</text>
+              </g>
+            </svg>
+            <div class="diagram-caption">图 6-1：频分、时分（含统计时分）、波分与码分四种信道复用技术直观对比</div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 18%;">复用技术</th>
+                  <th style="width: 22%;">共享方式</th>
+                  <th style="width: 34%;">核心特点</th>
+                  <th style="width: 26%;">典型应用</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>频分复用（FDM）</strong></td>
+                  <td>同时间、不同频率</td>
+                  <td>所有用户同时占用各自子频带；简单直观，但需预留保护频带</td>
+                  <td>广播电台、有线电视、无线多信道</td>
+                </tr>
+                <tr>
+                  <td><strong>时分复用（TDM / STDM）</strong></td>
+                  <td>同频率、不同时间</td>
+                  <td>同步 TDM 固定时隙易闲置浪费；统计时分 STDM 按需动态分配，利用率高</td>
+                  <td>数字电话网（TDM）、分组交换统计复用</td>
+                </tr>
+                <tr>
+                  <td><strong>波分复用（WDM）</strong></td>
+                  <td>同光纤、不同光波长</td>
+                  <td>本质是光领域的 FDM；密集波分复用（DWDM）极大提升骨干光缆容量</td>
+                  <td>光纤通信骨干网</td>
+                </tr>
+                <tr>
+                  <td><strong>码分复用（CDM）</strong></td>
+                  <td>同时间、同频率、不同码型</td>
+                  <td>为每个站分配互相正交的<strong>码片序列</strong>，抗干扰极强、不易被窃听</td>
+                  <td>移动通信（3G CDMA）、GPS 卫星定位</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==========================================================
+             第 7 节：物理层设备（中继器与集线器）
+        ========================================================== -->
+        <section class="chapter" id="sec-device">
+          <h2><span class="sec-num">7</span>物理层设备（中继器与集线器）</h2>
+          <p>
+            电信号在网线中传输过远会衰减变形，需要物理层设备做信号再生或端口扩展。最典型的两种设备是<strong>中继器</strong>和<strong>集线器（Hub）</strong>。
+          </p>
+
+          <div class="diagram-box">
+            <svg viewBox="0 0 820 186" width="820" height="186" role="img" aria-label="中继器信号整形放大与集线器广播转发示意图">
+              <defs>
+                <marker id="dv-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                </marker>
+                <marker id="dv-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#b91c1c"/>
+                </marker>
+              </defs>
+
+              <!-- ===== 左侧：中继器 ===== -->
+              <g transform="translate(14, 10)">
+                <rect x="0" y="0" width="374" height="164" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="187" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">① 中继器（Repeater）</text>
+
+                <!-- 衰减信号 -->
+                <text x="68" y="54" text-anchor="middle" font-size="10" fill="#b91c1c">衰减变形信号</text>
+                <path d="M 18 88 Q 34 70, 50 88 T 82 88 Q 98 76, 114 88" fill="none" stroke="#b91c1c" stroke-width="1.8"/>
+                <line x1="116" y1="84" x2="136" y2="84" stroke="#64748b" stroke-width="1.5" marker-end="url(#dv-b)"/>
+
+                <!-- 中继器方框 -->
+                <rect x="140" y="60" width="94" height="48" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+                <text x="187" y="81" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">中继器</text>
+                <text x="187" y="97" text-anchor="middle" font-size="9.5" fill="#475569">整形 · 放大再生</text>
+
+                <!-- 再生清晰方波 -->
+                <line x1="234" y1="84" x2="254" y2="84" stroke="#2563eb" stroke-width="1.5" marker-end="url(#dv-b)"/>
+                <text x="310" y="54" text-anchor="middle" font-size="10" fill="#0f766e">还原干净方波</text>
+                <polyline points="260,96 260,72 284,72 284,96 308,96 308,72 332,72 332,96 356,96" fill="none" stroke="#0f766e" stroke-width="2"/>
+
+                <text x="187" y="142" text-anchor="middle" font-size="10.5" fill="#475569">作用：对衰减失真的数字信号再生还原，延长网线传输距离</text>
+              </g>
+
+              <!-- ===== 右侧：集线器 Hub ===== -->
+              <g transform="translate(408, 10)">
+                <rect x="0" y="0" width="398" height="164" rx="8" fill="#ffffff" stroke="#e2e8f0"/>
+                <text x="199" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">② 集线器（Hub · 多端口中继器）</text>
+
+                <!-- 主机 A 发送 -->
+                <rect x="18" y="66" width="52" height="32" rx="5" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+                <text x="44" y="86" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">主机 A</text>
+                <line x1="70" y1="82" x2="146" y2="82" stroke="#2563eb" stroke-width="2" marker-end="url(#dv-b)"/>
+                <text x="108" y="74" text-anchor="middle" font-size="9.5" fill="#1d4ed8">发给 B</text>
+
+                <!-- Hub -->
+                <rect x="150" y="56" width="84" height="52" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+                <text x="192" y="79" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">Hub</text>
+                <text x="192" y="96" text-anchor="middle" font-size="9.5" fill="#b45309">无差别广播</text>
+
+                <!-- 广播拷贝到 B C D -->
+                <g stroke="#b91c1c" stroke-width="1.6" stroke-dasharray="4 2" marker-end="url(#dv-r)">
+                  <line x1="234" y1="68" x2="316" y2="48"/>
+                  <line x1="234" y1="82" x2="316" y2="82"/>
+                  <line x1="234" y1="96" x2="316" y2="116"/>
+                </g>
+
+                <rect x="322" y="36" width="56" height="24" rx="4" fill="#f0fdfa" stroke="#0f766e"/>
+                <text x="350" y="52" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">主机 B ✓</text>
+
+                <rect x="322" y="70" width="56" height="24" rx="4" fill="#fef2f2" stroke="#fecaca"/>
+                <text x="350" y="86" text-anchor="middle" font-size="10.5" fill="#b91c1c">主机 C</text>
+
+                <rect x="322" y="104" width="56" height="24" rx="4" fill="#fef2f2" stroke="#fecaca"/>
+                <text x="350" y="120" text-anchor="middle" font-size="10.5" fill="#b91c1c">主机 D</text>
+
+                <text x="199" y="146" text-anchor="middle" font-size="10.5" fill="#b91c1c">所有端口共享总带宽 · 同属一个冲突域（半双工碰撞）</text>
+              </g>
+            </svg>
+            <div class="diagram-caption">图 7-1：中继器（信号再生）与集线器（多端口无差别广播转发）工作原理</div>
+          </div>
+
+          <ul>
+            <li><strong>中继器</strong>：只做电信号整形放大再生，不能连接不同速率/协议的网段。</li>
+            <li><strong>集线器（Hub）</strong>：本质是<strong>多端口中继器</strong>。不识别 MAC 地址，把任意端口收到的信号无差别转发给其余所有端口，由各主机网卡自行判断是不是发给自己的。</li>
+            <li><strong>致命缺陷</strong>：① <code>N</code> 台主机接在 100Mb/s 集线器上，<strong>共享</strong> 100Mb/s 总带宽；② 所有端口在同一个<strong>冲突域</strong>内，同一时刻只能有一台主机发送，否则信号碰撞报废。</li>
+          </ul>
+
+          <div class="callout">
+            <div class="callout-title">承接下一章：为什么现代局域网全换成了交换机？</div>
+            正因为物理层集线器不懂地址、广播冲突且共享带宽，现代局域网早已淘汰 Hub，改用工作在<strong>数据链路层的交换机（Switch）</strong>——它能记住每个端口对应的 MAC 地址，点对点精准转发并隔离冲突域。这部分将在下一章《数据链路层》展开。
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
