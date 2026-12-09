@@ -32,7 +32,7 @@ window.CATEGORIES = [
   {
     id: 'protocol',
     name: '协议',
-    desc: 'TCP / HTTP 协议原理、状态机流程图解与抓包实战',
+    desc: 'TCP / UDP / HTTP 协议原理、开发流程图解与抓包实战',
     icon: 'flow',
     tone: 'algo'
   },
@@ -60,6 +60,17 @@ window.CATEGORIES = [
 ];
 
 window.NOTES = [
+  {
+    id: 'udp',
+    category: 'protocol',
+    title: 'UDP 协议与开发流程（图解精简版）',
+    kicker: '协议 · RFC 768 图解',
+    desc: '协议原理与 Socket 双泳道流程图合一：4 大核心特点、8 字节首部与伪首部校验和、面向报文与 1472B MTU 分片边界、Python 风格 Socket 示例与 4 个实战坑、TCP 对比、QUIC/KCP 可靠化思路及 6 题自测。',
+    href: 'notes/udp-protocol-notes.html',
+    tags: ['协议', 'UDP', 'Socket', 'QUIC', '图解'],
+    added: '2026-12-09',
+    minutes: '7 章 · 5 张图解'
+  },
   {
     id: 'cn-overview',
     category: 'cs-network',
@@ -184,23 +195,23 @@ window.NOTES = [
   {
     id: 'tcp-flow',
     category: 'protocol',
-    title: 'TCP 开发流程图',
-    kicker: '协议 · 图解',
-    desc: '服务端与客户端两条泳道，把 socket/bind/listen/accept 与 connect/close 对应到内核状态迁移，并标出 ①–⑤ 五处最容易翻车的坑。',
+    title: 'TCP 多线程并发开发流程图',
+    kicker: '协议 · 多线程并发图解',
+    desc: '主线程监听 accept 派发 ↔ 工作线程/线程池并发读写 ↔ 多客户端接入三泳道图解，附 Python threading 与 ThreadPoolExecutor 精简示例、并发模型对比及 6 大多线程避坑。',
     href: 'notes/tcp-flow-chart.html',
-    tags: ['协议', '网络', '传输层', 'TCP', '图解'],
-    added: '2026-11-06',
-    minutes: '1 张流程图'
+    tags: ['协议', '传输层', 'TCP', '多线程', 'Socket', '图解'],
+    added: '2026-12-09',
+    minutes: '三泳道图解 + Python 示例'
   },
   {
     id: 'tcp',
     category: 'protocol',
-    title: 'TCP 协议学习笔记',
-    kicker: '协议 · RFC 9293 基准',
-    desc: '以 RFC 9293 为准绳重写：16 章从速览、握手挥手讲到可靠传输、流控拥塞、报文段结构，附易错点、面试题、参数速查、自测十题与抓包验证。',
+    title: 'TCP 协议学习笔记（图解精简版）',
+    kicker: '协议 · RFC 9293 图解',
+    desc: '清爽白底 10 章 7 张图解：4 大核心特点、20 字节首部、三次握手、四次挥手与 TIME_WAIT、快重传与 SACK、滑动窗口、拥塞控制曲线、Socket 精简流程图与 Python 示例、参数速查及 8 题自测。',
     href: 'notes/tcp-protocol-notes.html',
-    tags: ['协议', '网络', '传输层', 'TCP', '面试', '自测'],
+    tags: ['协议', '传输层', 'TCP', 'Socket', '图解', '面试', '自测'],
     added: '2026-11-06',
-    minutes: '16 章 · 约 25 分钟'
+    minutes: '10 章 · 7 张图解'
   }
 ];

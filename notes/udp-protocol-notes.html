@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>UDP 协议与开发流程 · 图解精简笔记（RFC 768）</title>
+<meta name="description" content="UDP 协议精简图解笔记：核心特点、8 字节首部与伪首部校验和、面向报文与 MTU 分片边界、Socket 双泳道开发流程图与 Python 精简示例、TCP 对比、应用层可靠化思路与高频自测。">
+<meta name="theme-color" content="#f5f7fa">
+<style>
+:root{
+  --bg:#f5f7fa;
+  --surface:#ffffff;
+  --surface-2:#f8fafc;
+  --ink:#142030;
+  --ink-2:#435368;
+  --muted:#6d7d92;
+  --border:#e2e8f0;
+  --border-strong:#cbd5e1;
+
+  /* 主色：青蓝渐变系（突出 UDP 轻快感） */
+  --teal:#0f766e;
+  --teal-bg:#ecfdf5;
+  --teal-bd:#a7f3d0;
+  --blue:#1d4ed8;
+  --blue-bg:#eff6ff;
+  --blue-bd:#bfdbfe;
+  --amber:#b45309;
+  --amber-bg:#fffbeb;
+  --amber-bd:#fde68a;
+  --rose:#be123c;
+  --rose-bg:#fff1f2;
+  --rose-bd:#fecdd3;
+  --indigo:#4338ca;
+  --indigo-bg:#eef2ff;
+  --indigo-bd:#c7d2fe;
+
+  --shadow-sm:0 1px 2px rgba(15,23,42,.04),0 4px 12px rgba(15,23,42,.03);
+  --shadow-md:0 4px 14px rgba(15,23,42,.06);
+  --sans:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"Cascadia Mono","JetBrains Mono","SF Mono",Consolas,ui-monospace,monospace;
+  --rail-w:260px;
+  --doc-max:980px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.78;
+  -webkit-font-smoothing:antialiased;
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+:is(a,button,summary):focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* 顶部阅读进度条 */
+#progress{
+  position:fixed;top:0;left:0;height:3px;width:0;z-index:100;pointer-events:none;
+  background:linear-gradient(90deg,#0f766e,#0284c7,#2563eb);
+  transition:width .08s linear;
+}
+
+/* ============ 左侧固定目录栏 ============ */
+.rail{
+  position:fixed;top:0;left:0;bottom:0;width:var(--rail-w);z-index:60;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+  overflow-y:auto;
+  scrollbar-width:thin;
+  scrollbar-color:#cbd5e1 transparent;
+}
+.rail-in{padding:calc(18px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom))}
+.lib-back{
+  display:inline-flex;align-items:center;gap:6px;
+  width:100%;height:34px;padding:0 12px;margin-bottom:14px;
+  border-radius:9px;border:1px solid var(--border);
+  background:var(--surface-2);color:var(--ink-2);
+  font-size:13px;font-weight:600;text-decoration:none;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.lib-back svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lib-back:hover{background:var(--blue-bg);border-color:var(--blue-bd);color:var(--blue);text-decoration:none}
+
+.plate{
+  padding:13px 14px;border-radius:12px;margin-bottom:16px;
+  background:linear-gradient(135deg,#ecfdf5 0%,#eff6ff 100%);
+  border:1px solid #cce7e8;
+}
+.plate-badge{
+  display:inline-block;font-family:var(--mono);font-size:11px;font-weight:700;
+  color:var(--teal);background:#ffffff;border:1px solid var(--teal-bd);
+  padding:1px 8px;border-radius:99px;margin-bottom:6px;
+}
+.plate h2{margin:0;font-size:16px;line-height:1.35;color:var(--ink)}
+.plate p{margin:3px 0 0;font-size:11.5px;color:var(--muted);letter-spacing:.04em}
+
+.grp{margin-bottom:14px}
+.grp-t{
+  margin:0 0 5px 8px;font-size:11px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);
+}
+.rail nav{display:flex;flex-direction:column;gap:2px}
+.rail nav a{
+  display:flex;align-items:center;gap:9px;
+  padding:7px 10px;border-radius:8px;
+  color:var(--ink-2);font-size:13.5px;font-weight:500;
+  text-decoration:none;transition:background .14s,color .14s;
+}
+.rail nav a .n{
+  font-family:var(--mono);font-size:11px;font-weight:700;
+  color:var(--muted);width:20px;flex-shrink:0;
+}
+.rail nav a:hover{background:var(--surface-2);color:var(--ink)}
+.rail nav a.on{
+  background:linear-gradient(90deg,var(--teal-bg),var(--blue-bg));
+  color:var(--teal);font-weight:700;
+  box-shadow:inset 3px 0 0 var(--teal);
+}
+.rail nav a.on .n{color:var(--teal)}
+
+.rail-foot{
+  margin-top:18px;padding-top:14px;border-top:1px solid var(--border);
+  display:flex;flex-direction:column;gap:6px;
+}
+.rail-rel{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:7px 10px;border-radius:8px;font-size:12.5px;font-weight:600;
+  color:var(--ink-2);background:var(--surface-2);border:1px solid var(--border);
+  text-decoration:none;
+}
+.rail-rel:hover{border-color:var(--blue-bd);color:var(--blue);background:var(--blue-bg);text-decoration:none}
+
+/* ============ 手机顶栏与遮罩 ============ */
+.topbar{
+  display:none;position:sticky;top:0;z-index:55;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+}
+.topbar-in{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:10px 14px;
+}
+.topbar b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-btn{
+  display:inline-flex;align-items:center;gap:5px;flex-shrink:0;
+  height:32px;padding:0 10px;border-radius:8px;
+  border:1px solid var(--border);background:var(--surface-2);
+  color:var(--ink-2);font-size:12.5px;font-weight:600;cursor:pointer;text-decoration:none;
+}
+.tb-btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tb-btn:hover{border-color:var(--blue-bd);color:var(--blue);text-decoration:none}
+#veil{
+  display:none;position:fixed;inset:0;z-index:58;
+  background:rgba(15,23,42,.38);backdrop-filter:blur(2px);
+}
+#veil.show{display:block}
+
+/* ============ 主阅读区域 ============ */
+main{
+  margin-left:var(--rail-w);
+  padding:28px 34px 72px;
+}
+.doc{
+  max-width:var(--doc-max);
+  margin:0 auto;
+}
+
+/* 顶部 Hero 卡片 */
+.hero{
+  background:linear-gradient(135deg,#0f766e 0%,#0369a1 58%,#1d4ed8 100%);
+  color:#ffffff;border-radius:16px;padding:28px 30px 24px;
+  box-shadow:var(--shadow-md);margin-bottom:26px;
+}
+.hero-kicker{
+  display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;
+}
+.hero-pill{
+  font-family:var(--mono);font-size:11.5px;font-weight:600;
+  padding:3px 10px;border-radius:99px;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.26);
+  color:#ffffff;
+}
+.hero h1{margin:0 0 8px;font-size:27px;line-height:1.25;letter-spacing:-.01em}
+.hero .lead{margin:0;font-size:15px;color:rgba(255,255,255,.9);max-width:74ch}
+.hero-strip{
+  margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,.2);
+  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+}
+.hero-stat{
+  background:rgba(255,255,255,.12);border-radius:10px;padding:9px 12px;
+}
+.hero-stat b{display:block;font-size:16px;font-family:var(--mono);line-height:1.3}
+.hero-stat span{font-size:12px;color:rgba(255,255,255,.84)}
+
+/* ============ 章节结构 ============ */
+section.sec{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;padding:24px 26px 26px;margin-bottom:22px;
+  box-shadow:var(--shadow-sm);scroll-margin-top:20px;
+}
+.sec-head{
+  display:flex;align-items:baseline;gap:12px;
+  padding-bottom:12px;margin-bottom:16px;
+  border-bottom:1px solid var(--border);
+}
+.sec-num{
+  font-family:var(--mono);font-size:13px;font-weight:800;
+  color:#ffffff;background:linear-gradient(135deg,#0f766e,#0284c7);
+  padding:3px 9px;border-radius:7px;flex-shrink:0;
+}
+.sec-head h2{margin:0;font-size:20px;line-height:1.3;color:var(--ink)}
+.sec-sub{margin-left:auto;font-size:12px;color:var(--muted);font-family:var(--mono)}
+
+h3{
+  margin:22px 0 10px;font-size:16px;line-height:1.4;color:var(--ink);
+  display:flex;align-items:center;gap:8px;
+}
+h3::before{
+  content:"";width:4px;height:15px;border-radius:2px;
+  background:linear-gradient(180deg,var(--teal),var(--blue));flex-shrink:0;
+}
+p{margin:0 0 12px;color:var(--ink-2)}
+p:last-child{margin-bottom:0}
+strong{color:var(--ink);font-weight:700}
+ul.clean{margin:6px 0 14px;padding-left:20px;color:var(--ink-2)}
+ul.clean li{margin-bottom:6px}
+code.ic{
+  font-family:var(--mono);font-size:13px;
+  background:#eef2f7;color:#0f3d5e;
+  padding:1px 6px;border-radius:5px;border:1px solid #dbe4ee;
+}
+
+/* ============ 语义色块与卡片网格 ============ */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:14px 0}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+
+.card{
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:11px;padding:14px 16px;
+}
+.card.t-teal{background:var(--teal-bg);border-color:var(--teal-bd)}
+.card.t-blue{background:var(--blue-bg);border-color:var(--blue-bd)}
+.card.t-amber{background:var(--amber-bg);border-color:var(--amber-bd)}
+.card.t-rose{background:var(--rose-bg);border-color:var(--rose-bd)}
+.card.t-indigo{background:var(--indigo-bg);border-color:var(--indigo-bd)}
+.card-tag{
+  display:inline-block;font-size:11px;font-weight:700;padding:1px 8px;
+  border-radius:6px;margin-bottom:7px;letter-spacing:.03em;
+}
+.t-teal .card-tag{background:#0f766e;color:#fff}
+.t-blue .card-tag{background:#1d4ed8;color:#fff}
+.t-amber .card-tag{background:#b45309;color:#fff}
+.t-rose .card-tag{background:#be123c;color:#fff}
+.t-indigo .card-tag{background:#4338ca;color:#fff}
+.card h4{margin:0 0 6px;font-size:15px;color:var(--ink)}
+.card p{margin:0;font-size:13.5px;line-height:1.65;color:var(--ink-2)}
+
+/* 提示条 Callout */
+.callout{
+  margin:14px 0;padding:13px 16px;border-radius:10px;
+  border:1px solid var(--blue-bd);border-left:4px solid var(--blue);
+  background:var(--blue-bg);font-size:14px;color:var(--ink-2);
+}
+.callout.warn{border-color:var(--amber-bd);border-left-color:var(--amber);background:var(--amber-bg)}
+.callout.good{border-color:var(--teal-bd);border-left-color:var(--teal);background:var(--teal-bg)}
+.callout.danger{border-color:var(--rose-bd);border-left-color:var(--rose);background:var(--rose-bg)}
+.callout b.ct{display:inline-block;margin-right:6px;color:var(--ink)}
+
+/* 高亮公式/口诀带 */
+.formula-bar{
+  margin:14px 0;padding:13px 18px;border-radius:10px;
+  background:linear-gradient(90deg,#ecfdf5 0%,#eff6ff 100%);
+  border:1px solid #bae6fd;
+  font-family:var(--mono);font-size:14px;font-weight:700;color:#0f3d5e;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+}
+.formula-bar span.note{font-family:var(--sans);font-size:13px;font-weight:500;color:var(--ink-2)}
+
+/* ============ SVG 图解容器 ============ */
+.fig{
+  margin:16px 0;background:var(--surface-2);
+  border:1px solid var(--border);border-radius:12px;
+  padding:12px 12px 10px;
+}
+.fig-bar{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:8px;margin-bottom:8px;padding:0 4px;
+}
+.fig-title{font-size:13px;font-weight:700;color:var(--ink)}
+.fig-scroll{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.fig svg{display:block;width:100%;height:auto;font-family:var(--sans)}
+.fig-cap{
+  margin:8px 4px 0;font-size:12.5px;color:var(--muted);line-height:1.55;
+}
+.zoom{display:flex;gap:5px}
+.zoom button{
+  font-family:inherit;font-size:12px;font-weight:600;
+  padding:3px 9px;border-radius:7px;cursor:pointer;
+  border:1px solid var(--border);background:#ffffff;color:var(--ink-2);
+}
+.zoom button:hover{border-color:var(--teal);color:var(--teal)}
+.zoom button.active{background:var(--teal);border-color:var(--teal);color:#ffffff}
+
+/* ============ 表格 ============ */
+.table-wrap{
+  margin:14px 0;overflow-x:auto;border:1px solid var(--border);border-radius:10px;
+}
+table{width:100%;border-collapse:collapse;font-size:13.8px;background:#ffffff}
+th,td{padding:10px 13px;text-align:left;border-bottom:1px solid var(--border);vertical-align:top}
+thead th{
+  background:#f1f5f9;color:var(--ink);font-weight:700;white-space:nowrap;
+  border-bottom:1.5px solid var(--border-strong);
+}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:#f8fafc}
+.badge{
+  display:inline-block;padding:1px 7px;border-radius:6px;
+  font-size:11.5px;font-weight:700;white-space:nowrap;
+}
+.b-teal{background:var(--teal-bg);color:var(--teal);border:1px solid var(--teal-bd)}
+.b-blue{background:var(--blue-bg);color:var(--blue);border:1px solid var(--blue-bd)}
+.b-amber{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bd)}
+.b-rose{background:var(--rose-bg);color:var(--rose);border:1px solid var(--rose-bd)}
+
+/* ============ 代码块（Python 精简示例） ============ */
+.code-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin:14px 0}
+.codeblock{
+  border-radius:11px;overflow:hidden;border:1px solid #1e293b;
+  background:#0f172a;color:#e2e8f0;
+}
+.cb-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 13px;background:#1e293b;border-bottom:1px solid #334155;
+  font-size:12.5px;font-weight:600;color:#cbd5e1;
+}
+.cb-lang{font-family:var(--mono);font-size:11px;color:#5eead4}
+.cb-copy{
+  font-family:inherit;font-size:11.5px;font-weight:600;
+  padding:3px 9px;border-radius:6px;cursor:pointer;
+  border:1px solid #475569;background:#0f172a;color:#cbd5e1;
+}
+.cb-copy:hover{border-color:#5eead4;color:#5eead4}
+.codeblock pre{
+  margin:0;padding:13px 15px;overflow-x:auto;
+  font-family:var(--mono);font-size:12.8px;line-height:1.68;
+  tab-size:4;
+}
+.kw{color:#7dd3fc;font-weight:600}
+.fn{color:#6ee7b7}
+.st{color:#fde68a}
+.cm{color:#94a3b8}
+.nu{color:#f9a8d4}
+
+/* ============ 实战坑编号卡 ============ */
+.pits{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0}
+.pit{
+  display:flex;gap:12px;padding:13px 15px;border-radius:11px;
+  background:var(--surface-2);border:1px solid var(--border);
+}
+.pit-n{
+  flex:0 0 26px;width:26px;height:26px;border-radius:50%;
+  background:var(--amber-bg);border:1px solid var(--amber-bd);color:var(--amber);
+  font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;
+  margin-top:2px;
+}
+.pit h4{margin:0 0 4px;font-size:14.5px;color:var(--ink)}
+.pit p{margin:0;font-size:13.3px;line-height:1.62;color:var(--ink-2)}
+
+/* ============ 自测题（点击展开） ============ */
+.quiz-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 0 10px}
+.quiz-tools span{font-size:13px;color:var(--muted)}
+.q-toggle-all{
+  font-family:inherit;font-size:12.5px;font-weight:600;
+  padding:5px 11px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--border-strong);background:#ffffff;color:var(--ink-2);
+}
+.q-toggle-all:hover{border-color:var(--teal);color:var(--teal)}
+.quiz-list{display:flex;flex-direction:column;gap:10px}
+details.qa{
+  border:1px solid var(--border);border-radius:10px;background:var(--surface-2);
+  overflow:hidden;
+}
+details.qa[open]{background:#ffffff;border-color:var(--teal-bd);box-shadow:var(--shadow-sm)}
+details.qa summary{
+  list-style:none;cursor:pointer;padding:12px 15px;
+  display:flex;align-items:center;gap:10px;font-weight:600;font-size:14.5px;color:var(--ink);
+}
+details.qa summary::-webkit-details-marker{display:none}
+.qa-idx{
+  font-family:var(--mono);font-size:11.5px;font-weight:700;
+  padding:2px 7px;border-radius:6px;background:var(--teal-bg);color:var(--teal);flex-shrink:0;
+}
+.qa-arrow{
+  margin-left:auto;font-size:12px;color:var(--muted);transition:transform .16s;
+}
+details.qa[open] .qa-arrow{transform:rotate(180deg);color:var(--teal)}
+.qa-ans{
+  padding:0 15px 14px 48px;font-size:13.8px;line-height:1.72;color:var(--ink-2);
+  border-top:1px dashed var(--border);padding-top:11px;
+}
+
+/* 页尾导航 */
+.doc-foot{
+  margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;
+  gap:10px;padding-top:16px;border-top:1px solid var(--border);font-size:13px;color:var(--muted);
+}
+.foot-links{display:flex;flex-wrap:wrap;gap:8px}
+.foot-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  padding:7px 13px;border-radius:9px;font-size:13px;font-weight:600;
+  border:1px solid var(--border);background:#ffffff;color:var(--ink-2);text-decoration:none;
+}
+.foot-btn:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-bg);text-decoration:none}
+
+/* ============ 响应式适配 ============ */
+@media (max-width:1040px){
+  .topbar{display:block}
+  .rail{
+    transform:translateX(-104%);
+    transition:transform .22s ease;
+    box-shadow:0 10px 30px rgba(15,23,42,.18);
+  }
+  .rail.open{transform:translateX(0)}
+  main{margin-left:0;padding:16px 14px 52px}
+  section.sec{padding:18px 16px 20px;scroll-margin-top:60px}
+  .hero{padding:20px 18px}
+  .hero h1{font-size:22px}
+  .hero-strip{grid-template-columns:repeat(2,1fr)}
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .grid-3,.grid-2,.code-grid,.pits{grid-template-columns:1fr}
+  .sec-sub{display:none}
+}
+@media (max-width:520px){
+  .grid-4{grid-template-columns:1fr}
+  .qa-ans{padding-left:15px}
+}
+@media print{
+  #progress,.rail,.topbar,#veil,.zoom,.cb-copy,.q-toggle-all,.doc-foot{display:none!important}
+  main{margin-left:0;padding:0}
+  .doc{max-width:none}
+  section.sec{box-shadow:none;break-inside:avoid}
+  .fig-scroll{overflow:visible}
+  .fig svg{min-width:0!important;width:100%!important}
+}
+</style>
+</head>
+<body>
+<div id="progress" aria-hidden="true"></div>
+<div id="veil" aria-hidden="true"></div>
+
+<!-- 手机顶栏 -->
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="tb-btn" href="../index.html">
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      笔记汇总
+    </a>
+    <b>UDP 协议与开发流程</b>
+    <button class="tb-btn" id="menuBtn" type="button" aria-label="打开目录">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h11"/></svg>
+      目录
+    </button>
+  </div>
+</header>
+
+<!-- 左侧固定目录 -->
+<aside class="rail" id="rail" aria-label="章节目录">
+  <div class="rail-in">
+    <a class="lib-back" href="../index.html">
+      <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>
+      返回笔记汇总
+    </a>
+
+    <div class="plate">
+      <span class="plate-badge">RFC 768 · 传输层</span>
+      <h2>UDP 协议与开发流程</h2>
+      <p>USER DATAGRAM PROTOCOL</p>
+    </div>
+
+    <div class="grp">
+      <p class="grp-t">协议原理</p>
+      <nav>
+        <a href="#s1" data-t="s1"><span class="n">01</span><span>速览与核心特点</span></a>
+        <a href="#s2" data-t="s2"><span class="n">02</span><span>8 字节首部与校验和</span></a>
+        <a href="#s3" data-t="s3"><span class="n">03</span><span>面向报文与分片边界</span></a>
+      </nav>
+    </div>
+
+    <div class="grp">
+      <p class="grp-t">开发与实战</p>
+      <nav>
+        <a href="#s4" data-t="s4"><span class="n">04</span><span>Socket 开发流程图</span></a>
+        <a href="#s5" data-t="s5"><span class="n">05</span><span>TCP vs UDP 选型</span></a>
+        <a href="#s6" data-t="s6"><span class="n">06</span><span>应用层可靠 UDP</span></a>
+      </nav>
+    </div>
+
+    <div class="grp">
+      <p class="grp-t">避坑与复习</p>
+      <nav>
+        <a href="#s7" data-t="s7"><span class="n">07</span><span>高频易错与自测</span></a>
+      </nav>
+    </div>
+
+    <div class="rail-foot">
+      <a class="rail-rel" href="./tcp-protocol-notes.html"><span>对照：TCP 协议笔记</span><span>→</span></a>
+      <a class="rail-rel" href="./tcp-flow-chart.html"><span>对照：TCP 开发流程图</span><span>→</span></a>
+    </div>
+  </div>
+</aside>
+
+<main>
+  <div class="doc">
+
+    <!-- 顶部总览卡片 -->
+    <header class="hero">
+      <div class="hero-kicker">
+        <span class="hero-pill">RFC 768</span>
+        <span class="hero-pill">传输层协议号 17</span>
+        <span class="hero-pill">原理 + Socket 流程图合一</span>
+      </div>
+      <h1>UDP 协议与开发流程 · 图解笔记</h1>
+      <p class="lead">一句话记住 UDP：<strong>UDP = IP + 端口号（复用/分用） + 差错校验</strong>。它在 IP 之上只加了 8 字节首部，不建连、不重传、不控速，把延迟和开销压到最低，把可靠性决策权留给应用层。</p>
+      <div class="hero-strip">
+        <div class="hero-stat"><b>8 Bytes</b><span>固定首部（TCP 20B+）</span></div>
+        <div class="hero-stat"><b>0 RTT</b><span>无握手，首包即发数据</span></div>
+        <div class="hero-stat"><b>1472 B</b><span>以太网不分片安全载荷</span></div>
+        <div class="hero-stat"><b>1 对 多</b><span>支持单播 / 广播 / 组播</span></div>
+      </div>
+    </header>
+
+    <!-- ==================== 01 速览与核心特点 ==================== -->
+    <section class="sec" id="s1">
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <h2>速览与 4 大核心特点</h2>
+        <span class="sec-sub">OVERVIEW &amp; TRAITS</span>
+      </div>
+
+      <p>IP 层只负责把数据包送到<strong>目标主机</strong>，但同一台主机上同时跑着 DNS、浏览器、游戏客户端等多个进程。UDP 在 IP 之上补充了<strong>源/目的端口号</strong>（把数据精准交给对应进程）和<strong>校验和</strong>（发现损坏直接丢弃），其余一切复杂机制统统不做。</p>
+
+      <!-- 图 1：协议栈定位 -->
+      <div class="fig">
+        <div class="fig-bar">
+          <span class="fig-title">图 1 · UDP 在协议栈中的定位：IP 的最薄封装</span>
+        </div>
+        <div class="fig-scroll">
+          <svg viewBox="0 0 880 250" style="min-width:640px" role="img" aria-label="UDP 在 TCP/IP 协议栈中的定位与复用分用示意图">
+            <!-- 应用层 -->
+            <rect x="20" y="16" width="840" height="58" rx="10" fill="#eef2ff" stroke="#c7d2fe"/>
+            <text x="38" y="39" font-size="12" font-weight="700" fill="#4338ca">应用层</text>
+            <text x="38" y="57" font-size="11" fill="#64748b">按端口号区分进程</text>
+
+            <rect x="190" y="26" width="128" height="38" rx="8" fill="#ffffff" stroke="#a5b4fc"/>
+            <text x="254" y="43" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">HTTP / SSH</text>
+            <text x="254" y="57" text-anchor="middle" font-size="10.5" fill="#64748b">Port 80 / 22</text>
+
+            <rect x="388" y="26" width="136" height="38" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+            <text x="456" y="43" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">DNS / DHCP</text>
+            <text x="456" y="57" text-anchor="middle" font-size="10.5" fill="#475569">Port 53 / 67-68</text>
+
+            <rect x="542" y="26" width="142" height="38" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+            <text x="613" y="43" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">音视频 / 网游</text>
+            <text x="613" y="57" text-anchor="middle" font-size="10.5" fill="#475569">RTP / WebRTC</text>
+
+            <rect x="702" y="26" width="140" height="38" rx="8" fill="#ffffff" stroke="#6ee7b7"/>
+            <text x="772" y="43" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f766e">HTTP/3 (QUIC)</text>
+            <text x="772" y="57" text-anchor="middle" font-size="10.5" fill="#475569">UDP 443 · 自建可靠</text>
+
+            <!-- 箭头 -->
+            <line x1="254" y1="64" x2="254" y2="96" stroke="#94a3b8" stroke-width="1.6"/>
+            <line x1="456" y1="64" x2="540" y2="96" stroke="#0f766e" stroke-width="1.8"/>
+            <line x1="613" y1="64" x2="613" y2="96" stroke="#0f766e" stroke-width="1.8"/>
+            <line x1="772" y1="64" x2="686" y2="96" stroke="#0f766e" stroke-width="1.8"/>
+
+            <!-- 传输层 -->
+            <rect x="20" y="96" width="840" height="68" rx="10" fill="#f8fafc" stroke="#cbd5e1"/>
+            <text x="38" y="124" font-size="12" font-weight="700" fill="#334155">传输层</text>
+            <text x="38" y="142" font-size="11" fill="#64748b">端口复用 / 分用</text>
+
+            <rect x="160" y="106" width="196" height="48" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+            <text x="258" y="126" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1d4ed8">TCP（协议号 6）</text>
+            <text x="258" y="144" text-anchor="middle" font-size="11" fill="#475569">20B+ 首部 · 建连 / 重传 / 控速</text>
+
+            <rect x="388" y="106" width="454" height="48" rx="8" fill="#ecfdf5" stroke="#34d399" stroke-width="1.8"/>
+            <text x="615" y="126" text-anchor="middle" font-size="14" font-weight="800" fill="#0f766e">UDP（协议号 17）· 极简通道</text>
+            <text x="615" y="144" text-anchor="middle" font-size="11.5" fill="#065f46">仅 8 字节首部：源端口 + 目的端口 + 长度 + 校验和（其余全部交由应用层）</text>
+
+            <!-- 箭头 -->
+            <line x1="258" y1="154" x2="360" y2="184" stroke="#94a3b8" stroke-width="1.6"/>
+            <line x1="615" y1="154" x2="520" y2="184" stroke="#0f766e" stroke-width="1.8"/>
+
+            <!-- 网络层 -->
+            <rect x="20" y="184" width="840" height="50" rx="10" fill="#fffbeb" stroke="#fde68a"/>
+            <text x="38" y="213" font-size="12" font-weight="700" fill="#b45309">网络层 IP</text>
+            <text x="460" y="205" text-anchor="middle" font-size="13" font-weight="700" fill="#92400e">主机到主机的尽最大努力交付（Best-Effort）</text>
+            <text x="460" y="223" text-anchor="middle" font-size="11.5" fill="#78350f">IP 首部 Protocol = 17 交给 UDP；不保证到达、不保证有序、可能分片</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="grid-4">
+        <div class="card t-teal">
+          <span class="card-tag">特点 1</span>
+          <h4>无连接（0 RTT）</h4>
+          <p>发包前无需三次握手，发完无需四次挥手。服务端不用为每个客户端维护连接状态表，内存开销极低。</p>
+        </div>
+        <div class="card t-amber">
+          <span class="card-tag">特点 2</span>
+          <h4>不可靠 · 不控速</h4>
+          <p>尽最大努力交付：没有序列号、ACK、超时重传，也没有流量控制和拥塞控制，网络拥塞时仍按原速率发送。</p>
+        </div>
+        <div class="card t-blue">
+          <span class="card-tag">特点 3</span>
+          <h4>面向报文</h4>
+          <p>应用层交下来多长就发多长，既不合并也不拆分，完整保留消息边界，天然没有 TCP 的“粘包/半包”问题。</p>
+        </div>
+        <div class="card t-indigo">
+          <span class="card-tag">特点 4</span>
+          <h4>轻量 · 支持一对多</h4>
+          <p>固定 8 字节首部（TCP 至少 20 字节）；因无一对一连接束缚，支持单播、广播（如 DHCP）和组播（如直播分发）。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 02 8 字节首部与校验和 ==================== -->
+    <section class="sec" id="s2">
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <h2>8 字节首部结构与伪首部校验和</h2>
+        <span class="sec-sub">HEADER &amp; CHECKSUM</span>
+      </div>
+
+      <p>UDP 首部只有 <strong>4 个字段，每个 2 字节（16 bit），合计固定 8 字节</strong>，没有任何可选扩展字段，解析速度极快。</p>
+
+      <!-- 图 2：首部与伪首部 -->
+      <div class="fig">
+        <div class="fig-bar">
+          <span class="fig-title">图 2 · UDP 报文格式（上）与 IPv4 伪首部校验和计算范围（下）</span>
+        </div>
+        <div class="fig-scroll">
+          <svg viewBox="0 0 880 340" style="min-width:650px" role="img" aria-label="UDP 8字节首部格式与12字节IPv4伪首部校验和计算图">
+            <!-- 比特标尺 -->
+            <text x="115" y="20" font-size="11" font-family="monospace" fill="#64748b">0</text>
+            <text x="455" y="20" text-anchor="middle" font-size="11" font-family="monospace" fill="#64748b">15 | 16</text>
+            <text x="795" y="20" text-anchor="end" font-size="11" font-family="monospace" fill="#64748b">31 bit</text>
+
+            <!-- 左侧大括号标签 -->
+            <text x="98" y="65" text-anchor="end" font-size="12" font-weight="700" fill="#0f766e">8 字节</text>
+            <text x="98" y="81" text-anchor="end" font-size="11" fill="#64748b">固定首部</text>
+            <line x1="106" y1="30" x2="106" y2="114" stroke="#0f766e" stroke-width="2.5"/>
+
+            <!-- 行 1：源端口 + 目的端口 -->
+            <rect x="115" y="28" width="340" height="42" fill="#ecfdf5" stroke="#34d399" stroke-width="1.4"/>
+            <text x="285" y="47" text-anchor="middle" font-size="13.5" font-weight="700" fill="#065f46">源端口号 Source Port（16 bit）</text>
+            <text x="285" y="63" text-anchor="middle" font-size="10.5" fill="#047857">可选：不需要对方回信时可填 0</text>
+
+            <rect x="455" y="28" width="340" height="42" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.4"/>
+            <text x="625" y="47" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e40af">目的端口号 Dest Port（16 bit）</text>
+            <text x="625" y="63" text-anchor="middle" font-size="10.5" fill="#1d4ed8">必填：接收主机据此分用给目标进程</text>
+
+            <!-- 行 2：长度 + 校验和 -->
+            <rect x="115" y="70" width="340" height="44" fill="#eef2ff" stroke="#818cf8" stroke-width="1.4"/>
+            <text x="285" y="90" text-anchor="middle" font-size="13.5" font-weight="700" fill="#3730a3">UDP 长度 Length（16 bit）</text>
+            <text x="285" y="106" text-anchor="middle" font-size="10.5" fill="#4338ca">首部 + 数据总字节数（最小 8，最大 65535）</text>
+
+            <rect x="455" y="70" width="340" height="44" fill="#fffbeb" stroke="#fbbf24" stroke-width="1.4"/>
+            <text x="625" y="90" text-anchor="middle" font-size="13.5" font-weight="700" fill="#92400e">校验和 Checksum（16 bit）</text>
+            <text x="625" y="106" text-anchor="middle" font-size="10.5" fill="#b45309">IPv4 可选（0=未算），IPv6 强制必填</text>
+
+            <!-- 行 3：数据 -->
+            <rect x="115" y="114" width="680" height="36" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="5 3"/>
+            <text x="455" y="137" text-anchor="middle" font-size="13" font-weight="600" fill="#475569">应用层数据 Payload（0 ~ 65507 字节，受 IPv4 总长 65535 - 20 IP - 8 UDP 限制）</text>
+
+            <!-- 分隔标题 -->
+            <text x="455" y="178" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">▼ 校验和计算：把「12 字节 IPv4 伪首部」临时拼在最前面一起做 16 位反码求和 ▼</text>
+
+            <!-- 伪首部框 -->
+            <rect x="45" y="192" width="290" height="106" rx="8" fill="#fff1f2" stroke="#fda4af" stroke-dasharray="6 3" stroke-width="1.5"/>
+            <text x="190" y="212" text-anchor="middle" font-size="12" font-weight="700" fill="#be123c">12B 伪首部（不发送，仅临时参与计算）</text>
+            <rect x="58" y="220" width="130" height="28" rx="4" fill="#ffffff" stroke="#fecdd3"/>
+            <text x="123" y="238" text-anchor="middle" font-size="11" fill="#881337">源 IP 地址（4B）</text>
+            <rect x="194" y="220" width="128" height="28" rx="4" fill="#ffffff" stroke="#fecdd3"/>
+            <text x="258" y="238" text-anchor="middle" font-size="11" fill="#881337">目的 IP 地址（4B）</text>
+            <rect x="58" y="254" width="60" height="28" rx="4" fill="#ffffff" stroke="#fecdd3"/>
+            <text x="88" y="272" text-anchor="middle" font-size="10.5" fill="#881337">0 (1B)</text>
+            <rect x="124" y="254" width="84" height="28" rx="4" fill="#ffffff" stroke="#fecdd3"/>
+            <text x="166" y="272" text-anchor="middle" font-size="10.5" fill="#881337">协议=17 (1B)</text>
+            <rect x="214" y="254" width="108" height="28" rx="4" fill="#ffffff" stroke="#fecdd3"/>
+            <text x="268" y="272" text-anchor="middle" font-size="10.5" fill="#881337">UDP 长度 (2B)</text>
+
+            <!-- 加号 -->
+            <text x="352" y="251" text-anchor="middle" font-size="18" font-weight="800" fill="#64748b">+</text>
+
+            <!-- UDP 首部 -->
+            <rect x="370" y="192" width="165" height="106" rx="8" fill="#ecfdf5" stroke="#34d399" stroke-width="1.4"/>
+            <text x="452" y="222" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">8B UDP 首部</text>
+            <text x="452" y="246" text-anchor="middle" font-size="11" fill="#047857">源端口 / 目的端口</text>
+            <text x="452" y="266" text-anchor="middle" font-size="11" fill="#047857">UDP 长度</text>
+            <text x="452" y="284" text-anchor="middle" font-size="10.5" fill="#0f766e">（计算时校验和先置 0）</text>
+
+            <!-- 加号 -->
+            <text x="552" y="251" text-anchor="middle" font-size="18" font-weight="800" fill="#64748b">+</text>
+
+            <!-- 数据 + 补齐 -->
+            <rect x="570" y="192" width="265" height="106" rx="8" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+            <text x="702" y="222" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">UDP 数据部分</text>
+            <text x="702" y="246" text-anchor="middle" font-size="11" fill="#475569">按每 16 bit（2 字节）分组相加</text>
+            <rect x="594" y="260" width="216" height="26" rx="5" fill="#fffbeb" stroke="#fde68a"/>
+            <text x="702" y="277" text-anchor="middle" font-size="10.5" fill="#92400e">若总字节为奇数，末尾临时补 1 字节 0x00</text>
+
+            <!-- 底部总结 -->
+            <text x="440" y="324" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f766e">反码求和取反填入首部 → 接收端连同伪首部一起再算一次，结果全 1（0xFFFF）则无差错，否则直接静默丢弃</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <b class="ct">为什么必须加「伪首部」？</b>
+        如果不把源/目的 IP 拉进来一起算校验和，一旦路由器比特翻转把 IP 地址改错了、报文送到了错误的主机，但目标主机恰好也有同端口号进程，UDP 自己就发现不了。加入伪首部可同时校验<strong>数据有没有坏</strong>以及<strong>是不是发给本机 IP 的</strong>。
+      </div>
+      <ul class="clean">
+        <li><strong>IPv4 vs IPv6 区别</strong>：IPv4 下校验和可选（填 <code class="ic">0x0000</code> 表示关闭校验；若算出来的校验和本身就是 <code class="ic">0x0000</code>，必须改填 <code class="ic">0xFFFF</code> 以作区分）。<strong>IPv6 首部去掉了 IP 校验和，因此 IPv6 下 UDP 校验和强制开启。</strong></li>
+        <li><strong>发现错误怎么处理</strong>：UDP <strong>不会</strong>通知发送方重传，直接把损坏的报文<strong>静默丢弃</strong>（或经配置交给应用层但附带错误标志）。</li>
+      </ul>
+    </section>
+
+    <!-- ==================== 03 面向报文与分片丢包边界 ==================== -->
+    <section class="sec" id="s3">
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <h2>面向报文、MTU 与 IP 分片边界</h2>
+        <span class="sec-sub">MESSAGE BOUNDARY &amp; MTU</span>
+      </div>
+
+      <p>理解 UDP 工程避坑的关键，在于看清两件事：<strong>① 应用层视角下“一次发 = 一次收”的完整消息边界</strong>；<strong>② 网络层视角下超过 MTU 会触发 IP 分片，放大大包丢包率</strong>。</p>
+
+      <!-- 图 3：面向报文 vs 字节流 + MTU -->
+      <div class="fig">
+        <div class="fig-bar">
+          <span class="fig-title">图 3 · 面向报文（无粘包但会截断）与以太网 1472B 防分片边界</span>
+        </div>
+        <div class="fig-scroll">
+          <svg viewBox="0 0 880 330" style="min-width:650px" role="img" aria-label="UDP面向报文与TCP面向字节流对比，以及MTU 1500字节与1472字节安全载荷拆解图">
+            <!-- 上半部分：左 UDP，右 TCP -->
+            <rect x="20" y="12" width="415" height="146" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>
+            <text x="36" y="34" font-size="13" font-weight="700" fill="#065f46">UDP · 面向报文（独立信封，保留边界）</text>
+
+            <rect x="36" y="48" width="98" height="28" rx="6" fill="#ffffff" stroke="#34d399"/>
+            <text x="85" y="66" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f766e">send("Hi")</text>
+            <rect x="36" y="84" width="98" height="28" rx="6" fill="#ffffff" stroke="#34d399"/>
+            <text x="85" y="102" text-anchor="middle" font-size="11.5" font-weight="600" fill="#0f766e">send("UDP")</text>
+
+            <line x1="134" y1="62" x2="178" y2="62" stroke="#0f766e" stroke-width="1.6"/>
+            <line x1="134" y1="98" x2="178" y2="98" stroke="#0f766e" stroke-width="1.6"/>
+
+            <rect x="180" y="48" width="110" height="28" rx="6" fill="#0f766e"/>
+            <text x="235" y="66" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">[8B] Hi</text>
+            <rect x="180" y="84" width="110" height="28" rx="6" fill="#0284c7"/>
+            <text x="235" y="102" text-anchor="middle" font-size="11.5" font-weight="700" fill="#ffffff">[8B] UDP</text>
+
+            <line x1="290" y1="62" x2="322" y2="62" stroke="#0f766e" stroke-width="1.6"/>
+            <line x1="290" y1="98" x2="322" y2="98" stroke="#0284c7" stroke-width="1.6"/>
+
+            <rect x="324" y="48" width="96" height="28" rx="6" fill="#ffffff" stroke="#34d399"/>
+            <text x="372" y="66" text-anchor="middle" font-size="11" font-weight="600" fill="#065f46">recv → "Hi"</text>
+            <rect x="324" y="84" width="96" height="28" rx="6" fill="#ffffff" stroke="#60a5fa"/>
+            <text x="372" y="102" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">recv → "UDP"</text>
+
+            <text x="36" y="142" font-size="11" font-weight="600" fill="#047857">✓ 天然无粘包，但若 recv 缓冲区小于报文长度，多余字节会被直接截断丢弃！</text>
+
+            <!-- 右 TCP -->
+            <rect x="448" y="12" width="412" height="146" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
+            <text x="464" y="34" font-size="13" font-weight="700" fill="#1e40af">TCP · 面向字节流（水管流水，无消息边界）</text>
+
+            <rect x="464" y="48" width="96" height="28" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+            <text x="512" y="66" text-anchor="middle" font-size="11.5" fill="#1d4ed8">send("Hi")</text>
+            <rect x="464" y="84" width="96" height="28" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+            <text x="512" y="102" text-anchor="middle" font-size="11.5" fill="#1d4ed8">send("UDP")</text>
+
+            <line x1="560" y1="62" x2="594" y2="78" stroke="#2563eb" stroke-width="1.6"/>
+            <line x1="560" y1="98" x2="594" y2="82" stroke="#2563eb" stroke-width="1.6"/>
+
+            <rect x="596" y="60" width="128" height="40" rx="20" fill="#2563eb"/>
+            <text x="660" y="85" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">H i U D P ...</text>
+
+            <line x1="724" y1="80" x2="752" y2="80" stroke="#2563eb" stroke-width="1.6"/>
+            <rect x="754" y="54" width="92" height="52" rx="6" fill="#ffffff" stroke="#93c5fd"/>
+            <text x="800" y="76" text-anchor="middle" font-size="11" font-weight="600" fill="#1e40af">可能一次读到</text>
+            <text x="800" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">"HiUD" + "P"</text>
+
+            <text x="464" y="142" font-size="11" fill="#1e40af">应用层必须自己设计长度前缀 / 分隔符来拆包（按 MSS 自动分段）</text>
+
+            <!-- 下半部分：MTU 与 1472B -->
+            <rect x="20" y="176" width="840" height="142" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="38" y="200" font-size="13" font-weight="700" fill="#1e293b">以太网 MTU = 1500 字节时的单包预算（UDP 没有 MSS 协商，全靠应用层主动控制包长）</text>
+
+            <!-- 比例条 -->
+            <rect x="38" y="214" width="96" height="40" rx="6" fill="#fef3c7" stroke="#f59e0b"/>
+            <text x="86" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="#92400e">IP 首部</text>
+            <text x="86" y="247" text-anchor="middle" font-size="10.5" fill="#b45309">20 B</text>
+
+            <rect x="138" y="214" width="82" height="40" rx="6" fill="#d1fae5" stroke="#10b981"/>
+            <text x="179" y="232" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">UDP 首部</text>
+            <text x="179" y="247" text-anchor="middle" font-size="10.5" fill="#047857">8 B</text>
+
+            <rect x="224" y="214" width="618" height="40" rx="6" fill="#dbeafe" stroke="#3b82f6"/>
+            <text x="533" y="232" text-anchor="middle" font-size="13" font-weight="800" fill="#1e3a8a">UDP 安全应用载荷 ≤ 1472 字节（局域网 / 以太网不分片上限）</text>
+            <text x="533" y="248" text-anchor="middle" font-size="11" fill="#1d4ed8">公网更保守值：≤ 548 B（最小重组缓冲 576 - 20 - 8）或 ≤ 1200 B（QUIC 常用初始值）</text>
+
+            <!-- 警告条 -->
+            <rect x="38" y="266" width="804" height="38" rx="8" fill="#fff1f2" stroke="#fecdd3"/>
+            <text x="52" y="289" font-size="12" font-weight="600" fill="#be123c">⚠ 为什么单包超过 1472B 很危险？UDP 不会自己分段，会交给 IP 层切片；只要丢失其中任意 1 片，整个 UDP 数据报就无法重组、全部作废！</text>
+          </svg>
+        </div>
+      </div>
+
+      <div class="formula-bar">
+        <span>局域网安全载荷 = 1500 - 20 - 8 = 1472 B　|　公网保守载荷 = 576 - 20 - 8 = 548 B</span>
+        <span class="note">理论最大载荷 65507 B，但工程上强烈避免触发 IP 分片</span>
+      </div>
+    </section>
+
+    <!-- ==================== 04 UDP Socket 开发流程图 ==================== -->
+    <section class="sec" id="s4">
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2>UDP Socket 开发流程图与 Python 精简示例</h2>
+        <span class="sec-sub">SOCKET FLOW &amp; PYTHON</span>
+      </div>
+
+      <p>对照 <a href="./tcp-flow-chart.html">TCP 开发流程图</a>，UDP 砍掉了 <code class="ic">listen()</code>、<code class="ic">accept()</code> 和强制的 <code class="ic">connect()</code>：服务端只开<strong>一个套接字</strong>就能同时处理成千上万个客户端的数据报，每次收包时直接拿到对方的 <code class="ic">(IP, Port)</code> 再原路回发。</p>
+
+      <!-- 图 4：双泳道 Socket 开发流程图 -->
+      <div class="fig">
+        <div class="fig-bar">
+          <span class="fig-title">图 4 · UDP Socket 开发双泳道流程图（服务端 ↔ 客户端）</span>
+          <div class="zoom" id="flowZoom">
+            <button type="button" data-zoom="fit">适应屏幕</button>
+            <button type="button" data-zoom="780" class="active">100%</button>
+            <button type="button" data-zoom="1060">135%</button>
+          </div>
+        </div>
+        <div class="fig-scroll">
+          <svg id="flowSvg" viewBox="0 0 1080 650" style="min-width:780px" role="img" aria-label="UDP 服务端与客户端 Socket API 双泳道收发流程图">
+            <defs>
+              <marker id="arrD" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#64748b"/>
+              </marker>
+              <marker id="arrL" markerWidth="9" markerHeight="8" refX="1.5" refY="4" orient="auto">
+                <path d="M9,0 L0,4 L9,8 Z" fill="#0f766e"/>
+              </marker>
+              <marker id="arrR" markerWidth="9" markerHeight="8" refX="7.5" refY="4" orient="auto">
+                <path d="M0,0 L9,4 L0,8 Z" fill="#1d4ed8"/>
+              </marker>
+            </defs>
+
+            <!-- 左右泳道 -->
+            <rect x="26" y="18" width="380" height="612" rx="14" fill="#eff6ff" stroke="#bfdbfe"/>
+            <text x="216" y="48" text-anchor="middle" font-size="14.5" font-weight="800" fill="#1e40af">服务端 Server（固定监听端口）</text>
+
+            <rect x="674" y="18" width="380" height="612" rx="14" fill="#ecfdf5" stroke="#a7f3d0"/>
+            <text x="864" y="48" text-anchor="middle" font-size="14.5" font-weight="800" fill="#065f46">客户端 Client（无需建连，直接发包）</text>
+
+            <!-- 中间通道标注 -->
+            <rect x="434" y="18" width="212" height="36" rx="18" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="540" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#475569">无握手 · 无状态机 · 直接收发</text>
+
+            <!-- ========== 服务端节点 ========== -->
+            <!-- 1. socket() -->
+            <rect x="56" y="74" width="320" height="66" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+            <rect x="56" y="84" width="4" height="46" rx="2" fill="#1d4ed8"/>
+            <text x="74" y="100" font-size="14.5" font-weight="700" fill="#1e293b">1. socket(AF_INET, SOCK_DGRAM)</text>
+            <text x="74" y="122" font-size="11.5" fill="#475569">创建 UDP 套接字（无发送缓冲区队列，仅收缓冲）</text>
+            <line x1="216" y1="140" x2="216" y2="174" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrD)"/>
+
+            <!-- 2. bind() -->
+            <rect x="56" y="178" width="320" height="72" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+            <rect x="56" y="188" width="4" height="52" rx="2" fill="#1d4ed8"/>
+            <text x="74" y="204" font-size="14.5" font-weight="700" fill="#1e293b">2. bind(('0.0.0.0', 9000))</text>
+            <text x="74" y="224" font-size="11.5" fill="#475569">显式绑定固定端口，否则客户端不知往哪发</text>
+            <rect x="74" y="230" width="178" height="16" rx="8" fill="#eff6ff"/>
+            <text x="163" y="242" text-anchor="middle" font-size="10" font-weight="600" fill="#1d4ed8">无需 listen() · 无需 accept()</text>
+            <!-- 坑 ① -->
+            <circle cx="364" cy="192" r="11" fill="#fffbeb" stroke="#f59e0b"/>
+            <text x="364" y="196" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">1</text>
+            <line x1="216" y1="250" x2="216" y2="288" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrD)"/>
+
+            <!-- 3. recvfrom() -->
+            <rect x="56" y="292" width="320" height="84" rx="10" fill="#ffffff" stroke="#1d4ed8" stroke-width="1.6"/>
+            <rect x="56" y="302" width="4" height="64" rx="2" fill="#1d4ed8"/>
+            <text x="74" y="318" font-size="14.5" font-weight="700" fill="#1e293b">3. data, addr = recvfrom(2048)</text>
+            <text x="74" y="338" font-size="11.5" fill="#475569">阻塞等待任意客户端发来的完整数据报</text>
+            <text x="74" y="357" font-size="11.5" font-weight="600" fill="#1d4ed8">同时取出对方地址 addr = (client_ip, port)</text>
+            <!-- 坑 ② -->
+            <circle cx="364" cy="306" r="11" fill="#fffbeb" stroke="#f59e0b"/>
+            <text x="364" y="310" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">2</text>
+            <line x1="216" y1="376" x2="216" y2="418" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrD)"/>
+
+            <!-- 4. sendto() -->
+            <rect x="56" y="422" width="320" height="74" rx="10" fill="#ffffff" stroke="#93c5fd"/>
+            <rect x="56" y="432" width="4" height="54" rx="2" fill="#1d4ed8"/>
+            <text x="74" y="448" font-size="14.5" font-weight="700" fill="#1e293b">4. sendto(reply, addr)</text>
+            <text x="74" y="468" font-size="11.5" fill="#475569">把响应发回刚才收到的 addr，然后循环继续收</text>
+            <text x="74" y="484" font-size="10.5" fill="#64748b">单 socket 可依次服务 N 个不同客户端</text>
+            <!-- 循环虚线 -->
+            <path d="M56 460 L38 460 L38 334 L52 334" fill="none" stroke="#1d4ed8" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrR)"/>
+            <line x1="216" y1="496" x2="216" y2="536" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrD)"/>
+
+            <!-- 5. close() -->
+            <rect x="56" y="540" width="320" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="74" y="566" font-size="14.5" font-weight="700" fill="#334155">5. close()</text>
+            <text x="74" y="586" font-size="11.5" fill="#64748b">直接释放本地 fd，无四次挥手、无 TIME_WAIT</text>
+
+            <!-- ========== 客户端节点 ========== -->
+            <!-- 1. socket() -->
+            <rect x="704" y="74" width="320" height="66" rx="10" fill="#ffffff" stroke="#6ee7b7"/>
+            <rect x="704" y="84" width="4" height="46" rx="2" fill="#0f766e"/>
+            <text x="722" y="100" font-size="14.5" font-weight="700" fill="#1e293b">1. socket(AF_INET, SOCK_DGRAM)</text>
+            <text x="722" y="122" font-size="11.5" fill="#475569">创建 UDP 套接字（通常不调用 bind）</text>
+            <line x1="864" y1="140" x2="864" y2="178" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrD)"/>
+
+            <!-- 可选 connect -->
+            <rect x="704" y="182" width="320" height="68" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-dasharray="5 3"/>
+            <text x="722" y="206" font-size="13.5" font-weight="700" fill="#334155">（可选）connect((server_ip, 9000))</text>
+            <text x="722" y="226" font-size="11" fill="#475569">不发任何握手包！仅在内核登记固定对端，</text>
+            <text x="722" y="241" font-size="11" fill="#475569">之后可用 send/recv 且能收到 ICMP 端口不可达错</text>
+            <!-- 坑 ③ -->
+            <circle cx="1012" cy="196" r="11" fill="#fffbeb" stroke="#f59e0b"/>
+            <text x="1012" y="200" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">3</text>
+            <line x1="864" y1="250" x2="864" y2="288" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrD)"/>
+
+            <!-- 2. sendto() -->
+            <rect x="704" y="292" width="320" height="84" rx="10" fill="#ffffff" stroke="#0f766e" stroke-width="1.6"/>
+            <rect x="704" y="302" width="4" height="64" rx="2" fill="#0f766e"/>
+            <text x="722" y="318" font-size="14.5" font-weight="700" fill="#1e293b">2. sendto(b'ping', (ip, 9000))</text>
+            <text x="722" y="338" font-size="11.5" fill="#475569">首次调用时内核自动分配随机临时端口</text>
+            <text x="722" y="357" font-size="11.5" font-weight="600" fill="#0f766e">立刻构造 8B 首部 + 数据发出，返回仅代表交给了网卡</text>
+            <!-- 坑 ④ -->
+            <circle cx="1012" cy="306" r="11" fill="#fffbeb" stroke="#f59e0b"/>
+            <text x="1012" y="310" text-anchor="middle" font-size="11" font-weight="800" fill="#b45309">4</text>
+            <line x1="864" y1="376" x2="864" y2="418" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrD)"/>
+
+            <!-- 3. recvfrom() -->
+            <rect x="704" y="422" width="320" height="74" rx="10" fill="#ffffff" stroke="#6ee7b7"/>
+            <rect x="704" y="432" width="4" height="54" rx="2" fill="#0f766e"/>
+            <text x="722" y="448" font-size="14.5" font-weight="700" fill="#1e293b">3. data, _ = recvfrom(2048)</text>
+            <text x="722" y="468" font-size="11.5" fill="#475569">阻塞等待回包（务必设 settimeout 防丢包永久卡死）</text>
+            <text x="722" y="484" font-size="10.5" fill="#0f766e">若超时未收到，由应用层决定重发或报错</text>
+            <line x1="864" y1="496" x2="864" y2="536" stroke="#64748b" stroke-width="1.6" marker-end="url(#arrD)"/>
+
+            <!-- 4. close() -->
+            <rect x="704" y="540" width="320" height="62" rx="10" fill="#ffffff" stroke="#cbd5e1"/>
+            <text x="722" y="566" font-size="14.5" font-weight="700" fill="#334155">4. close()</text>
+            <text x="722" y="586" font-size="11.5" fill="#64748b">静默关闭，对端不会收到任何 FIN 通知</text>
+
+            <!-- ========== 中间报文交互箭头 ========== -->
+            <!-- 请求包：右 → 左 -->
+            <line x1="704" y1="334" x2="380" y2="334" stroke="#0f766e" stroke-width="2.4" marker-end="url(#arrL)"/>
+            <rect x="444" y="302" width="192" height="24" rx="6" fill="#ecfdf5" stroke="#6ee7b7"/>
+            <text x="540" y="318" text-anchor="middle" font-size="11.5" font-weight="700" fill="#065f46">请求 UDP 数据报（0 RTT）</text>
+            <text x="540" y="352" text-anchor="middle" font-size="10.5" fill="#64748b">携带客户端临时端口</text>
+
+            <!-- 响应包：左 → 右 -->
+            <line x1="376" y1="458" x2="700" y2="458" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#arrR)"/>
+            <rect x="444" y="426" width="192" height="24" rx="6" fill="#eff6ff" stroke="#93c5fd"/>
+            <text x="540" y="442" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e40af">响应 UDP 数据报（按 addr 回发）</text>
+            <text x="540" y="476" text-anchor="middle" font-size="10.5" fill="#64748b">可能丢包、乱序或重复</text>
+          </svg>
+        </div>
+        <p class="fig-cap">提示：UDP 是无状态的，不存在 TCP 的 <code class="ic">SYN_SENT / ESTABLISHED / TIME_WAIT</code> 等 11 个内核状态；图中 ①–④ 对应下方 4 个实战高频坑。</p>
+      </div>
+
+      <h3>Python 风格极简示例（对照上图一步步看）</h3>
+      <div class="code-grid">
+        <div class="codeblock">
+          <div class="cb-head">
+            <span>服务端 · udp_server.py</span>
+            <div>
+              <span class="cb-lang">Python</span>
+              <button class="cb-copy" type="button">复制</button>
+            </div>
+          </div>
+          <pre><code><span class="kw">import</span> socket
+
+<span class="cm"># 1. 创建 UDP 套接字：SOCK_DGRAM 代表“数据报”（TCP 才是 SOCK_STREAM）</span>
+sock = socket.<span class="fn">socket</span>(socket.AF_INET, socket.SOCK_DGRAM)
+
+<span class="cm"># 2. 服务端必须显式 bind 固定端口；不需要 listen() 和 accept()</span>
+sock.<span class="fn">bind</span>((<span class="st">"0.0.0.0"</span>, <span class="nu">9000</span>))
+
+<span class="kw">while True</span>:
+    <span class="cm"># 3. 阻塞收一个完整报文：buf 设 2048(>MTU) 防止单包被静默截断</span>
+    <span class="cm">#    返回 (报文内容, 对端地址)，因为无连接，必须靠 addr 知道谁发的</span>
+    data, client_addr = sock.<span class="fn">recvfrom</span>(<span class="nu">2048</span>)
+
+    <span class="cm"># 4. 按收到的 client_addr 原路回发；同一个 sock 可服务所有客户端</span>
+    sock.<span class="fn">sendto</span>(<span class="st">b"ACK:"</span> + data, client_addr)</code></pre>
+        </div>
+
+        <div class="codeblock">
+          <div class="cb-head">
+            <span>客户端 · udp_client.py</span>
+            <div>
+              <span class="cb-lang">Python</span>
+              <button class="cb-copy" type="button">复制</button>
+            </div>
+          </div>
+          <pre><code><span class="kw">import</span> socket
+
+<span class="cm"># 1. 客户端无需 bind：首次 sendto 时内核自动分配一个随机临时端口</span>
+sock = socket.<span class="fn">socket</span>(socket.AF_INET, socket.SOCK_DGRAM)
+
+<span class="cm"># 2. 必须设超时！UDP 丢包不会报错，不设超时 recvfrom 会永久卡死</span>
+sock.<span class="fn">settimeout</span>(<span class="nu">2.0</span>)
+
+<span class="cm"># 3. 直接发包（0 握手）；返回成功只代表交给了内核/网卡，不代表对方收到</span>
+sock.<span class="fn">sendto</span>(<span class="st">b"hello udp"</span>, (<span class="st">"127.0.0.1"</span>, <span class="nu">9000</span>))
+
+<span class="kw">try</span>:
+    reply, _ = sock.<span class="fn">recvfrom</span>(<span class="nu">2048</span>)  <span class="cm"># 阻塞等待回包</span>
+    <span class="fn">print</span>(reply.<span class="fn">decode</span>())
+<span class="kw">except</span> socket.timeout:
+    <span class="cm"># 超时说明请求或响应可能丢了，由应用层决定是否重发</span>
+    <span class="fn">print</span>(<span class="st">"超时未收到回包，可触发应用层重传"</span>)
+<span class="kw">finally</span>:
+    sock.<span class="fn">close</span>()  <span class="cm"># 直接销毁本地 fd，不会向服务端发任何断连报文</span></code></pre>
+        </div>
+      </div>
+
+      <h3>实战 4 个高频坑（对应图中 ①–④）</h3>
+      <div class="pits">
+        <div class="pit">
+          <div class="pit-n">1</div>
+          <div>
+            <h4>服务端单 Socket 即可服务全部客户端</h4>
+            <p>TCP 每次 <code class="ic">accept()</code> 都产生新 fd，而 UDP 全程只有 1 个 fd。高并发下要注意及时从内核接收缓冲区取走数据，否则缓冲区满后新包直接被内核静默丢弃。</p>
+          </div>
+        </div>
+        <div class="pit">
+          <div class="pit-n">2</div>
+          <div>
+            <h4><code class="ic">recvfrom(n)</code> 缓冲区不够大时会被静默截断</h4>
+            <p>对方发来 1000B，如果你只写 <code class="ic">recvfrom(256)</code>，剩下的 744B <strong>不会留在缓冲区里等下次读</strong>，而是立刻被内核丢弃（Windows 上还会直接抛 <code class="ic">WSAEMSGSIZE</code> 异常）。</p>
+          </div>
+        </div>
+        <div class="pit">
+          <div class="pit-n">3</div>
+          <div>
+            <h4>UDP 也能调 <code class="ic">connect()</code>，但它不是握手</h4>
+            <p>已连接 UDP 仅在本地内核绑定目标 IP:Port，不发任何包。好处：① 可以直接用 <code class="ic">send()/recv()</code> 并过滤掉其他地址发来的杂包；② 目标端口未监听时，能感知对端返回的 <strong>ICMP Port Unreachable</strong> 错（未连接 UDP 默认收不到该异步错误）。</p>
+          </div>
+        </div>
+        <div class="pit">
+          <div class="pit-n">4</div>
+          <div>
+            <h4><code class="ic">sendto()</code> 成功 ≠ 对方收到</h4>
+            <p>UDP 没有 TCP 的发送重传缓冲区，数据报交给底层发送后即从内核释放。哪怕服务端根本没启动，未连接 UDP 的 <code class="ic">sendto()</code> 依然返回成功；因此客户端读回包<strong>必须配超时</strong>。</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 05 TCP vs UDP 核心对比与选型 ==================== -->
+    <section class="sec" id="s5">
+      <div class="sec-head">
+        <span class="sec-num">05</span>
+        <h2>TCP vs UDP 核心对比与典型场景</h2>
+        <span class="sec-sub">COMPARISON &amp; USE CASES</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>维度</th>
+              <th>UDP（RFC 768）</th>
+              <th>TCP（RFC 9293）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>连接性</strong></td>
+              <td><span class="badge b-teal">无连接</span> 0 RTT，首包即可带数据</td>
+              <td><span class="badge b-blue">面向连接</span> 三次握手建连、四次挥手断开</td>
+            </tr>
+            <tr>
+              <td><strong>可靠性</strong></td>
+              <td>尽最大努力交付（可能丢包、乱序、重复）</td>
+              <td>可靠交付（序号 + ACK + 超时/快速重传）</td>
+            </tr>
+            <tr>
+              <td><strong>数据边界</strong></td>
+              <td><strong>面向报文</strong>：保留消息边界，无粘包，需防截断</td>
+              <td><strong>面向字节流</strong>：无边界，应用层需自行拆包</td>
+            </tr>
+            <tr>
+              <td><strong>首部开销</strong></td>
+              <td>固定 <strong>8 字节</strong></td>
+              <td>最小 <strong>20 字节</strong>（带选项最多 60 字节）</td>
+            </tr>
+            <tr>
+              <td><strong>流控 / 拥塞控制</strong></td>
+              <td>无（弱网/拥塞时发包节奏恒定，可能挤占带宽）</td>
+              <td>有（滑动窗口流控 + 慢启动/拥塞避免等）</td>
+            </tr>
+            <tr>
+              <td><strong>通信模式</strong></td>
+              <td>单播、广播、组播（支持一对多 / 多对多）</td>
+              <td>仅支持点对点单播（一对一）</td>
+            </tr>
+            <tr>
+              <td><strong>适用核心诉求</strong></td>
+              <td><strong>低延迟 / 实时性 / 短请求 / 广播 / 自研可靠层</strong></td>
+              <td><strong>强一致 / 完整有序 / 文件与事务数据</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>什么时候选 UDP？典型协议与业务速览</h3>
+      <div class="grid-3">
+        <div class="card t-teal">
+          <span class="card-tag">一问一答短请求</span>
+          <h4>DNS / DHCP / NTP</h4>
+          <p>一次查询一包搞定，若用 TCP 三次握手耗时比查询本身还长；DNS 超过 512B（或 EDNS 上限）及主从区域传送时才会自动切回 TCP。</p>
+        </div>
+        <div class="card t-blue">
+          <span class="card-tag">宁丢勿卡实时流</span>
+          <h4>音视频通话 / 直播 / 网游</h4>
+          <p>WebRTC、RTP、FPS/MOBA 同步：旧帧过期就毫无价值，TCP 丢包重传会卡住后续新帧（队头阻塞），UDP 允许少量花屏但保证实时流畅。</p>
+        </div>
+        <div class="card t-indigo">
+          <span class="card-tag">自定义传输底座</span>
+          <h4>HTTP/3 (QUIC) / KCP / VPN</h4>
+          <p>利用 UDP 绕过操作系统僵化的 TCP 内核协议栈，在用户态灵活实现 0/1-RTT 建连、多路复用无队头阻塞和弱网快速重传。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 06 应用层如何实现可靠 UDP ==================== -->
+    <section class="sec" id="s6">
+      <div class="sec-head">
+        <span class="sec-num">06</span>
+        <h2>如何基于 UDP 实现可靠传输（QUIC / KCP 思路）</h2>
+        <span class="sec-sub">RELIABLE UDP</span>
+      </div>
+
+      <p>面试高频题：<strong>“既然要可靠，为什么 QUIC（HTTP/3）和游戏引擎 KCP 不直接用 TCP，而要在 UDP 上自己造轮子？”</strong>核心原因有三点：① 操作系统内核的 TCP 演进极慢，且中间防火墙/NAT 只认传统 TCP 形态（协议僵化）；② TCP 存在<strong>传输层队头阻塞</strong>（1 个包丢了，整条连接上所有并发流都得停下来等重传）；③ 手机从 Wi-Fi 切到 5G 时 IP 改变，TCP 四元组断链重连，而用户态 UDP 协议可用 <strong>Connection ID</strong> 无缝迁移连接。</p>
+
+      <!-- 图 5：TCP+TLS vs UDP+QUIC/KCP -->
+      <div class="fig">
+        <div class="fig-bar">
+          <span class="fig-title">图 5 · 为什么现代可靠传输往「UDP + 用户态可靠层」演进</span>
+        </div>
+        <div class="fig-scroll">
+          <svg viewBox="0 0 880 264" style="min-width:640px" role="img" aria-label="传统 TCP+TLS 与基于 UDP 的 QUIC/KCP 架构对比图">
+            <!-- 左侧：传统方案 -->
+            <rect x="20" y="14" width="388" height="236" rx="12" fill="#f8fafc" stroke="#cbd5e1"/>
+            <text x="214" y="39" text-anchor="middle" font-size="13.5" font-weight="800" fill="#334155">传统路径：HTTP/2 + TLS + TCP（内核态固定）</text>
+
+            <rect x="44" y="54" width="340" height="38" rx="8" fill="#ffffff" stroke="#94a3b8"/>
+            <text x="214" y="78" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">HTTP/2 多路复用（多个 Stream 挤在一条 TCP 里）</text>
+
+            <rect x="44" y="102" width="340" height="36" rx="8" fill="#fffbeb" stroke="#fcd34d"/>
+            <text x="214" y="125" text-anchor="middle" font-size="12" font-weight="600" fill="#92400e">TLS 1.2/1.3 加密（与 TCP 握手串行：2~3 RTT）</text>
+
+            <rect x="44" y="148" width="340" height="44" rx="8" fill="#eff6ff" stroke="#93c5fd"/>
+            <text x="214" y="168" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1d4ed8">内核 TCP（可靠 / 有序 / 拥塞控制）</text>
+            <text x="214" y="184" text-anchor="middle" font-size="10.5" fill="#1e40af">任一分片丢失 → 整条连接卡顿（队头阻塞）</text>
+
+            <text x="214" y="216" text-anchor="middle" font-size="11.5" font-weight="600" fill="#be123c">痛点：切网断连 · 队头阻塞 · 算法升级依赖 OS 内核</text>
+            <text x="214" y="234" text-anchor="middle" font-size="11" fill="#64748b">四元组 (源IP, 源端口, 目的IP, 目的端口) 绑定连接</text>
+
+            <!-- 中间箭头 -->
+            <text x="440" y="128" text-anchor="middle" font-size="22" font-weight="800" fill="#0f766e">→</text>
+            <text x="440" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">能力上移</text>
+
+            <!-- 右侧：UDP + 应用层可靠 -->
+            <rect x="472" y="14" width="388" height="236" rx="12" fill="#ecfdf5" stroke="#6ee7b7"/>
+            <text x="666" y="39" text-anchor="middle" font-size="13.5" font-weight="800" fill="#065f46">现代路径：HTTP/3 + QUIC / KCP + UDP</text>
+
+            <rect x="496" y="54" width="340" height="38" rx="8" fill="#ffffff" stroke="#34d399"/>
+            <text x="666" y="78" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">应用层业务（独立 Stream 1 / Stream 2 / Stream 3）</text>
+
+            <rect x="496" y="102" width="340" height="54" rx="8" fill="#0f766e"/>
+            <text x="666" y="123" text-anchor="middle" font-size="12.5" font-weight="800" fill="#ffffff">用户态可靠层（QUIC / KCP）</text>
+            <text x="666" y="143" text-anchor="middle" font-size="11" fill="#ccfbf1">序号+ACK+重传 · 独立流无阻塞 · 0/1-RTT · Conn ID</text>
+
+            <rect x="496" y="166" width="340" height="28" rx="8" fill="#d1fae5" stroke="#34d399"/>
+            <text x="666" y="185" text-anchor="middle" font-size="12" font-weight="700" fill="#065f46">内核 UDP（仅作高速无状态转发通道）</text>
+
+            <text x="666" y="216" text-anchor="middle" font-size="11.5" font-weight="700" fill="#047857">优势：随 App 热更新算法 · 弱网快重传 · Wi-Fi/5G 无缝切换</text>
+            <text x="666" y="234" text-anchor="middle" font-size="11" fill="#065f46">单流丢包只影响该流本身，其余流照常交付</text>
+          </svg>
+        </div>
+      </div>
+
+      <h3>面试答法：应用层补齐可靠性的 4 块积木</h3>
+      <div class="grid-4">
+        <div class="card t-teal">
+          <span class="card-tag">积木 1 · 编号</span>
+          <h4>序列号 + 确认 ACK</h4>
+          <p>在应用层自定义包头加上 <code class="ic">seq / ack</code>，解决<strong>丢包感知、乱序重排与重复包去重</strong>。</p>
+        </div>
+        <div class="card t-blue">
+          <span class="card-tag">积木 2 · 重传</span>
+          <h4>超时 / 选择性重传</h4>
+          <p>维护发送缓存与 RTO 定时器；KCP 甚至用更激进的 1.5 倍退避和 FEC 前向纠错，用带宽换极低延迟。</p>
+        </div>
+        <div class="card t-amber">
+          <span class="card-tag">积木 3 · 控速</span>
+          <h4>流控 + 拥塞控制</h4>
+          <p>应用层实现滑动窗口和可插拔拥塞算法（如 BBR / Cubic），防止把弱网彻底打崩。</p>
+        </div>
+        <div class="card t-indigo">
+          <span class="card-tag">积木 4 · 分片</span>
+          <h4>应用层主动切包</h4>
+          <p>发包前按安全 MTU（如 ≤ 1200B）在应用层切分并标号，彻底避开不可控的 IP 层分片。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 07 高频易错与 6 题自测 ==================== -->
+    <section class="sec" id="s7">
+      <div class="sec-head">
+        <span class="sec-num">07</span>
+        <h2>高频易错点与 6 题自测</h2>
+        <span class="sec-sub">TRAPS &amp; SELF-TEST</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="callout danger" style="margin:0">
+          <b class="ct">误区 1：UDP 完全没有可靠性检查？</b><br>
+          错。UDP 有<strong>校验和</strong>，能检查首部+数据在传输中是否发生比特错误；只不过查出错误后会<strong>直接丢弃而不重传</strong>，且不处理丢包和乱序。
+        </div>
+        <div class="callout warn" style="margin:0">
+          <b class="ct">误区 2：UDP 只要不超过 65507B 就随便发？</b><br>
+          错。超过以太网安全值 <strong>1472B</strong>（公网 548B/1200B）就会触发 IP 分片，丢 1 片整包作废；高吞吐业务应在应用层自行拆成小包发送。
+        </div>
+        <div class="callout" style="margin:0">
+          <b class="ct">误区 3：UDP 没有缓冲区？</b><br>
+          不准确。UDP <strong>有接收缓冲区</strong>（放内核收到的待取数据报，满则丢新包），但通常<strong>没有真正意义上的发送缓冲队列</strong>（数据直接封装交给 IP 层后就丢弃副本，因为无需重传）。
+        </div>
+        <div class="callout good" style="margin:0">
+          <b class="ct">误区 4：UDP 不能用 connect()？</b><br>
+          错。UDP 可以调 <code class="ic">connect()</code>，但不触发三次握手；它只是让内核记住唯一对端地址，从而简化收发调用并开启 ICMP 端口不可达错误回报。
+        </div>
+      </div>
+
+      <h3>6 道精简自测题（点击题目核对解析）</h3>
+      <div class="quiz-tools">
+        <span>复习时先在脑中口述答案，再点开核对关键词。</span>
+        <button class="q-toggle-all" id="toggleAllBtn" type="button">全部展开</button>
+      </div>
+
+      <div class="quiz-list" id="quizList">
+        <details class="qa">
+          <summary><span class="qa-idx">Q1</span><span>UDP 首部有哪 4 个字段？各自占几个字节？</span><span class="qa-arrow">▼</span></summary>
+          <div class="qa-ans">共固定 <strong>8 字节</strong>，每字段 2 字节（16 bit）：① 源端口号（可填 0）；② 目的端口号；③ UDP 长度（首部 + 数据的总字节数，最小为 8）；④ 校验和（IPv4 可选、IPv6 必填）。</div>
+        </details>
+
+        <details class="qa">
+          <summary><span class="qa-idx">Q2</span><span>为什么 UDP 计算校验和时要临时拼一个 12 字节伪首部？</span><span class="qa-arrow">▼</span></summary>
+          <div class="qa-ans">伪首部包含源 IP、目的 IP、协议号（17）和 UDP 长度，<strong>不随报文发送</strong>。加入它可防止因 IP 地址在路由途中翻转导致“报文送错主机却恰好撞上同端口”的静默错投，同时校验了传输层数据与网络层目标地址。</div>
+        </details>
+
+        <details class="qa">
+          <summary><span class="qa-idx">Q3</span><span>为什么说 UDP 天然没有粘包问题，但接收时容易出现截断？</span><span class="qa-arrow">▼</span></summary>
+          <div class="qa-ans">因为 UDP <strong>面向报文</strong>：发送端每次 <code class="ic">sendto()</code> 都封装成一个独立数据报，接收端每次 <code class="ic">recvfrom()</code> 严格按完整报文取出，不会把两次发送拼在一起。但若接收缓冲区小于报文长度，超出的尾字节会被内核<strong>直接丢弃</strong>，不会留到下次读取。</div>
+        </details>
+
+        <details class="qa">
+          <summary><span class="qa-idx">Q4</span><span>以太网环境下，单个 UDP 应用层载荷建议控制在多少字节以内？为什么？</span><span class="qa-arrow">▼</span></summary>
+          <div class="qa-ans">局域网建议 <strong>≤ 1472 字节</strong>（MTU 1500 − IP 首部 20 − UDP 首部 8）；公网跨路由建议更保守的 <strong>548B ~ 1200B</strong>。超过 MTU 会触发 IP 分片，而 UDP 无分片重传机制，只要丢失其中任意一片，整个 UDP 数据报就会全部作废。</div>
+        </details>
+
+        <details class="qa">
+          <summary><span class="qa-idx">Q5</span><span>客户端调用未连接 UDP 的 sendto() 向一个未启动的服务端发包，会立刻报错吗？</span><span class="qa-arrow">▼</span></summary>
+          <div class="qa-ans"><strong>不会。</strong><code class="ic">sendto()</code> 返回成功仅表示数据已交给底层网络栈。对端主机虽会回一个 ICMP Port Unreachable，但未连接 UDP 套接字不会把该异步错误上抛给应用层；只有给 UDP 调用了 <code class="ic">connect()</code>（或设置超时），应用层才能感知失败。</div>
+        </details>
+
+        <details class="qa">
+          <summary><span class="qa-idx">Q6</span><span>如果业务既要低延迟又要可靠性，基于 UDP 怎么做？（如 QUIC / KCP）</span><span class="qa-arrow">▼</span></summary>
+          <div class="qa-ans">在<strong>用户态应用层</strong>补齐 4 块能力：① 自定义包头加序列号与 ACK（去重、重排）；② 超时/快速重传或 FEC 纠错；③ 滑动窗口流控与可定制拥塞控制；④ 应用层主动按 ≤1200B 分片避开 IP 切片。典型代表 QUIC 还通过多流独立消除队头阻塞，并用 Connection ID 支持 Wi-Fi/5G 无缝迁移。</div>
+        </details>
+      </div>
+    </section>
+
+    <footer class="doc-foot">
+      <span>UDP 协议与开发流程 · RFC 768 精简图解版 · 纯离线单文件</span>
+      <div class="foot-links">
+        <a class="foot-btn" href="../index.html">← 返回笔记汇总</a>
+        <a class="foot-btn" href="./tcp-protocol-notes.html">对照：TCP 协议笔记</a>
+        <a class="foot-btn" href="./tcp-flow-chart.html">对照：TCP 开发流程图</a>
+      </div>
+    </footer>
+
+  </div>
+</main>
+
+<script>
+(function(){
+  // 1. 顶部阅读进度条 + 左侧目录当前章节高亮
+  var bar = document.getElementById('progress');
+  var secs = Array.prototype.slice.call(document.querySelectorAll('section.sec'));
+  var links = Array.prototype.slice.call(document.querySelectorAll('.rail nav a[data-t]'));
+  var linkMap = {};
+  links.forEach(function(a){ linkMap[a.getAttribute('data-t')] = a; });
+
+  function onScroll(){
+    var doc = document.documentElement;
+    var max = doc.scrollHeight - doc.clientHeight;
+    if (bar) bar.style.width = (max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0) + '%';
+
+    var cur = secs[0] ? secs[0].id : '';
+    var offset = window.scrollY + 130;
+    for (var i = 0; i < secs.length; i++){
+      if (secs[i].offsetTop <= offset) cur = secs[i].id;
+    }
+    links.forEach(function(a){
+      a.classList.toggle('on', a.getAttribute('data-t') === cur);
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  // 2. 手机目录抽屉开关
+  var rail = document.getElementById('rail');
+  var veil = document.getElementById('veil');
+  var menuBtn = document.getElementById('menuBtn');
+  function closeMenu(){
+    if (rail) rail.classList.remove('open');
+    if (veil) veil.classList.remove('show');
+  }
+  if (menuBtn){
+    menuBtn.addEventListener('click', function(){
+      rail.classList.toggle('open');
+      veil.classList.toggle('show');
+    });
+  }
+  if (veil) veil.addEventListener('click', closeMenu);
+  links.forEach(function(a){ a.addEventListener('click', closeMenu); });
+
+  // 3. Socket 流程图缩放切换
+  var flowSvg = document.getElementById('flowSvg');
+  var flowZoom = document.getElementById('flowZoom');
+  if (flowSvg && flowZoom){
+    flowZoom.addEventListener('click', function(e){
+      var btn = e.target.closest('button[data-zoom]');
+      if (!btn) return;
+      var val = btn.getAttribute('data-zoom');
+      flowZoom.querySelectorAll('button').forEach(function(b){ b.classList.toggle('active', b === btn); });
+      if (val === 'fit'){
+        flowSvg.style.minWidth = '0';
+        flowSvg.style.width = '100%';
+      } else {
+        flowSvg.style.minWidth = val + 'px';
+        flowSvg.style.width = '100%';
+      }
+    });
+  }
+
+  // 4. 代码块一键复制
+  document.querySelectorAll('.codeblock .cb-copy').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var pre = btn.closest('.codeblock').querySelector('pre');
+      var text = pre ? pre.innerText : '';
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(function(){
+          btn.textContent = '已复制';
+          setTimeout(function(){ btn.textContent = '复制'; }, 1400);
+        });
+      }
+    });
+  });
+
+  // 5. 自测题全部展开 / 收起
+  var toggleAllBtn = document.getElementById('toggleAllBtn');
+  var quizItems = Array.prototype.slice.call(document.querySelectorAll('#quizList details.qa'));
+  if (toggleAllBtn && quizItems.length){
+    toggleAllBtn.addEventListener('click', function(){
+      var anyClosed = quizItems.some(function(d){ return !d.open; });
+      quizItems.forEach(function(d){ d.open = anyClosed; });
+      toggleAllBtn.textContent = anyClosed ? '全部收起' : '全部展开';
+    });
+  }
+})();
+</script>
+</body>
+</html>
