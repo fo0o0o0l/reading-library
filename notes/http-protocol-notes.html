@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#ffffff">
-<title>HTTP 协议系统学习笔记 · 十篇专题</title>
+<title>HTTP 协议系统学习笔记 · 十二篇专题</title>
 <meta name="description" content="基于 RFC 9110/9111/9112 的 HTTP 协议十篇深度专题：URL 与报文解剖、方法与 Header 字典、状态码、Cookie/Session/JWT、缓存全链路、传输编码、CORS、HTTPS/TLS 与演进、代理与升级、交互解剖台与 12 题自测。">
 <style>
 /* ==========================================================================
@@ -908,34 +908,37 @@ tbody tr:hover { background: #f8f9fc; }
 }
 .quiz-a p { margin: 4px 0 0; }
 
-/* 篇尾翻页导航（两栏简洁链接感） */
+/* 篇尾翻页导航（两栏清晰链接感，与左侧目录顺序一致） */
 .pager {
-  margin-top: 40px;
-  padding-top: 20px;
+  margin-top: 44px;
+  padding-top: 22px;
   border-top: 1px solid var(--border);
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 14px;
   align-items: stretch;
 }
 .pager-btn {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 11px 14px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: transparent;
+  align-items: flex-start;
+  text-align: left;
+  padding: 12px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #ffffff;
   color: var(--ink);
+  text-decoration: none;
   font-family: inherit;
   cursor: pointer;
-  transition: 0.15s;
+  transition: border-color 0.15s, background-color 0.15s;
 }
-.pager-btn:hover { border-color: var(--accent-border); background: var(--accent-soft); }
-.pager-btn span { font-size: 11.5px; color: var(--muted); }
-.pager-btn b { font-size: 14px; color: var(--ink); margin-top: 2px; }
-.pager-btn.next { text-align: right; }
-.pager-btn:disabled { opacity: 0.38; cursor: default; pointer-events: none; }
+.pager-btn:hover { border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+.pager-btn:hover b { color: var(--accent); }
+.pager-btn span { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.pager-btn b { font-size: 14.5px; font-weight: 600; color: var(--ink); margin-top: 4px; line-height: 1.4; }
+.pager-btn.next { align-items: flex-end; text-align: right; }
 
 /* 回到顶部 */
 #toTop {
@@ -982,6 +985,7 @@ tbody tr:hover { background: #f8f9fc; }
   body { font-size: 15.5px; }
   .reader-main { padding: 66px 16px 72px; }
   .status-bands { grid-template-columns: repeat(2, 1fr); }
+  .pager { grid-template-columns: 1fr; gap: 10px; }
   .search-input { margin-left: 0; width: 100%; }
 }
 
@@ -1019,7 +1023,7 @@ tbody tr:hover { background: #f8f9fc; }
 
       <div class="side-brand">
         <b>HTTP 协议笔记</b>
-        <span>RFC 9110 / 9111 / 9112</span>
+        <span>RFC 9110 / 9111 / 9112 · 12 篇</span>
       </div>
 
       <nav class="chap-nav" id="chapNav"></nav>
@@ -2316,8 +2320,8 @@ Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=</code></pre>
       <article class="doc-pane" data-doc="10" hidden>
         <div class="doc-header">
           <span class="doc-eyebrow">第 10 篇 · 实战演练与检验</span>
-          <h1>7 场景交互解剖台、FastAPI 映射全景与 12 题自测</h1>
-          <p class="doc-sub">把前面 9 篇的所有概念放到真实报文和代码里串起来，再用 12 道高频实战/面试题检验你是否真正掌握。</p>
+          <h1>7 场景交互解剖台、FastAPI 映射全景与 15 题自测</h1>
+          <p class="doc-sub">把全套 12 篇的核心概念放到真实报文和代码里串起来，再用 15 道高频实战/面试题检验你是否真正掌握。</p>
         </div>
 
         <h2>1. HTTP 交互解剖台（点击切换 7 个核心实战场景）</h2>
@@ -2417,9 +2421,9 @@ curl -i -X OPTIONS http://127.0.0.1:8000/books/42 \
   -H <span class="tok-str">"Access-Control-Request-Headers: authorization, content-type"</span></code></pre>
         </div>
 
-        <h2>3. 进阶复习自测 12 题（覆盖全套高频痛点与面试题）</h2>
+        <h2>3. 进阶复习自测 15 题（覆盖全套高频痛点与面试题）</h2>
         <div class="quiz-bar">
-          <span>已翻看解析：<b id="quizCount" style="color:var(--accent)">0 / 12</b> 题</span>
+          <span>已翻看解析：<b id="quizCount" style="color:var(--accent)">0 / 15</b> 题</span>
           <div style="display:flex;gap:7px;">
             <button class="tb-btn" id="quizExpandAll" type="button">展开全部解析</button>
             <button class="tb-btn" id="quizCollapseAll" type="button">收起全部</button>
@@ -2546,20 +2550,403 @@ curl -i -X OPTIONS http://127.0.0.1:8000/books/42 \
               <p><strong>优先选 SSE（Server-Sent Events）。</strong>AI 对话生成答案本质是“客户端问一句 → 服务端持续单向推送文本”，SSE 保持纯 HTTP 协议（响应头 <code class="ic">Content-Type: text/event-stream</code>，HTTP/1.1 下依赖 <code class="ic">Transfer-Encoding: chunked</code> 分块传输），无需协议升级，天然支持断线重连和网关代理，比 WebSocket 轻量得多。</p>
             </div>
           </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false">
+              <span>Q13. 写文件导出/下载接口时，为什么直接写 Content-Disposition: attachment; filename="报告.pdf" 会乱码或报错？正确怎么写？</span>
+              <span class="q-toggle">看答案 ▾</span>
+            </button>
+            <div class="quiz-a" hidden>
+              <p><strong>因为 HTTP 响应头默认只允许 ASCII 字符</strong>，直接塞中文在不同浏览器里会出现乱码甚至被框架抛编码异常。标准做法是按 <strong>RFC 5987</strong> 写成 <code class="ic">Content-Disposition: attachment; filename="report.pdf"; filename*=UTF-8''%E6%8A%A5%E5%91%8A.pdf</code>（前面放纯英文兜底名，后面用 <code class="ic">urllib.parse.quote("报告.pdf")</code> 对 UTF-8 中文做百分号编码）。</p>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false">
+              <span>Q14. FastAPI 异步路由里调外部 API 为什么不能直接用 requests.get()？另外 SSE 经过 Nginx 时为什么常卡住最后一口气全吐出来？</span>
+              <span class="q-toggle">看答案 ▾</span>
+            </button>
+            <div class="quiz-a" hidden>
+              <p><strong>两个都是高频工程坑：</strong>① <code class="ic">requests</code> 是同步阻塞库，在 <code class="ic">async def</code> 路由里调用它会把整个事件循环卡住，导致并发暴跌，应改用异步的 <code class="ic">httpx.AsyncClient</code> 并配合 <code class="ic">timeout</code> 和连接池复用；② Nginx 默认开启 <code class="ic">proxy_buffering on</code>，会攒满一块缓冲区再发给浏览器，导致流式打字机失效，必须为流式接口配置 <code class="ic">proxy_buffering off;</code>（或后端返回头带 <code class="ic">X-Accel-Buffering: no</code>）。</p>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false">
+              <span>Q15. OAuth 2.0 第三方登录为什么不直接把 access_token 放在回调 URL 里返回，而要先返回一个临时 code？state 参数又有什么用？</span>
+              <span class="q-toggle">看答案 ▾</span>
+            </button>
+            <div class="quiz-a" hidden>
+              <p><strong>两层安全防护：</strong>① 如果直接把 <code class="ic">access_token</code> 放进浏览器地址栏回调，它会直接暴露在浏览器历史记录、服务器访问日志和 <code class="ic">Referer</code> 头里；改为先发一个<strong>几分钟失效的一次性 <code class="ic">code</code></strong>，再由你的后端服务器私下带上 <code class="ic">client_secret</code> 通过后端通道 POST 换取真正令牌，密钥和令牌全程不碰浏览器。② <code class="ic">state</code> 是随机防伪串，用来<strong>防登录 CSRF</strong>（防止黑客把自己的回调链接发给受害者点，诱导把黑客账号绑到受害者会话上）。</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ==============================================================
+           第 11 篇：接口工程实战（下载、客户端请求、幂等、Webhook、Nginx 与排错）
+           ============================================================== -->
+      <article class="doc-pane" data-doc="11" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 11 篇 · 工程实战补全</span>
+          <h1>文件下载、外部 HTTP 调用、幂等实战、Webhook 与 Nginx 排错</h1>
+          <p class="doc-sub">覆盖后续写后端练习与上线部署最容易踩到的 5 类真实问题：中文下载乱码、httpx 异步阻塞、防重下单、支付回调验签、Nginx 吞流式响应与 F12 瀑布图定位慢接口。</p>
+        </div>
+
+        <h2>1. 文件下载与中文文件名防乱码（Content-Disposition）</h2>
+        <p>写“导出 Excel / 下载 PDF”接口时，两个参数决定浏览器怎么对待这份文件：</p>
+        <ul>
+          <li><code class="ic">inline</code>：浏览器尽量直接在当前标签页打开预览（适合 PDF、图片预览）。</li>
+          <li><code class="ic">attachment</code>：强制弹出“另存为”下载框（适合导出报表、安装包）。</li>
+        </ul>
+        <p><strong>常见大坑</strong>：HTTP 头部规范默认只认 ASCII 字符，直接写 <code class="ic">filename="月度报告.pdf"</code> 在不少客户端会乱码或直接报错。标准解法是按 <strong>RFC 5987</strong> 同时提供英文兜底与 UTF-8 百分号编码文件名：</p>
+        <div class="codeblock">
+          <div class="cb-head">
+            <span class="cb-title">FastAPI · 中文文件名安全下载（RFC 5987 编码）</span>
+            <button class="copy-btn" type="button">复制</button>
+          </div>
+          <pre><code><span class="tok-kw">from</span> urllib.parse <span class="tok-kw">import</span> quote
+<span class="tok-kw">from</span> fastapi <span class="tok-kw">import</span> FastAPI, Response
+
+app = FastAPI()
+
+<span class="tok-dec">@app.get</span>(<span class="tok-str">"/export/report"</span>)
+<span class="tok-kw">def</span> <span class="tok-fn">download_report</span>():
+    csv_bytes = <span class="tok-str">"书名,销量\nHTTP 指南,128\n"</span>.encode(<span class="tok-str">"utf-8-sig"</span>)  <span class="tok-com"># 带 BOM 的 UTF-8：防止 Windows Excel 双击打开中文乱码</span>
+    filename = <span class="tok-str">"2026年销售报告.csv"</span>
+    encoded_name = quote(filename)  <span class="tok-com"># 把中文转成 %E5%B9%B4... 格式，因为 HTTP 头不允许直接放非 ASCII 字符</span>
+
+    <span class="tok-com"># 为什么同时写 filename 和 filename*？</span>
+    <span class="tok-com"># filename="report.csv" 给极老旧客户端兜底；现代浏览器优先读取带 UTF-8'' 的 filename*</span>
+    headers = {
+        <span class="tok-str">"Content-Disposition"</span>: <span class="tok-str">f'attachment; filename="report.csv"; filename*=UTF-8\'\'{encoded_name}'</span>,
+        <span class="tok-str">"Cache-Control"</span>: <span class="tok-str">"no-store"</span>,  <span class="tok-com"># 导出报表通常包含实时/敏感数据，禁止本地与代理缓存</span>
+    }
+    <span class="tok-kw">return</span> Response(content=csv_bytes, media_type=<span class="tok-str">"text/csv; charset=utf-8"</span>, headers=headers)</code></pre>
+        </div>
+
+        <h2>2. 后端作为客户端去调外部 HTTP（httpx / requests 三大必踩坑）</h2>
+        <p>做项目时你的后端经常要反过来当“客户端”，去调大模型 API、天气、短信或微信接口。新手写客户端请求最常踩三个坑：</p>
+        <div class="grid-3">
+          <div class="info-card rose">
+            <span class="ic-tag">坑 ① · 拖垮进程</span>
+            <h4>不设 timeout 超时</h4>
+            <p>不传 <code class="ic">timeout</code>（如旧版 <code class="ic">requests</code> 默认永不超时），一旦对方接口卡死，你的工作线程/协程就会永远挂住，连接池迅速耗尽。</p>
+          </div>
+          <div class="info-card amber">
+            <span class="ic-tag">坑 ② · 性能暴跌</span>
+            <h4>每次请求新建 Client</h4>
+            <p>在循环里反复写 <code class="ic">requests.get()</code> 每次都要重新做 TCP 握手 + TLS 握手！必须复用全局 <code class="ic">Session</code> 或 <code class="ic">httpx.AsyncClient</code> 连接池。</p>
+          </div>
+          <div class="info-card">
+            <span class="ic-tag">坑 ③ · 阻塞事件循环</span>
+            <h4>async def 里用同步 requests</h4>
+            <p>在 FastAPI 的 <code class="ic">async def</code> 异步路由里调同步的 <code class="ic">requests.get()</code>，会把整个单线程事件循环死死卡住！异步路由必须配 <code class="ic">httpx.AsyncClient</code>。</p>
+          </div>
+        </div>
+
+        <div class="codeblock">
+          <div class="cb-head">
+            <span class="cb-title">FastAPI + httpx · 连接池复用与分级超时实战示例</span>
+            <button class="copy-btn" type="button">复制</button>
+          </div>
+          <pre><code><span class="tok-kw">from</span> contextlib <span class="tok-kw">import</span> asynccontextmanager
+<span class="tok-kw">import</span> httpx
+<span class="tok-kw">from</span> fastapi <span class="tok-kw">import</span> FastAPI, HTTPException
+
+<span class="tok-com"># 为什么放在 lifespan 里创建全局 AsyncClient？</span>
+<span class="tok-com"># 整个应用共用一个连接池（Keep-Alive），省掉每次请求的 TCP+TLS 握手耗时，关停时自动优雅关闭。</span>
+<span class="tok-dec">@asynccontextmanager</span>
+<span class="tok-kw">async def</span> <span class="tok-fn">lifespan</span>(app: FastAPI):
+    timeout = httpx.Timeout(connect=<span class="tok-num">3.0</span>, read=<span class="tok-num">10.0</span>, write=<span class="tok-num">5.0</span>, pool=<span class="tok-num">3.0</span>)  <span class="tok-com"># 建连最多等 3s，等对方吐数据最多 10s</span>
+    app.state.http = httpx.AsyncClient(timeout=timeout, limits=httpx.Limits(max_connections=<span class="tok-num">50</span>))
+    <span class="tok-kw">try</span>:
+        <span class="tok-kw">yield</span>
+    <span class="tok-kw">finally</span>:
+        <span class="tok-kw">await</span> app.state.http.aclose()
+
+app = FastAPI(lifespan=lifespan)
+
+<span class="tok-dec">@app.get</span>(<span class="tok-str">"/proxy/weather"</span>)
+<span class="tok-kw">async def</span> <span class="tok-fn">fetch_weather</span>(city: str):
+    <span class="tok-kw">try</span>:
+        <span class="tok-com"># 必须用 await + AsyncClient，避免像同步 requests.get() 那样堵死整个事件循环</span>
+        resp = <span class="tok-kw">await</span> app.state.http.get(<span class="tok-str">"https://api.example.com/weather"</span>, params={<span class="tok-str">"city"</span>: city})
+        resp.raise_for_status()  <span class="tok-com"># 关键！httpx 遇到 4xx/5xx 不会自动抛异常，必须手动检查</span>
+        <span class="tok-kw">return</span> resp.json()
+    <span class="tok-kw">except</span> httpx.TimeoutException:
+        <span class="tok-com"># 上游外部服务超时时，对外准确返回 504 Gateway Timeout，而不是笼统报 500</span>
+        <span class="tok-kw">raise</span> HTTPException(status_code=<span class="tok-num">504</span>, detail=<span class="tok-str">"外部接口响应超时"</span>)
+    <span class="tok-kw">except</span> httpx.HTTPStatusError <span class="tok-kw">as</span> exc:
+        <span class="tok-kw">raise</span> HTTPException(status_code=<span class="tok-num">502</span>, detail=<span class="tok-str">f"上游返回异常状态: {exc.response.status_code}"</span>)</code></pre>
+        </div>
+
+        <h2>3. 幂等防重、HTTP 乐观锁与 RESTful 分页惯例</h2>
+        <div class="branch-grid">
+          <div class="branch-col">
+            <h5 style="color:var(--accent);">① 防连点重复下单：Idempotency-Key</h5>
+            <p>用户点支付时网络抖动重试了 3 次，POST 天生不幂等怎么办？</p>
+            <ul>
+              <li>前端在点击创建订单时生成唯一 UUID，放进请求头 <code class="ic">Idempotency-Key: 9b1deb4d...</code>。</li>
+              <li>后端先拿这个 Key 查缓存（如 Redis）：若正在处理中直接拦截（返回 <code class="ic">409 Conflict</code>）；若已有成功结果直接把上次结果原样返回，<strong>绝不重复扣款或插两条记录</strong>。</li>
+            </ul>
+          </div>
+          <div class="branch-col">
+            <h5 style="color:var(--teal);">② 防多人并发覆盖：ETag + If-Match 乐观锁</h5>
+            <p>A 和 B 同时打开同一篇文章编辑，A 先保存了，B 后点保存怎么防止把 A 的修改覆盖掉？</p>
+            <ul>
+              <li>读取文章时响应头带版本指纹 <code class="ic">ETag: "v5"</code>。</li>
+              <li>提交修改时请求头带上 <code class="ic">If-Match: "v5"</code>；后端发现当前版本已变成 <code class="ic">"v6"</code>，立刻拒绝并返回 <code class="ic">412 Precondition Failed</code>（或 <code class="ic">409</code>），提示用户刷新合并。</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3>RESTful 接口命名与两种分页方式对比</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>设计主题</th><th>推荐做法 / 对比</th><th>原因与注意事项</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>路径与版本前缀</td>
+                <td>用名词复数 + 版本：<code class="ic">GET /api/v1/books/42/reviews</code></td>
+                <td>动作交给 HTTP 方法，别写成 <code class="ic">/getBookReviews</code>；加 <code class="ic">/v1</code> 方便以后兼容升级。</td>
+              </tr>
+              <tr>
+                <td>偏移分页（Offset）</td>
+                <td><code class="ic">?page=100&amp;size=20</code></td>
+                <td>支持直接跳到第 N 页，但翻到很深的页数时数据库容易出现<strong>深分页慢查询</strong>（<code class="ic">LIMIT 1000000, 20</code>）。</td>
+              </tr>
+              <tr>
+                <td>游标分页（Cursor）</td>
+                <td><code class="ic">?cursor=last_id_880&amp;limit=20</code></td>
+                <td>适合手机端无限下拉瀑布流（只查 <code class="ic">WHERE id &lt; 880 LIMIT 20</code>），性能恒定极快，且上滑新数据插入不会导致重复一条。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h2>4. Webhook（反向回调）：当别人主动来调你的接口</h2>
+        <p>做微信/支付宝回调、飞书机器人事件订阅或 GitHub Push 通知时，角色会反过来：<strong>对方服务器当客户端，主动向你暴露在公网的 URL 发 POST 请求</strong>。写好 Webhook 必须守住三条铁律：</p>
+        <div class="diagram-box">
+          <div class="diagram-title">Webhook 接收标准三步走（验签 → 幂等 → 快响应）</div>
+          <div class="flow-chain">
+            <div class="f-node rose"><b>① 验签名防伪造</b><span>读原始字节计算 HMAC<br>用 compare_digest 比对</span></div>
+            <span class="f-arrow">→</span>
+            <div class="f-node amber"><b>② 按事件 ID 去重</b><span>对方超时重发是常态<br>同 event_id 只处理一次</span></div>
+            <span class="f-arrow">→</span>
+            <div class="f-node green"><b>③ 极速返回 200</b><span>重任务丢进后台队列<br>别让对方等超时重推</span></div>
+          </div>
+        </div>
+        <div class="codeblock">
+          <div class="cb-head">
+            <span class="cb-title">FastAPI · Webhook 签名校验（务必用原始 body 字节验签！）</span>
+            <button class="copy-btn" type="button">复制</button>
+          </div>
+          <pre><code><span class="tok-kw">import</span> hashlib, hmac
+<span class="tok-kw">from</span> fastapi <span class="tok-kw">import</span> BackgroundTasks, FastAPI, Header, HTTPException, Request
+
+app = FastAPI()
+WEBHOOK_SECRET = <span class="tok-str">b"replace_with_env_secret"</span>  <span class="tok-com"># 生产环境应从环境变量读取</span>
+
+<span class="tok-dec">@app.post</span>(<span class="tok-str">"/webhooks/payment"</span>)
+<span class="tok-kw">async def</span> <span class="tok-fn">payment_webhook</span>(
+    request: Request,
+    background_tasks: BackgroundTasks,
+    x_signature: str | <span class="tok-kw">None</span> = Header(default=<span class="tok-kw">None</span>),  <span class="tok-com"># 对方在请求头里带过来的 HMAC 签名</span>
+):
+    <span class="tok-com"># 隐藏高频坑：必须拿原始 bytes 验签！不能用 Pydantic 反序列化再 dumps，空格/键序一变签名就全错</span>
+    raw_body = <span class="tok-kw">await</span> request.body()
+    expected = hmac.new(WEBHOOK_SECRET, raw_body, hashlib.sha256).hexdigest()
+
+    <span class="tok-com"># 为什么用 hmac.compare_digest 而不是 == ？防止黑客利用字符串逐字符比较耗时差做“时序攻击”</span>
+    <span class="tok-kw">if not</span> x_signature <span class="tok-kw">or not</span> hmac.compare_digest(expected, x_signature):
+        <span class="tok-kw">raise</span> HTTPException(status_code=<span class="tok-num">401</span>, detail=<span class="tok-str">"签名校验失败"</span>)
+
+    event = <span class="tok-kw">await</span> request.json()
+    <span class="tok-com"># 耗时操作（发邮件、更新库存）放进后台任务异步跑，自己立刻回 200，防止支付平台超时以为失败而疯狂重推</span>
+    background_tasks.add_task(print, <span class="tok-str">"异步处理订单事件:"</span>, event.get(<span class="tok-str">"event_id"</span>))
+    <span class="tok-kw">return</span> {<span class="tok-str">"received"</span>: <span class="tok-kw">True</span>}</code></pre>
+        </div>
+
+        <h2>5. Nginx 反向代理常见 4 个坑 + 浏览器 F12 瀑布图排错</h2>
+        <p>本地跑得好好的 FastAPI，套上 Nginx 上线后突然上传报 413、AI 打字机卡住、WebSocket 连不上，往往是因为不同场景的配置混在一起或漏了透传头。<strong>正确做法是把普通 API、SSE 流式接口、WebSocket 拆到各自的 <code class="ic">location</code> 里分别配置</strong>（互不干扰）：</p>
+        <div class="codeblock">
+          <div class="cb-head">
+            <span class="cb-title">Nginx · 按场景拆分 location（解决 413 / 真实 IP / SSE 缓冲 / WebSocket）</span>
+            <button class="copy-btn" type="button">复制</button>
+          </div>
+          <pre><code><span class="tok-com"># ① 普通 HTTP API 路由：注意 proxy_pass 末尾带斜杠 / 时，Nginx 会把前缀 /api/ 剥掉再转发给后端</span>
+<span class="tok-com">#    例：/api/books → 后端实际收到 /books（若去掉末尾 / 则保留 /api/books）</span>
+<span class="tok-kw">location</span> <span class="tok-str">/api/</span> {
+    <span class="tok-kw">proxy_pass</span> <span class="tok-str">http://127.0.0.1:8000/</span>;
+
+    <span class="tok-com"># 坑 ①：Nginx 默认请求体上限仅 1MB，上传稍大图片会直接被 Nginx 拦回 413 Content Too Large</span>
+    <span class="tok-kw">client_max_body_size</span> <span class="tok-num">20m</span>;
+
+    <span class="tok-com"># 坑 ②：透传真实 Host/端口、客户端 IP 和原始协议，否则后端看到的 IP 全是 127.0.0.1</span>
+    <span class="tok-kw">proxy_set_header</span> Host <span class="tok-dec">$http_host</span>;
+    <span class="tok-kw">proxy_set_header</span> X-Real-IP <span class="tok-dec">$remote_addr</span>;
+    <span class="tok-kw">proxy_set_header</span> X-Forwarded-For <span class="tok-dec">$proxy_add_x_forwarded_for</span>;
+    <span class="tok-kw">proxy_set_header</span> X-Forwarded-Proto <span class="tok-dec">$scheme</span>;
+
+    <span class="tok-com"># 启用上游 Keep-Alive 长连接必须设为 1.1 且清空 Connection（普通接口绝不能写死 "upgrade"！）</span>
+    <span class="tok-kw">proxy_http_version</span> <span class="tok-num">1.1</span>;
+    <span class="tok-kw">proxy_set_header</span> Connection <span class="tok-str">""</span>;
+}
+
+<span class="tok-com"># ② SSE / AI 流式输出专属路由：单独关闭缓冲，不影响其他普通接口的吞吐性能</span>
+<span class="tok-kw">location</span> <span class="tok-str">/api/stream/</span> {
+    <span class="tok-kw">proxy_pass</span> <span class="tok-str">http://127.0.0.1:8000/stream/</span>;
+    <span class="tok-kw">proxy_http_version</span> <span class="tok-num">1.1</span>;
+    <span class="tok-kw">proxy_set_header</span> Connection <span class="tok-str">""</span>;
+
+    <span class="tok-com"># 坑 ③：Nginx 默认 proxy_buffering on 会攒满缓冲区再发给浏览器，导致打字机流式失效</span>
+    <span class="tok-com">#        也可由 FastAPI 在单条响应头里加 "X-Accel-Buffering: no" 来精准关闭</span>
+    <span class="tok-kw">proxy_buffering</span> <span class="tok-num">off</span>;
+    <span class="tok-kw">proxy_cache</span> <span class="tok-num">off</span>;
+    <span class="tok-kw">proxy_read_timeout</span> <span class="tok-num">300s</span>;  <span class="tok-com"># 长流式生成耗时较久，适当放宽等待上游超时避免误报 504</span>
+}
+
+<span class="tok-com"># ③ WebSocket 专属路由：只在这里透传协议升级头（若同一路径混跑 HTTP+WS，需配合 map $http_upgrade 动态切换）</span>
+<span class="tok-kw">location</span> <span class="tok-str">/ws/</span> {
+    <span class="tok-kw">proxy_pass</span> <span class="tok-str">http://127.0.0.1:8000/ws/</span>;
+
+    <span class="tok-com"># 坑 ④：Nginx 默认按 HTTP/1.0 转发且会丢弃逐跳头，必须升到 1.1 并显式带上 Upgrade 与 Connection</span>
+    <span class="tok-kw">proxy_http_version</span> <span class="tok-num">1.1</span>;
+    <span class="tok-kw">proxy_set_header</span> Upgrade <span class="tok-dec">$http_upgrade</span>;
+    <span class="tok-kw">proxy_set_header</span> Connection <span class="tok-str">"upgrade"</span>;
+    <span class="tok-kw">proxy_read_timeout</span> <span class="tok-num">3600s</span>;  <span class="tok-com"># 防止长连接空闲超过默认 60s 被 Nginx 主动掐断</span>
+}</code></pre>
+        </div>
+
+        <h3>浏览器 F12（Network → Timing 瀑布图）一秒定位“到底慢在哪”</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>瀑布图阶段名称</th><th>背后含义</th><th>时间异常长时该排查什么？</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Queueing / Stalled</strong></td><td>请求在浏览器排队等待空闲连接</td><td>HTTP/1.1 下同域名超过了 6 条并发连接，考虑开启 HTTP/2 或减少首屏小请求。</td></tr>
+              <tr><td><strong>DNS Lookup / Initial connection / SSL</strong></td><td>域名解析 + TCP 握手 + TLS 握手</td><td>首次建连慢：检查是否开了 Keep-Alive 连接复用、TLS 1.3 或就近 CDN。</td></tr>
+              <tr><td><strong>Waiting for server response（TTFB）</strong></td><td>从发完请求到收到响应<strong>第 1 个字节</strong>的时间</td><td><strong>最重要指标！</strong>TTFB 长说明网络没问题，慢在<strong>后端代码逻辑、慢 SQL 或外部接口调用</strong>。</td></tr>
+              <tr><td><strong>Content Download</strong></td><td>接收完整响应体的时间</td><td>响应体太大或没开 <code class="ic">gzip / br</code> 压缩、图片没压缩、或者用户网速慢。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="callout teal">
+          <div class="callout-title">高效排错小技巧：Copy as cURL</div>
+          <p>前后端联调报错时，在 Chrome DevTools → Network 右键那条失败的请求 → <strong>Copy → Copy as cURL</strong>，直接贴进终端运行。如果终端能通而网页报错，基本是浏览器 CORS / Cookie 限制；如果终端也报同样的错，直接拿着这个最小复现命令找后端改接口即可。</p>
+        </div>
+      </article>
+
+      <!-- ==============================================================
+           第 12 篇：OAuth 2.0 授权码登录与进阶 Web 安全响应头
+           ============================================================== -->
+      <article class="doc-pane" data-doc="12" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 12 篇 · 第三方登录与纵深防御</span>
+          <h1>OAuth 2.0 授权码登录与进阶 Web 安全响应头</h1>
+          <p class="doc-sub">做“微信 / GitHub / 飞书一键登录”背后的 HTTP 跳转与后端换票全过程，以及除 Cookie/CORS 之外守护站点的 4 个核心安全响应头。</p>
+        </div>
+
+        <h2>1. OAuth 2.0 授权码模式（第三方登录完整流程）</h2>
+        <p>做第三方登录时，核心原则是：<strong>不能把用户密码告诉你的网站，也不能让浏览器直接暴露应用的 <code class="ic">client_secret</code></strong>。最安全的标准流程叫<strong>授权码模式（Authorization Code）</strong>：</p>
+
+        <div class="diagram-box">
+          <div class="diagram-title">OAuth 2.0 授权码模式 6 步全链路</div>
+          <div class="flow-chain">
+            <div class="f-node"><b>① 点击第三方登录</b><span>浏览器 → 你的后端</span></div>
+            <span class="f-arrow">→</span>
+            <div class="f-node accent"><b>② 302 跳转授权页</b><span>带 client_id、回调地址<br>与随机防伪串 state</span></div>
+            <span class="f-arrow">→</span>
+            <div class="f-node teal"><b>③ 用户点击同意</b><span>授权页 302 回你的站点<br>URL 带回短期 code + state</span></div>
+            <span class="f-arrow">→</span>
+            <div class="f-node amber"><b>④ 后端私下换 Token</b><span>你的后端 POST 第三方<br>传 code + client_secret</span></div>
+            <span class="f-arrow">→</span>
+            <div class="f-node"><b>⑤ 拉取用户信息</b><span>用 access_token 查<br>头像、昵称、open_id</span></div>
+            <span class="f-arrow">→</span>
+            <div class="f-node green"><b>⑥ 签发本站登录态</b><span>种 HttpOnly Cookie 或<br>签发自家 JWT 完成登录</span></div>
+          </div>
+        </div>
+
+        <div class="callout">
+          <div class="callout-title">两个面试与开发必懂的“为什么”</div>
+          <ul>
+            <li><strong>为什么不直接把 <code class="ic">access_token</code> 放在第 ③ 步的回调 URL 里，而要多绕一步先换 <code class="ic">code</code>？</strong><br>
+            因为第 ③ 步是通过浏览器地址栏跳转回来的，URL 会留在浏览器历史记录、代理日志和 <code class="ic">Referer</code> 里。让 URL 只携带<strong>一次性、几分钟就过期</strong>的临时 <code class="ic">code</code>，再由你的后端服务器私下加上 <code class="ic">client_secret</code> 走后台 HTTPS POST 换取真正的 <code class="ic">access_token</code>，真正令牌和密钥全程不经过浏览器，安全级别高得多！</li>
+            <li><strong>第 ② 步和第 ③ 步为什么要校验 <code class="ic">state</code> 参数？</strong><br>
+            用来<strong>防登录 CSRF</strong>：登录前后端生成随机 <code class="ic">state</code> 存在用户会话里；回调时必须核对 URL 带回的 <code class="ic">state</code> 完全一致，防止黑客把“用自己账号授权后的回调链接”发给受害者点，诱导把黑客账号绑到受害者浏览器里。</li>
+          </ul>
+        </div>
+
+        <h2>2. Cookie 与 CORS 之外：4 个高频 Web 安全响应头</h2>
+        <p>在 Nginx 或后端中间件统一加上下面 4 个响应头，就能堵住绝大多数常见 Web 攻击面：</p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>安全响应头</th><th>常见配置值</th><th>防什么攻击（大白话）</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code class="ic">Content-Security-Policy</code>（CSP）</td>
+                <td><code class="ic">default-src 'self'; script-src 'self' https://cdn.example.com</code></td>
+                <td><strong>防 XSS 的终极防线</strong>：明确划定白名单，规定网页只允许加载哪些域名下的 JS、CSS、图片，且默认禁止内联 <code class="ic">&lt;script&gt;</code> 执行——就算黑客成功注入了恶意脚本标签，浏览器也会直接拒绝运行！</td>
+              </tr>
+              <tr>
+                <td><code class="ic">Strict-Transport-Security</code>（HSTS）</td>
+                <td><code class="ic">max-age=31536000; includeSubDomains</code></td>
+                <td><strong>防 HTTPS 降级劫持</strong>：告诉浏览器“未来 1 年内哪怕用户手敲 <code class="ic">http://</code>，也在本地直接自动改写成 <code class="ic">https://</code> 再发请求”，不给中间人拦截第一跳明文的机会。</td>
+              </tr>
+              <tr>
+                <td><code class="ic">X-Content-Type-Options</code></td>
+                <td><code class="ic">nosniff</code></td>
+                <td><strong>防 MIME 类型嗅探</strong>：禁止浏览器“好心自作聪明”去猜文件真实类型。防止用户上传的伪装成图片的恶意 JS 文件被浏览器当成脚本执行。</td>
+              </tr>
+              <tr>
+                <td><code class="ic">X-Frame-Options</code> / CSP <code class="ic">frame-ancestors</code></td>
+                <td><code class="ic">DENY</code>（或 <code class="ic">SAMEORIGIN</code>）</td>
+                <td><strong>防点击劫持（Clickjacking）</strong>：禁止钓鱼网站用透明的 <code class="ic">&lt;iframe&gt;</code> 把你的转账/授权页套在底层，诱骗用户在不知情下点击确认按钮。</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>FastAPI 实战对照：用中间件一键统一注入安全响应头</h3>
+        <div class="codeblock">
+          <div class="cb-head">
+            <span class="cb-title">FastAPI · 全局安全响应头中间件示例</span>
+            <button class="copy-btn" type="button">复制</button>
+          </div>
+          <pre><code><span class="tok-kw">from</span> fastapi <span class="tok-kw">import</span> FastAPI, Request
+
+app = FastAPI()
+
+<span class="tok-dec">@app.middleware</span>(<span class="tok-str">"http"</span>)
+<span class="tok-kw">async def</span> <span class="tok-fn">add_security_headers</span>(request: Request, call_next):
+    <span class="tok-com"># 先把请求放行给后面的路由函数处理，拿到生成的 response 后再统一往头部补安全规则</span>
+    response = <span class="tok-kw">await</span> call_next(request)
+
+    response.headers[<span class="tok-str">"X-Content-Type-Options"</span>] = <span class="tok-str">"nosniff"</span>   <span class="tok-com"># 禁止浏览器猜 MIME 类型，防止伪装文件被当脚本跑</span>
+    response.headers[<span class="tok-str">"X-Frame-Options"</span>] = <span class="tok-str">"DENY"</span>             <span class="tok-com"># 禁止任何站点用 iframe 嵌入本站页面，防点击劫持</span>
+    response.headers[<span class="tok-str">"Content-Security-Policy"</span>] = <span class="tok-str">"default-src 'self'; frame-ancestors 'none'"</span>
+
+    <span class="tok-com"># 隐藏坑：只有在确定全站已切 HTTPS 后才开 HSTS！本地纯 http:// 开发时千万别设，否则浏览器会强制跳 https 导致打不开</span>
+    <span class="tok-kw">if</span> request.url.scheme == <span class="tok-str">"https"</span> <span class="tok-kw">or</span> request.headers.get(<span class="tok-str">"x-forwarded-proto"</span>) == <span class="tok-str">"https"</span>:
+        response.headers[<span class="tok-str">"Strict-Transport-Security"</span>] = <span class="tok-str">"max-age=31536000; includeSubDomains"</span>
+
+    <span class="tok-kw">return</span> response</code></pre>
+        </div>
+
+        <div class="takeaway">
+          <b>全套 12 篇收官建议：</b>写项目时先照着 <strong>第 01–09 篇</strong> 搭准协议骨架，遇到下载、调用外部 API、Nginx 部署、第三方登录或安全加固时，直接翻 <strong>第 11–12 篇</strong> 拿代码与排错清单对照即可。
         </div>
       </article>
 
       <!-- 篇尾翻页导航 -->
-      <nav class="pager" aria-label="篇章翻页">
-        <button class="pager-btn prev" id="prevBtn" type="button">
-          <span>← 上一篇</span>
-          <b id="prevTitle">—</b>
-        </button>
-        <button class="pager-btn next" id="nextBtn" type="button">
-          <span>下一篇 →</span>
-          <b id="nextTitle">—</b>
-        </button>
-      </nav>
+      <nav class="pager" id="pager" aria-label="篇章翻页"></nav>
     </div>
   </main>
 </div>
@@ -2648,11 +3035,27 @@ curl -i -X OPTIONS http://127.0.0.1:8000/books/42 \
     },
     {
       id: '10',
-      title: '7 场景交互解剖台、FastAPI 全景与 12 题自测',
-      short: '解剖台与 12 题自测',
-      desc: '交互式切换 7 种真实 HTTP 报文场景、FastAPI 完整对照代码与 curl 排错命令，外加 12 道高频实战/面试自测题。',
-      tags: ['交互解剖台', 'FastAPI', '12 题自测'],
+      title: '7 场景交互解剖台、FastAPI 全景与 15 题自测',
+      short: '解剖台与 15 题自测',
+      desc: '交互式切换 7 种真实 HTTP 报文场景、FastAPI 完整对照代码与 curl 排错命令，外加 15 道高频实战/面试自测题。',
+      tags: ['交互解剖台', 'FastAPI', '15 题自测'],
+      mins: '约 10 分钟'
+    },
+    {
+      id: '11',
+      title: '文件下载、外部 HTTP 调用、幂等实战、Webhook 与 Nginx 排错',
+      short: '下载、httpx、Webhook 与 Nginx',
+      desc: '中文文件名下载、httpx 连接池与超时、Idempotency-Key 与乐观锁、Webhook 验签、Nginx 经典 3 坑及 F12 瀑布图排错。',
+      tags: ['Content-Disposition', 'httpx', 'Webhook', 'Nginx'],
       mins: '约 8 分钟'
+    },
+    {
+      id: '12',
+      title: 'OAuth 2.0 授权码登录与进阶 Web 安全响应头',
+      short: 'OAuth 2.0 与安全响应头',
+      desc: '第三方登录 6 步授权码全链路（为什么先换 code 与 state 防 CSRF），以及 CSP、HSTS、nosniff、防点击劫持中间件写法。',
+      tags: ['OAuth 2.0', 'CSP', 'HSTS', 'X-Frame-Options'],
+      mins: '约 6 分钟'
     }
   ];
 
@@ -2671,21 +3074,25 @@ curl -i -X OPTIONS http://127.0.0.1:8000/books/42 \
   var NAV_GROUPS = [
     { label: '基础与报文', ids: ['01', '02', '03'] },
     { label: '缓存、连接与代理', ids: ['05', '06', '09'] },
-    { label: '安全与隐私', ids: ['04', '07', '08'] },
-    { label: '实战与自测', ids: ['10'] }
+    { label: '安全与隐私', ids: ['04', '07', '08', '12'] },
+    { label: '工程实战与自测', ids: ['11', '10'] }
   ];
 
   var docMap = {};
   DOCS.forEach(function (d) { docMap[d.id] = d; });
 
+  var NAV_ORDER = [];
+  NAV_GROUPS.forEach(function (grp) {
+    grp.ids.forEach(function (id) {
+      if (docMap[id]) NAV_ORDER.push(id);
+    });
+  });
+
   var chapNav = document.getElementById('chapNav');
   var subTocBox = document.getElementById('subTocBox');
   var subTocList = document.getElementById('subTocList');
   var mobileTitle = document.getElementById('mobileTitle');
-  var prevBtn = document.getElementById('prevBtn');
-  var nextBtn = document.getElementById('nextBtn');
-  var prevTitle = document.getElementById('prevTitle');
-  var nextTitle = document.getElementById('nextTitle');
+  var pager = document.getElementById('pager');
   var panes = {};
   document.querySelectorAll('.doc-pane[data-doc]').forEach(function (el) {
     panes[el.getAttribute('data-doc')] = el;
@@ -2741,8 +3148,7 @@ curl -i -X OPTIONS http://127.0.0.1:8000/books/42 \
       panes[k].hidden = (k !== id);
     });
 
-    var idx = DOCS.findIndex(function (d) { return d.id === id; });
-    var meta = DOCS[idx];
+    var meta = docMap[id];
     if (meta) {
       document.title = meta.short + ' · HTTP 协议笔记';
       if (mobileTitle) mobileTitle.textContent = meta.short;
@@ -2780,31 +3186,39 @@ curl -i -X OPTIONS http://127.0.0.1:8000/books/42 \
       subTocBox.hidden = true;
     }
 
-    // 底部上下篇按钮（按 01 -> 10 顺序）
-    if (idx > 0) {
-      prevBtn.disabled = false;
-      prevTitle.textContent = DOCS[idx - 1].id + ' · ' + DOCS[idx - 1].short;
-      prevBtn.onclick = function () { openDoc(DOCS[idx - 1].id, true); };
-    } else {
-      prevBtn.disabled = true;
-      prevTitle.textContent = '已是第一篇';
-      prevBtn.onclick = null;
-    }
-    if (idx < DOCS.length - 1) {
-      nextBtn.disabled = false;
-      nextTitle.textContent = DOCS[idx + 1].id + ' · ' + DOCS[idx + 1].short;
-      nextBtn.onclick = function () { openDoc(DOCS[idx + 1].id, true); };
-    } else {
-      nextBtn.disabled = true;
-      nextTitle.textContent = '已是最后一篇';
-      nextBtn.onclick = null;
+    // 底部上下篇链接（严格跟随左侧目录 NAV_ORDER 顺序）
+    if (pager) {
+      var navIdx = NAV_ORDER.indexOf(id);
+      var prevId = navIdx > 0 ? NAV_ORDER[navIdx - 1] : null;
+      var nextId = navIdx > -1 && navIdx < NAV_ORDER.length - 1 ? NAV_ORDER[navIdx + 1] : null;
+      var pagerHtml = '';
+      if (prevId && docMap[prevId]) {
+        pagerHtml += '<a class="pager-btn prev" href="#doc-' + prevId + '" data-doc-jump="' + prevId + '"><span>← 上一篇</span><b>' + docMap[prevId].short + '</b></a>';
+      } else {
+        pagerHtml += '<a class="pager-btn prev" href="../index.html"><span>← 返回</span><b>资料目录</b></a>';
+      }
+      if (nextId && docMap[nextId]) {
+        pagerHtml += '<a class="pager-btn next" href="#doc-' + nextId + '" data-doc-jump="' + nextId + '"><span>下一篇 →</span><b>' + docMap[nextId].short + '</b></a>';
+      } else {
+        pagerHtml += '<a class="pager-btn next" href="../index.html"><span>阅读完毕</span><b>返回资料目录 →</b></a>';
+      }
+      pager.innerHTML = pagerHtml;
     }
 
     if (pushHash && location.hash !== '#doc-' + id) {
       history.pushState(null, '', '#doc-' + id);
     }
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    window.scrollTo(0, 0);
     updateProgress();
+  }
+
+  if (pager) {
+    pager.addEventListener('click', function (ev) {
+      var link = ev.target.closest('a[data-doc-jump]');
+      if (!link) return;
+      ev.preventDefault();
+      openDoc(link.getAttribute('data-doc-jump'), true);
+    });
   }
 
   function routeFromHash() {

@@ -184,13 +184,13 @@ window.NOTES = [
   {
     id: 'http',
     category: 'protocol',
-    title: 'HTTP 协议系统学习笔记（十篇专题合集）',
-    kicker: '协议 · RFC 基准十篇合集',
-    desc: '按专题分篇阅读（仿 MDN 纯白分组目录文档流）：URL 与报文解剖、方法与 Header 速查字典、状态码排错、Cookie 全属性/XSS/CSRF/Session/JWT、强缓存与协商缓存、Keep-Alive/Chunked/Range/上传、CORS 预检、HTTPS/TLS 与演进、代理与 WebSocket/SSE，附 7 场景解剖台与 12 题自测。',
+    title: 'HTTP 协议系统学习笔记（十二篇专题合集）',
+    kicker: '协议 · RFC 基准十二篇合集',
+    desc: '按专题分篇阅读（仿 MDN 纯白分组目录文档流 + One Dark 代码块）：URL 与报文、Header 字典、状态码、Cookie/Session/JWT、缓存、分块与上传、CORS、HTTPS/TLS 与演进、代理与 WebSocket/SSE、下载/httpx/幂等/Webhook/Nginx 排错、OAuth 2.0 与安全头，附 7 场景解剖台与 15 题自测。',
     href: 'notes/http-protocol-notes.html',
     tags: ['协议', '网络', '应用层', 'HTTP', 'FastAPI', '面试', '自测'],
     added: '2026-12-10',
-    minutes: '10 篇 · 分章合集'
+    minutes: '12 篇 · 分章合集'
   },
   {
     id: 'tcp-flow',
