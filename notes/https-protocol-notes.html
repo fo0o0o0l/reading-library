@@ -1,0 +1,2914 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>HTTPS / TLS 握手与性能优化笔记 · 九篇专题</title>
+<meta name="description" content="HTTPS / TLS 深度专题笔记：混合加密与 CA 信任链、RSA 握手解析、ECDHE 握手解析与前向保密/False Start、TLS 1.3 与抓包原理、HTTPS 性能损耗分析与软硬件/协议/证书/OCSP Stapling 优化、Session ID/Ticket/PSK 会话复用、Nginx/OpenSSL/curl/Python 实操与 6 场景交互解剖台。">
+<style>
+/* ==========================================================================
+   清爽纯白 · MDN 风格分组文档流阅读系统（零外网依赖）
+   ========================================================================== */
+:root {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f6f6f8;
+  --surface-3: #efeff3;
+  --ink: #1b1b1b;
+  --ink-2: #3d3d3d;
+  --muted: #666666;
+  --border: #e0e0e0;
+  --border-soft: #eeeeee;
+
+  --accent: #0069c2;
+  --accent-soft: #edf5ff;
+  --accent-border: #b8d8f8;
+  --teal: #0f766e;
+  --teal-soft: #e7f6f3;
+  --teal-border: #b6e3db;
+  --green: #157a3c;
+  --green-soft: #e9f8ee;
+  --green-border: #bae5c8;
+  --amber: #b45309;
+  --amber-soft: #fef6e7;
+  --amber-border: #f5d8a7;
+  --purple: #6b28d9;
+  --purple-soft: #f3edff;
+  --purple-border: #d8c4fb;
+  --rose: #c51162;
+  --rose-soft: #fdeef4;
+  --rose-border: #f7c2d7;
+
+  --code-bg: #282c34;
+  --code-head: #21252b;
+  --code-border: #323844;
+  --code-ink: #abb2bf;
+  --inline-bg: #f2f1f1;
+  --inline-ink: #1b1b1b;
+
+  --shadow-xs: 0 1px 2px rgba(27, 27, 27, 0.04);
+  --shadow-sm: 0 4px 14px rgba(27, 27, 27, 0.05);
+  --shadow-md: 0 10px 26px rgba(27, 27, 27, 0.08);
+  --radius-sm: 6px;
+  --sidebar-w: 276px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Mono", "Sarasa Mono SC", Consolas, "SFMono-Regular", Menlo, monospace;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.82;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent-soft); color: var(--accent); }
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+[hidden] { display: none !important; }
+
+/* 顶部进度条 */
+#progress-bar {
+  position: fixed;
+  top: 0; left: 0;
+  width: 0; height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--teal));
+  z-index: 120;
+  transition: width 0.08s linear;
+}
+
+/* 通用按钮 */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background-color 0.15s;
+  white-space: nowrap;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+
+/* ==========================================================================
+   分篇阅读器布局
+   ========================================================================== */
+.reader-topbar {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 54px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  z-index: 80;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.reader-topbar .rt-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tb-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 33px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tb-btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+#backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 27, 38, 0.35);
+  z-index: 55;
+}
+
+#sidebar {
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  width: var(--sidebar-w);
+  background: #ffffff;
+  border-right: 1px solid var(--border-soft);
+  overflow-y: auto;
+  z-index: 65;
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d4 transparent;
+}
+.side-inner { padding: 18px 14px 32px; }
+.side-actions {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.side-mini {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: none;
+}
+.side-mini:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+
+.side-brand {
+  padding: 2px 6px 12px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.side-brand b { display: block; font-size: 15.5px; font-weight: 700; line-height: 1.35; color: var(--ink); }
+.side-brand span { display: block; font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+.chap-nav { display: flex; flex-direction: column; gap: 4px; }
+.nav-group { margin-bottom: 4px; }
+.nav-group-title {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+  border-radius: 4px;
+}
+.nav-group-title::-webkit-details-marker { display: none; }
+.nav-group-title::before {
+  content: "›";
+  display: inline-block;
+  font-size: 15px;
+  line-height: 1;
+  color: var(--muted);
+  width: 12px;
+  text-align: center;
+  transition: transform 0.15s ease;
+}
+.nav-group[open] > .nav-group-title::before { transform: rotate(90deg); }
+.nav-group-title:hover { color: var(--accent); }
+.nav-group-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-left: 10px;
+  margin: 2px 0 8px;
+}
+.chap-btn {
+  width: 100%;
+  display: block;
+  padding: 6px 12px;
+  border-radius: 0;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: #2b2b2b;
+  font-size: 13.8px;
+  line-height: 1.48;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s, color 0.12s;
+}
+.chap-btn:hover { background: #f5f7fa; color: var(--accent); }
+.chap-btn.active {
+  background: var(--accent-soft);
+  color: var(--ink);
+  border-left-color: var(--accent);
+  font-weight: 600;
+}
+
+.side-subtoc {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-soft);
+}
+.side-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 8px 6px;
+}
+.subtoc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-left: 2px solid #e5e5e5;
+  margin-left: 10px;
+}
+.subtoc-list a {
+  display: block;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+.subtoc-list a:hover { color: var(--accent); text-decoration: none; }
+
+.reader-main {
+  margin-left: var(--sidebar-w);
+  padding: 36px 40px 92px;
+}
+.reader-wrap {
+  max-width: 840px;
+  margin: 0 auto;
+}
+
+/* 单篇正文容器：纯白文档流 */
+.doc-pane {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+.doc-header {
+  padding-bottom: 20px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.doc-eyebrow {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.doc-header h1 {
+  margin: 0;
+  font-size: clamp(25px, 3vw, 32px);
+  line-height: 1.28;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+}
+.doc-header .doc-sub {
+  margin: 10px 0 0;
+  font-size: 15px;
+  color: var(--ink-2);
+  line-height: 1.72;
+}
+
+/* 正文排版 */
+.doc-pane h2 {
+  margin: 34px 0 12px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border-soft);
+  font-size: 21px;
+  font-weight: 700;
+  color: var(--ink);
+  scroll-margin-top: 24px;
+}
+.doc-pane h2:first-of-type { margin-top: 6px; padding-top: 0; border-top: 0; }
+.doc-pane h3 {
+  margin: 22px 0 9px;
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--ink);
+  scroll-margin-top: 24px;
+}
+.doc-pane p { margin: 11px 0; color: var(--ink-2); }
+.doc-pane strong { color: var(--ink); font-weight: 650; }
+.doc-pane ul, .doc-pane ol { margin: 10px 0 14px; padding-left: 22px; color: var(--ink-2); }
+.doc-pane li { margin: 7px 0; }
+.doc-pane ul li::marker { color: var(--accent); }
+.doc-pane ol li::marker { color: var(--accent); font-family: var(--font-mono); font-size: 0.9em; font-weight: 700; }
+
+code.ic {
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+  background: var(--inline-bg);
+  color: var(--inline-ink);
+  padding: 0.1em 0.38em;
+  border-radius: 4px;
+  word-break: break-word;
+}
+
+/* ==========================================================================
+   提示块 / 记忆条 / 分栏卡片 / 流程图与 SVG 舞台
+   ========================================================================== */
+.callout {
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 0;
+  border-left: 3.5px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: var(--accent-soft);
+}
+.callout.teal { border-left-color: var(--teal); background: var(--teal-soft); }
+.callout.amber { border-left-color: var(--amber); background: var(--amber-soft); }
+.callout.green { border-left-color: var(--green); background: var(--green-soft); }
+.callout.rose { border-left-color: var(--rose); background: var(--rose-soft); }
+.callout.purple { border-left-color: var(--purple); background: var(--purple-soft); }
+.callout-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.callout.teal .callout-title { color: var(--teal); }
+.callout.amber .callout-title { color: var(--amber); }
+.callout.green .callout-title { color: var(--green); }
+.callout.rose .callout-title { color: var(--rose); }
+.callout.purple .callout-title { color: var(--purple); }
+.callout p { margin: 5px 0; font-size: 14.5px; line-height: 1.74; color: var(--ink); }
+.callout ul, .callout ol { margin: 6px 0 0; }
+.callout li { font-size: 14.5px; color: var(--ink); margin: 5px 0; }
+
+.takeaway {
+  margin: 22px 0 4px;
+  padding: 13px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  border-left: 3.5px solid var(--teal);
+  font-size: 14.5px;
+  color: var(--ink);
+}
+.takeaway b { color: var(--teal); }
+
+.grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 22px; margin: 18px 0; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 20px; margin: 18px 0; }
+.info-card {
+  background: transparent;
+  border: 0;
+  border-left: 3px solid var(--accent-border);
+  border-radius: 0;
+  padding: 2px 0 2px 14px;
+}
+.info-card.teal { border-left-color: var(--teal-border); }
+.info-card.amber { border-left-color: var(--amber-border); }
+.info-card.purple { border-left-color: var(--purple-border); }
+.info-card.rose { border-left-color: var(--rose-border); }
+.info-card.green { border-left-color: var(--green-border); }
+.info-card .ic-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 5px;
+  margin-bottom: 6px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.info-card.teal .ic-tag { background: var(--teal-soft); color: var(--teal); }
+.info-card.amber .ic-tag { background: var(--amber-soft); color: var(--amber); }
+.info-card.purple .ic-tag { background: var(--purple-soft); color: var(--purple); }
+.info-card.rose .ic-tag { background: var(--rose-soft); color: var(--rose); }
+.info-card.green .ic-tag { background: var(--green-soft); color: var(--green); }
+.info-card h4 { margin: 0 0 5px; font-size: 15px; font-weight: 800; color: var(--ink); }
+.info-card p { margin: 4px 0 0; font-size: 13.8px; line-height: 1.68; color: var(--ink-2); }
+.info-card .ic-foot {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+/* SVG 响应式图解舞台 */
+.svg-stage {
+  background: #fafbfc;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin: 18px 0;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.svg-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.3px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.svg-title span.svg-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+  opacity: 0.85;
+}
+.svg-stage svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+.svg-caption {
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* 流程小节容器 */
+.diagram-box {
+  background: #fafbfc;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 16px 18px;
+  margin: 18px 0;
+  overflow-x: auto;
+}
+.diagram-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.4px;
+  margin-bottom: 12px;
+}
+.flow-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.f-node {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--ink);
+  line-height: 1.45;
+}
+.f-node b { display: block; font-size: 13px; }
+.f-node span { display: block; font-size: 12px; color: var(--muted); }
+.f-node.accent { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+.f-node.teal { background: var(--teal-soft); border-color: var(--teal-border); color: var(--teal); }
+.f-node.amber { background: var(--amber-soft); border-color: var(--amber-border); color: var(--amber); }
+.f-node.green { background: var(--green-soft); border-color: var(--green-border); color: var(--green); }
+.f-node.rose { background: var(--rose-soft); border-color: var(--rose-border); color: var(--rose); }
+.f-arrow { color: var(--muted); font-weight: 700; font-size: 15px; }
+
+/* 决策分栏 */
+.branch-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 22px;
+  margin-top: 12px;
+}
+.branch-col {
+  background: transparent;
+  border: 0;
+  border-left: 2.5px solid var(--border);
+  padding: 2px 0 2px 14px;
+}
+.branch-col h5 {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+/* 表格 */
+.table-wrap {
+  margin: 16px 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow-x: auto;
+  background: var(--surface);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.8px;
+  line-height: 1.65;
+}
+th {
+  background: var(--surface-2);
+  color: var(--ink);
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+th, td {
+  padding: 10px 13px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: top;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: #f8f9fc; }
+
+.tag-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.tp-green { background: var(--green-soft); color: var(--green); border: 1px solid var(--green-border); }
+.tp-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+.tp-rose { background: var(--rose-soft); color: var(--rose); border: 1px solid var(--rose-border); }
+.tp-accent { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-border); }
+.tp-teal { background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal-border); }
+.tp-purple { background: var(--purple-soft); color: var(--purple); border: 1px solid var(--purple-border); }
+
+/* ==========================================================================
+   One Dark 风格代码块（严格遵循全局配色规则）
+   ========================================================================== */
+.codeblock {
+  margin: 16px 0;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--code-border);
+  background: var(--code-bg);
+}
+.cb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: var(--code-head);
+  border-bottom: 1px solid var(--code-border);
+}
+.cb-title {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #abb2bf;
+}
+.copy-btn {
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #abb2bf;
+  background: #2c313c;
+  border: 1px solid #3e4451;
+  border-radius: 6px;
+  padding: 2px 10px;
+  cursor: pointer;
+}
+.copy-btn:hover { border-color: #61afef; color: #ffffff; background: #323846; }
+.copy-btn.done { border-color: #98c379; color: #98c379; background: rgba(152, 195, 121, 0.14); }
+.codeblock pre {
+  margin: 0;
+  padding: 14px 16px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.72;
+  color: var(--code-ink);
+}
+.codeblock pre::selection,
+.codeblock pre *::selection,
+.lab-pane pre::selection,
+.lab-pane pre *::selection {
+  background: #3e4451;
+  color: #ffffff;
+}
+.tok-kw { color: #c678dd; font-weight: 600; }
+.tok-fn { color: #61afef; font-weight: 600; }
+.tok-str { color: #98c379; }
+.tok-com { color: #7f848e; font-style: italic; }
+.tok-num { color: #d19a66; }
+.tok-dec { color: #e5c07b; font-weight: 600; }
+
+/* TLS 握手交互解剖台 */
+.lab {
+  background: #fafbfc;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 18px;
+  margin: 16px 0;
+}
+.lab-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+.lab-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 12.8px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.lab-tab:hover { border-color: var(--accent); color: var(--accent); }
+.lab-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.lab-tab .lt-code { font-family: var(--font-mono); font-size: 11px; opacity: 0.9; }
+.lab-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 14px;
+  margin-bottom: 13px;
+}
+.lab-desc {
+  font-size: 14px;
+  color: var(--ink);
+  flex: 1 1 320px;
+}
+.lab-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-panes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.lab-pane {
+  background: var(--code-bg);
+  border: 1px solid var(--code-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.lab-pane-head {
+  padding: 7px 12px;
+  background: var(--code-head);
+  border-bottom: 1px solid var(--code-border);
+  font-size: 12px;
+  font-weight: 700;
+  color: #abb2bf;
+  display: flex;
+  justify-content: space-between;
+}
+.lab-pane pre {
+  margin: 0;
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12.4px;
+  line-height: 1.68;
+  color: var(--code-ink);
+  overflow-x: auto;
+  white-space: pre;
+}
+.lab-steps {
+  margin-top: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 15px;
+}
+.lab-steps h4 { margin: 0 0 7px; font-size: 13px; color: var(--teal); }
+.lab-steps ol { margin: 0; padding-left: 20px; }
+.lab-steps li { font-size: 13.5px; margin: 5px 0; color: var(--ink-2); }
+
+/* 自测题（细线分隔手风琴列表） */
+.quiz-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.quiz-wrap { display: flex; flex-direction: column; margin-top: 2px; }
+.quiz-item {
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+.quiz-q {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 13px 6px;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.55;
+  border-radius: 6px;
+}
+.quiz-q:hover { background: var(--surface-2); }
+.q-toggle { font-size: 12px; font-weight: 700; color: var(--accent); white-space: nowrap; }
+.quiz-a {
+  padding: 2px 12px 14px;
+  background: transparent;
+  font-size: 14px;
+  line-height: 1.72;
+  color: var(--ink-2);
+}
+.quiz-a p { margin: 4px 0 0; }
+
+/* 篇尾翻页导航 */
+.pager {
+  margin-top: 44px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: stretch;
+}
+.pager-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+  padding: 12px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--ink);
+  text-decoration: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+.pager-btn:hover { border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+.pager-btn:hover b { color: var(--accent); }
+.pager-btn span { font-size: 12px; color: var(--muted); line-height: 1.4; }
+.pager-btn b { font-size: 14.5px; font-weight: 600; color: var(--ink); margin-top: 4px; line-height: 1.4; }
+.pager-btn.next { align-items: flex-end; text-align: right; }
+
+/* 回到顶部 */
+#toTop {
+  position: fixed;
+  right: 20px; bottom: 20px;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0; visibility: hidden;
+  transform: translateY(10px);
+  transition: 0.2s ease;
+  z-index: 70;
+}
+#toTop.show { opacity: 1; visibility: visible; transform: none; }
+#toTop svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+
+/* ==========================================================================
+   响应式适配
+   ========================================================================== */
+@media (max-width: 1024px) {
+  #sidebar {
+    transform: translateX(-100%);
+    transition: transform 0.24s ease;
+    box-shadow: var(--shadow-md);
+  }
+  body.nav-open #sidebar { transform: none; }
+  body.nav-open #backdrop { display: block; }
+  .reader-topbar { display: flex; }
+  .reader-main { margin-left: 0; padding: 68px 16px 76px; }
+  .doc-pane h2, .doc-pane h3 { scroll-margin-top: 68px; }
+}
+@media (max-width: 780px) {
+  .grid-2, .grid-3, .lab-panes, .branch-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 540px) {
+  body { font-size: 15.5px; }
+  .reader-main { padding: 66px 16px 72px; }
+  .pager { grid-template-columns: 1fr; gap: 10px; }
+}
+
+@media print {
+  @page { margin: 13mm; }
+  #progress-bar, #sidebar, #backdrop, .reader-topbar, #toTop, .pager, .copy-btn, .lab-tabs { display: none !important; }
+  .reader-main { margin: 0; padding: 0; }
+  .doc-pane { box-shadow: none; border: 0; padding: 0; }
+  .quiz-a { display: block !important; }
+}
+</style>
+</head>
+<body id="top">
+
+<div id="progress-bar"></div>
+
+<div id="view-reader">
+  <!-- 移动端顶栏 -->
+  <header class="reader-topbar">
+    <a class="tb-btn" href="../index.html">‹ 目录</a>
+    <span class="rt-title" id="mobileTitle">HTTPS / TLS 笔记</span>
+    <button class="tb-btn" id="tocToggle" type="button">文档目录</button>
+  </header>
+  <div id="backdrop"></div>
+
+  <!-- 左侧专题分组目录 -->
+  <aside id="sidebar" aria-label="HTTPS 协议文档目录">
+    <div class="side-inner">
+      <div class="side-actions">
+        <a class="side-mini" href="../index.html">← 返回资料目录</a>
+      </div>
+
+      <div class="side-brand">
+        <b>HTTPS / TLS 笔记</b>
+        <span>RSA · ECDHE · 性能优化 · 9 篇</span>
+      </div>
+
+      <nav class="chap-nav" id="chapNav"></nav>
+
+      <div class="side-subtoc" id="subTocBox" hidden>
+        <p class="side-label">本页小节</p>
+        <div class="subtoc-list" id="subTocList"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- 主阅读区 -->
+  <main class="reader-main">
+    <div class="reader-wrap">
+
+      <!-- ==============================================================
+           第 01 篇：HTTPS 定位与加密组合拳
+           ============================================================== -->
+      <article class="doc-pane" data-doc="01" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 01 篇 · 加密地基</span>
+          <h1>HTTPS 定位与加密组合拳：窃听、篡改与冒充怎么破？</h1>
+          <p class="doc-sub">HTTPS 不是一套全新的应用层协议，而是把明文 HTTP 塞进 TLS 安全层里。在啃 RSA 与 ECDHE 握手之前，先把对称加密、非对称加密、摘要与数字签名这四件武器摆正位置。</p>
+        </div>
+
+        <div class="callout teal">
+          <div class="callout-title">与 HTTP 专题的衔接</div>
+          <p>如果你需要先回顾 HTTP 报文格式、状态码或 HTTP/1.1 → 2 → 3 的演进，可先看 <a href="./http-protocol-notes.html#doc-08">HTTP 协议笔记 · 第 08 篇（HTTPS 与版本演进）</a>；本专题聚焦 <strong>TLS 底层握手（RSA / ECDHE / TLS 1.3）与生产级性能优化</strong>。</p>
+        </div>
+
+        <h2>1. HTTP 明文裸奔的三大致命风险</h2>
+        <p>HTTP 默认在 TCP 上以纯文本传输。请求经过路由器、Wi-Fi 热点、运营商网关时，沿途任何中间节点都可以拦截数据包：</p>
+        <div class="grid-3">
+          <div class="info-card rose">
+            <span class="ic-tag">风险 ① · 机密性丢失</span>
+            <h4>窃听（Eavesdropping）</h4>
+            <p>账号密码、Cookie、Bearer Token、订单内容在网线上明文裸奔，Wireshark 一抓就看见。</p>
+            <div class="ic-foot">解药：对称加密（如 AES-GCM）</div>
+          </div>
+          <div class="info-card amber">
+            <span class="ic-tag">风险 ② · 完整性丢失</span>
+            <h4>篡改（Tampering）</h4>
+            <p>中间节点截获网页或下载包，悄悄注入广告脚本、木马链接或修改收款账号后再转发给你。</p>
+            <div class="ic-foot">解药：哈希摘要 + MAC/AEAD 认证</div>
+          </div>
+          <div class="info-card purple">
+            <span class="ic-tag">风险 ③ · 身份性丢失</span>
+            <h4>冒充（Spoofing）</h4>
+            <p>黑客通过 DNS 劫持或 ARP 欺骗把你引到假网站（钓鱼页），界面长得一模一样。</p>
+            <div class="ic-foot">解药：CA 数字证书与数字签名</div>
+          </div>
+        </div>
+
+        <h2>2. 四大密码学武器分工：为什么必须打“组合拳”？</h2>
+        <p>很多初学者容易混淆“加密”和“签名”，其实四类算法各司其职，缺一不可：</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>武器类型</th>
+                <th>代表算法</th>
+                <th>密钥数量与用途</th>
+                <th>性能与短板</th>
+                <th>在 HTTPS 中的职责</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>对称加密</strong></td>
+                <td><code class="ic">AES-128-GCM</code><br><code class="ic">ChaCha20</code></td>
+                <td>加解密用<strong>同一把会话密钥</strong></td>
+                <td>极快（支持 CPU 硬件指令）；但<strong>密钥怎么安全发给对方</strong>是死穴</td>
+                <td>握手结束后，加密后续所有 HTTP 请求和响应正文</td>
+              </tr>
+              <tr>
+                <td><strong>非对称加密</strong></td>
+                <td><code class="ic">RSA</code> / <code class="ic">ECC</code></td>
+                <td>公钥公开、私钥保密；公钥加密只能私钥解</td>
+                <td>比对称加密慢 <strong>100~1000 倍</strong>，不适合直接传几 MB 大文件</td>
+                <td>仅在 <strong>TLS 握手阶段</strong>协商出临时的对称会话密钥</td>
+              </tr>
+              <tr>
+                <td><strong>密码学摘要</strong></td>
+                <td><code class="ic">SHA-256</code><br><code class="ic">SHA-384</code></td>
+                <td>无密钥，单向不可逆压缩成固定长度指纹</td>
+                <td>极快，雪崩效应（改 1 bit 指纹全变），无法还原原文</td>
+                <td>校验数据是否被篡改；参与生成数字签名与密钥派生（HKDF/PRF）</td>
+              </tr>
+              <tr>
+                <td><strong>数字签名</strong></td>
+                <td><code class="ic">RSA-PSS</code><br><code class="ic">ECDSA</code></td>
+                <td><strong>私钥签名、公钥验签</strong>（与加密方向相反！）</td>
+                <td>防抵赖、防篡改，但不保密（因为大家都有公钥）</td>
+                <td>CA 给服务器证书盖章；ECDHE 阶段服务器给临时公钥签名</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="callout amber">
+          <div class="callout-title">高频面试纠偏：千万别把“非对称加密”和“数字签名”说反！</div>
+          <ul>
+            <li><strong>保密传输（加密）</strong>：发送方用<strong>接收方的公钥</strong>加密，只有接收方的私钥能解开（保证“只有他能看”）。</li>
+            <li><strong>身份认证（签名）</strong>：签名方用<strong>自己的私钥</strong>对原文摘要加密盖章，所有人用它的公钥都能验签通过（保证“确实是他发的且没被改过”）。</li>
+          </ul>
+        </div>
+
+        <h2>3. 图解 HTTPS 分层位置与混合加密架构</h2>
+        <div class="svg-stage">
+          <div class="svg-title">
+            <span>图 1 · HTTPS 协议栈定位与混合加密 + 完整性校验架构</span>
+            <span class="svg-hint">← 手机端可左右滑动 →</span>
+          </div>
+          <svg viewBox="0 0 780 310" style="min-width:640px" role="img" aria-label="HTTPS 协议栈定位与混合加密架构图">
+            <defs>
+              <marker id="arr1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+              </marker>
+            </defs>
+            <!-- 左列：协议栈对比 -->
+            <text x="145" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#1b1b1b">HTTP 与 HTTPS 协议栈差异</text>
+            <!-- HTTP 栈 -->
+            <rect x="28" y="42" width="108" height="44" rx="7" fill="#edf5ff" stroke="#b8d8f8"/>
+            <text x="82" y="69" text-anchor="middle" font-size="13" font-weight="700" fill="#0069c2">HTTP</text>
+            <rect x="28" y="96" width="108" height="44" rx="7" fill="#f6f6f8" stroke="#e0e0e0"/>
+            <text x="82" y="123" text-anchor="middle" font-size="12.5" font-weight="600" fill="#3d3d3d">TCP（4 字节端口 80）</text>
+            <rect x="28" y="150" width="108" height="44" rx="7" fill="#f6f6f8" stroke="#e0e0e0"/>
+            <text x="82" y="177" text-anchor="middle" font-size="12.5" font-weight="600" fill="#3d3d3d">IP 网络层</text>
+            <text x="82" y="218" text-anchor="middle" font-size="11.5" fill="#c51162" font-weight="600">明文传输 · 易窃听篡改</text>
+
+            <!-- HTTPS 栈 -->
+            <rect x="160" y="42" width="124" height="40" rx="7" fill="#edf5ff" stroke="#b8d8f8"/>
+            <text x="222" y="67" text-anchor="middle" font-size="13" font-weight="700" fill="#0069c2">HTTP</text>
+            <rect x="160" y="88" width="124" height="46" rx="7" fill="#e9f8ee" stroke="#157a3c" stroke-width="1.6"/>
+            <text x="222" y="109" text-anchor="middle" font-size="13" font-weight="800" fill="#157a3c">TLS 安全层</text>
+            <text x="222" y="125" text-anchor="middle" font-size="10.5" fill="#157a3c">握手协商 + 对称加解密</text>
+            <rect x="160" y="140" width="124" height="40" rx="7" fill="#f6f6f8" stroke="#e0e0e0"/>
+            <text x="222" y="165" text-anchor="middle" font-size="12.5" font-weight="600" fill="#3d3d3d">TCP（端口 443）</text>
+            <rect x="160" y="186" width="124" height="40" rx="7" fill="#f6f6f8" stroke="#e0e0e0"/>
+            <text x="222" y="211" text-anchor="middle" font-size="12.5" font-weight="600" fill="#3d3d3d">IP 网络层</text>
+            <text x="222" y="248" text-anchor="middle" font-size="11.5" fill="#157a3c" font-weight="600">注：HTTP/3 改为 QUIC(内置TLS 1.3)+UDP</text>
+
+            <!-- 分隔竖线 -->
+            <line x1="312" y1="20" x2="312" y2="292" stroke="#e0e0e0" stroke-dasharray="4 4"/>
+
+            <!-- 右列：TLS 安全层三件套 -->
+            <text x="545" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="#1b1b1b">TLS 安全层如何“一箭三雕”？</text>
+
+            <!-- 步骤1：CA 验真身 -->
+            <rect x="336" y="44" width="420" height="68" rx="8" fill="#f3edff" stroke="#d8c4fb"/>
+            <text x="352" y="66" font-size="12.5" font-weight="700" fill="#6b28d9">① 防冒充 · CA 数字证书验真身（非对称签名）</text>
+            <text x="352" y="86" font-size="12" fill="#3d3d3d">服务器出示 CA 私钥签发的证书 → 客户端用内置根 CA 公钥逐级验签</text>
+            <text x="352" y="102" font-size="11.5" fill="#666666">确认：域名匹配 + 没过期 + 没被篡改 + 未吊销</text>
+
+            <line x1="546" y1="112" x2="546" y2="128" stroke="#475569" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+            <!-- 步骤2：密钥协商 -->
+            <rect x="336" y="132" width="420" height="68" rx="8" fill="#fef6e7" stroke="#f5d8a7"/>
+            <text x="352" y="154" font-size="12.5" font-weight="700" fill="#b45309">② 密钥协商 · 握手换取共享“会话密钥”（RSA 或 ECDHE）</text>
+            <text x="352" y="174" font-size="12" fill="#3d3d3d">利用非对称算法安全交换/协商出双方独有的对称密钥（Session Key）</text>
+            <text x="352" y="190" font-size="11.5" fill="#666666">只用一次就丢弃的“临时对话密钥”，既安全又避开非对称加解密性能瓶颈</text>
+
+            <line x1="546" y1="200" x2="546" y2="216" stroke="#475569" stroke-width="1.5" marker-end="url(#arr1)"/>
+
+            <!-- 步骤3：AEAD 对称加密传输 -->
+            <rect x="336" y="220" width="420" height="72" rx="8" fill="#e7f6f3" stroke="#b6e3db"/>
+            <text x="352" y="242" font-size="12.5" font-weight="700" fill="#0f766e">③ 防窃听 &amp; 防篡改 · AEAD 对称加密传输 HTTP 报文</text>
+            <text x="352" y="262" font-size="12" fill="#3d3d3d">所有 HTTP 请求/响应均用 AES-GCM / ChaCha20-Poly1305 加密</text>
+            <text x="352" y="279" font-size="11.5" fill="#666666">AEAD 同时输出密文 + 认证标签（MAC），路中改 1 比特即验算失败丢弃</text>
+          </svg>
+        </div>
+
+        <div class="takeaway">
+          <b>记住这一点：</b>HTTPS = HTTP + TLS。<b>握手阶段</b>靠非对称加密与 CA 签名解决“你是谁”和“怎么安全商量出临时对称密钥”；<b>传输阶段</b>切回对称加密（AEAD），既快又能防窃听和防篡改。
+        </div>
+      </article>
+
+      <!-- ==============================================================
+           第 02 篇：数字证书与 CA 信任链
+           ============================================================== -->
+      <article class="doc-pane" data-doc="02" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 02 篇 · 加密地基</span>
+          <h1>数字证书与 CA 信任链：怎么证明公钥真的属于目标网站？</h1>
+          <p class="doc-sub">假设没有数字证书，服务器直接把公钥明文发给你，中间人完全可以在半路把公钥换成他自己的公钥。要堵死这个漏洞，必须引入权威第三方——CA（Certificate Authority）。</p>
+        </div>
+
+        <h2>1. 如果直接传公钥，中间人怎么偷梁换柱？</h2>
+        <ol>
+          <li>你访问 <code class="ic">bank.com</code>，服务器把自己的真公钥 <code class="ic">PK_bank</code> 发给你。</li>
+          <li>半路上的黑客截获了这个包，留下 <code class="ic">PK_bank</code>，换成<strong>黑客自己的假公钥 <code class="ic">PK_hacker</code></strong> 转给你。</li>
+          <li>你用 <code class="ic">PK_hacker</code> 加密密码和会话密钥发出去，黑客用自己的私钥轻松解开偷看，再用真公钥 <code class="ic">PK_bank</code> 重新加密转给真银行——你和银行全程毫无察觉！</li>
+        </ol>
+        <p>问题的根源在于：<strong>公钥本身没有“身份证”，客户端无法分辨拿到的公钥是谁的。</strong></p>
+
+        <h2>2. 数字证书里装了什么？（X.509 结构拆解）</h2>
+        <p>站长向权威机构 <strong>CA</strong> 申请证书时，会提交网站域名、服务器公钥等信息。CA 核验域名所有权后，把以下内容打包并用 <strong>CA 自己的私钥</strong>签上名，就成了数字证书：</p>
+        <div class="grid-2">
+          <div class="info-card">
+            <span class="ic-tag">证书主体信息（明文可读）</span>
+            <h4>1. 谁 + 他的公钥 + 有效期</h4>
+            <ul>
+              <li><strong>Subject / SAN（扩展域名）</strong>：比如 <code class="ic">*.shop.com</code>、证书绑定哪些域名。</li>
+              <li><strong>Subject Public Key</strong>：服务器的真实公钥（RSA 或 ECDSA）。</li>
+              <li><strong>Validity</strong>：生效时间与过期时间（目前行业普遍最长 398 天左右）。</li>
+              <li><strong>Issuer</strong>：签发该证书的 CA 名称；<strong>CRL / OCSP URI</strong>：查询证书是否作废的地址。</li>
+            </ul>
+          </div>
+          <div class="info-card teal">
+            <span class="ic-tag">防伪印章（CA 私钥签发）</span>
+            <h4>2. CA 数字签名（Signature）</h4>
+            <ul>
+              <li>CA 先用哈希算法（如 <code class="ic">SHA-256</code>）算出上面所有主体信息的摘要 <code class="ic">H1</code>。</li>
+              <li>CA 再用<strong>自己的私钥</strong>对 <code class="ic">H1</code> 进行签名，写进证书尾部。</li>
+              <li>因为除了 CA 没人有它的私钥，黑客就算改掉证书里的域名或公钥，也伪造不出匹配的签名！</li>
+            </ul>
+          </div>
+        </div>
+
+        <h2>3. 信任链（Chain of Trust）：为什么不只用一根根证书？</h2>
+        <p>全世界上千万个网站，不能都直接找最高级别的 <strong>Root CA（根证书机构）</strong>签发——一旦根私钥泄露，整个互联网信任体系就崩了。因此现实中采用<strong>三级分层链条</strong>：</p>
+        <ul>
+          <li><strong>Root CA（根证书）</strong>：离线保存在超安全金库，平时几乎不动；它们的公钥已<strong>预装在你的操作系统（Windows/macOS/iOS/Android）或浏览器</strong>信任库里。</li>
+          <li><strong>Intermediate CA（中间证书）</strong>：由 Root CA 签发授权，负责日常给各个网站签发证书。就算某张中间证书出事，根机构只需吊销它即可，不波及根信任。</li>
+          <li><strong>Leaf / Server Certificate（服务器终端证书）</strong>：部署在 Nginx/CDN 上的站点证书。配置服务器时必须把<strong>服务器证书 + 中间证书</strong>拼在一起（即 <code class="ic">fullchain.pem</code>）下发给客户端，千万别漏中间证书！</li>
+        </ul>
+
+        <h2>4. 客户端校验证书的完整 5 步</h2>
+        <div class="svg-stage">
+          <div class="svg-title">
+            <span>图 2 · CA 签发与客户端信任链逐级验签全流程</span>
+            <span class="svg-hint">← 手机端可左右滑动 →</span>
+          </div>
+          <svg viewBox="0 0 780 320" style="min-width:650px" role="img" aria-label="CA 信任链逐级验签图">
+            <defs>
+              <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0069c2"/>
+              </marker>
+            </defs>
+            <!-- 上半部分：信任链条 -->
+            <text x="390" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="#1b1b1b">证书链（Server → Intermediate → Root）逐级担保与验签</text>
+
+            <rect x="26" y="42" width="210" height="86" rx="8" fill="#e9f8ee" stroke="#157a3c" stroke-width="1.5"/>
+            <text x="131" y="64" text-anchor="middle" font-size="12.5" font-weight="800" fill="#157a3c">① Root CA（根证书）</text>
+            <text x="131" y="84" text-anchor="middle" font-size="11.5" fill="#3d3d3d">操作系统 / 浏览器出厂内置</text>
+            <text x="131" y="101" text-anchor="middle" font-size="11.5" fill="#3d3d3d">自签名 · 无条件信任起点</text>
+            <text x="131" y="118" text-anchor="middle" font-size="10.5" fill="#157a3c">用 Root 公钥验第 ② 级签名</text>
+
+            <line x1="236" y1="85" x2="278" y2="85" stroke="#0069c2" stroke-width="1.8" marker-end="url(#arr2)"/>
+            <text x="257" y="75" text-anchor="middle" font-size="10.5" fill="#0069c2" font-weight="700">签发</text>
+
+            <rect x="284" y="42" width="212" height="86" rx="8" fill="#edf5ff" stroke="#b8d8f8" stroke-width="1.5"/>
+            <text x="390" y="64" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0069c2">② Intermediate CA（中间证书）</text>
+            <text x="390" y="84" text-anchor="middle" font-size="11.5" fill="#3d3d3d">服务器连同站点证书一起下发</text>
+            <text x="390" y="101" text-anchor="middle" font-size="11.5" fill="#3d3d3d">隔离根私钥风险</text>
+            <text x="390" y="118" text-anchor="middle" font-size="10.5" fill="#0069c2">用中间 CA 公钥验第 ③ 级签名</text>
+
+            <line x1="496" y1="85" x2="538" y2="85" stroke="#0069c2" stroke-width="1.8" marker-end="url(#arr2)"/>
+            <text x="517" y="75" text-anchor="middle" font-size="10.5" fill="#0069c2" font-weight="700">签发</text>
+
+            <rect x="544" y="42" width="210" height="86" rx="8" fill="#f3edff" stroke="#d8c4fb" stroke-width="1.5"/>
+            <text x="649" y="64" text-anchor="middle" font-size="12.5" font-weight="800" fill="#6b28d9">③ Leaf（服务器证书）</text>
+            <text x="649" y="84" text-anchor="middle" font-size="11.5" fill="#3d3d3d">包含 *.example.com + 公钥</text>
+            <text x="649" y="101" text-anchor="middle" font-size="11.5" fill="#3d3d3d">存放于 Nginx / CDN 节点</text>
+            <text x="649" y="118" text-anchor="middle" font-size="10.5" fill="#6b28d9">验签通过后提取真实公钥</text>
+
+            <!-- 下半部分：浏览器 5 步校验 -->
+            <rect x="26" y="152" width="728" height="150" rx="10" fill="#ffffff" stroke="#e0e0e0"/>
+            <text x="44" y="176" font-size="12.5" font-weight="800" fill="#1b1b1b">浏览器 / 客户端收到证书后的 5 项必检清单（任意一项失败立刻警告或中断连接）：</text>
+            <text x="44" y="201" font-size="12" fill="#3d3d3d">1. 信任链回溯验签：逐级用上级 CA 公钥解密签名，算出证书正文 SHA-256，比对 H1 == H2，直到命中本地内置 Root CA。</text>
+            <text x="44" y="224" font-size="12" fill="#3d3d3d">2. 域名匹配（SAN）：检查你访问的 Host（如 api.shop.com）是否在证书 SAN 列表内，防止拿别人家合法证书顶替。</text>
+            <text x="44" y="247" font-size="12" fill="#3d3d3d">3. 有效期检查：当前系统时间是否在 NotBefore ~ NotAfter 之间（本机系统时间错乱也会导致 HTTPS 报错！）。</text>
+            <text x="44" y="270" font-size="12" fill="#3d3d3d">4. 吊销状态检查：通过 CRL / OCSP / OCSP Stapling 确认证书私钥未因泄露而被 CA 提前作废。</text>
+            <text x="44" y="292" font-size="11.5" fill="#0f766e" font-weight="600">5. 扩展用途（EKU）：确认证书用途包含 TLS Web Server Authentication，且链长度与签名算法合规。</text>
+          </svg>
+        </div>
+
+        <div class="callout rose">
+          <div class="callout-title">常见误区：既然浏览器里已经有 Root CA 公钥，那服务器还用发根证书吗？</div>
+          <p><strong>不需要，也不应该发！</strong>客户端本来就内置了 Root CA 证书，服务器发了纯属浪费握手带宽。正确做法是下发「服务器证书 + 中间证书」（简称 Full Chain）。如果服务器漏配了中间证书，部分手机端或后端客户端（如 curl / Python）没有缓存过该中间证书，就会直接报 <code class="ic">unable to verify the first certificate</code>！</p>
+        </div>
+
+        <div class="takeaway">
+          <b>记住这一点：</b>数字证书解决了“公钥归属”问题——<b>“上级公钥验下级签名，直到本地信任的根证书”</b>。任何一步验签失败、域名不符、过期或被吊销，浏览器都会红锁拦断。
+        </div>
+      </article>
+
+      <!-- ==============================================================
+           第 03 篇：HTTPS RSA 握手解析
+           ============================================================== -->
+      <article class="doc-pane" data-doc="03" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 03 篇 · 握手全解（对应 3.3）</span>
+          <h1>HTTPS RSA 握手解析：经典四次握手与前向保密缺陷</h1>
+          <p class="doc-sub">RSA 是最早、最直观的 TLS 密钥交换方式。吃透 RSA 握手的 4 个来回、3 个随机数的因果，才能真正明白为什么现代 HTTPS（尤其是 TLS 1.3）会毫不留情地淘汰它。</p>
+        </div>
+
+        <h2>1. 先看全景：TCP 三次握手 + TLS RSA 四次握手</h2>
+        <p>建立一条传统的 TLS 1.2 RSA 加密连接，需要先花 <strong>1 个 RTT</strong> 完成 TCP 三次握手，紧接着再花 <strong>2 个 RTT</strong> 完成 TLS 四次握手——也就是说，在真正发送第一个 HTTP 请求前，网络已经来回跑了 <strong>3 个 RTT</strong>！</p>
+
+        <div class="svg-stage">
+          <div class="svg-title">
+            <span>图 3 · TLS 1.2 RSA 四次握手（2-RTT）双泳道时序与密钥生成图</span>
+            <span class="svg-hint">← 手机端可左右滑动 →</span>
+          </div>
+          <svg viewBox="0 0 780 465" style="min-width:660px" role="img" aria-label="TLS 1.2 RSA 四次握手双泳道时序图">
+            <defs>
+              <marker id="arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0069c2"/>
+              </marker>
+              <marker id="arr-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+              </marker>
+              <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#157a3c"/>
+              </marker>
+            </defs>
+
+            <!-- 泳道表头 -->
+            <rect x="46" y="14" width="136" height="34" rx="8" fill="#edf5ff" stroke="#b8d8f8"/>
+            <text x="114" y="36" text-anchor="middle" font-size="13" font-weight="800" fill="#0069c2">客户端 (Client)</text>
+            <rect x="598" y="14" width="136" height="34" rx="8" fill="#e7f6f3" stroke="#b6e3db"/>
+            <text x="666" y="36" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">服务端 (Server)</text>
+
+            <!-- 泳道竖线 -->
+            <line x1="114" y1="48" x2="114" y2="445" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="666" y1="48" x2="666" y2="445" stroke="#cbd5e1" stroke-width="2"/>
+
+            <!-- TCP 三次握手提示条 -->
+            <rect x="130" y="58" width="520" height="26" rx="5" fill="#f6f6f8" stroke="#e0e0e0"/>
+            <text x="390" y="75" text-anchor="middle" font-size="11.5" fill="#666666" font-weight="600">前置：TCP 三次握手（SYN → SYN/ACK → ACK）已完成，消耗 1 RTT</text>
+
+            <!-- RTT 1 左侧标注 -->
+            <rect x="10" y="100" width="56" height="106" rx="6" fill="#fef6e7" stroke="#f5d8a7"/>
+            <text x="38" y="148" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">第 1 个</text>
+            <text x="38" y="165" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">RTT</text>
+
+            <!-- 1. ClientHello -->
+            <line x1="114" y1="114" x2="660" y2="114" stroke="#0069c2" stroke-width="2" marker-end="url(#arr-r)"/>
+            <text x="390" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#0069c2">① ClientHello（TLS 版本 + Client Random + 支持的密码套件列表）</text>
+
+            <!-- 2. ServerHello + Certificate + ServerHelloDone -->
+            <line x1="666" y1="172" x2="120" y2="172" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-l)"/>
+            <text x="390" y="152" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">② ServerHello（确认版本与套件 + Server Random）</text>
+            <text x="390" y="166" text-anchor="middle" font-size="11.5" fill="#3d3d3d">+ Certificate（RSA 公钥证书） + ServerHelloDone</text>
+
+            <!-- 客户端本地校验与计算 -->
+            <rect x="130" y="192" width="278" height="58" rx="7" fill="#edf5ff" stroke="#b8d8f8"/>
+            <text x="142" y="211" font-size="11.5" font-weight="700" fill="#0069c2">客户端动作：</text>
+            <text x="142" y="227" font-size="11" fill="#3d3d3d">1) CA 链验签 → 取出服务器 RSA 公钥</text>
+            <text x="142" y="242" font-size="11" fill="#3d3d3d">2) 生成第 3 个随机数 Pre-Master Key 并用公钥加密</text>
+
+            <!-- RTT 2 左侧标注 -->
+            <rect x="10" y="264" width="56" height="114" rx="6" fill="#fef6e7" stroke="#f5d8a7"/>
+            <text x="38" y="316" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">第 2 个</text>
+            <text x="38" y="333" text-anchor="middle" font-size="11.5" font-weight="800" fill="#b45309">RTT</text>
+
+            <!-- 3. ClientKeyExchange + ChangeCipherSpec + Finished -->
+            <line x1="114" y1="286" x2="660" y2="286" stroke="#0069c2" stroke-width="2" marker-end="url(#arr-r)"/>
+            <text x="390" y="274" text-anchor="middle" font-size="12" font-weight="700" fill="#0069c2">③ ClientKeyExchange（公钥加密的 Pre-Master）+ ChangeCipherSpec + Finished</text>
+
+            <!-- 服务端私钥解密算 Master Secret -->
+            <rect x="372" y="302" width="280" height="58" rx="7" fill="#fdeef4" stroke="#f7c2d7"/>
+            <text x="384" y="321" font-size="11.5" font-weight="700" fill="#c51162">服务端动作：</text>
+            <text x="384" y="337" font-size="11" fill="#3d3d3d">1) 用自己的 RSA 私钥解密出 Pre-Master Key</text>
+            <text x="384" y="352" font-size="11" fill="#3d3d3d">2) 汇总 3 个随机数 → 算出相同 Master Secret</text>
+
+            <!-- 4. ChangeCipherSpec + Finished -->
+            <line x1="666" y1="382" x2="120" y2="382" stroke="#0f766e" stroke-width="2" marker-end="url(#arr-l)"/>
+            <text x="390" y="374" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">④ ChangeCipherSpec + EncryptedHandshakeMessage (Finished 摘要校验)</text>
+
+            <!-- 5. 应用数据 -->
+            <line x1="114" y1="426" x2="660" y2="426" stroke="#157a3c" stroke-width="2.4" marker-end="url(#arr-g)"/>
+            <line x1="666" y1="434" x2="120" y2="434" stroke="#157a3c" stroke-width="2.4" marker-end="url(#arr-g)"/>
+            <text x="390" y="416" text-anchor="middle" font-size="12" font-weight="800" fill="#157a3c">第 3 个 RTT 起：用对称会话密钥加密传输 HTTP 请求与响应</text>
+          </svg>
+        </div>
+
+        <h2>2. 逐次拆解 RSA 四次握手的每一步细节</h2>
+
+        <h3>第 1 次握手：ClientHello（客户端打招呼）</h3>
+        <p>客户端主动发出明文 <code class="ic">ClientHello</code>，把自己的家底亮给服务器看，核心包含三样信息：</p>
+        <ul>
+          <li><strong>支持的最高 TLS 版本</strong>：如 TLS 1.2（或 TLS 1.3）。</li>
+          <li><strong>客户端随机数（Client Random）</strong>：32 字节（包含时间戳与随机字节），留作后续合成会话密钥的原料之一。</li>
+          <li><strong>支持的密码套件列表（Cipher Suites）</strong>：例如 <code class="ic">TLS_RSA_WITH_AES_128_GCM_SHA256</code>。命名规则很有规律：密钥交换用 RSA + 对称加密用 AES-128-GCM + 摘要用 SHA-256。</li>
+        </ul>
+
+        <h3>第 2 次握手：ServerHello + Certificate + ServerHelloDone</h3>
+        <p>服务器收到后，从客户端给的列表里选出双方都支持的组合，一次打包三条消息发回（仍在同一个包组里）：</p>
+        <ul>
+          <li><strong>ServerHello</strong>：正式敲定本次使用的 TLS 协议版本、选中的密码套件，并生成<strong>服务端随机数（Server Random）</strong>。</li>
+          <li><strong>Certificate</strong>：把服务器数字证书（含中间证书链，内有服务器 RSA 公钥）发给客户端。</li>
+          <li><strong>ServerHelloDone</strong>：告诉客户端“我的打招呼消息发完了，轮到你校验证书和出密钥了”。</li>
+        </ul>
+
+        <h3>第 3 次握手：校验证书 + ClientKeyExchange + ChangeCipherSpec + Finished</h3>
+        <p>客户端收到证书后，按上一篇的 CA 信任链流程验明正身、取出服务器 RSA 公钥，然后连续做三件事：</p>
+        <ol>
+          <li><strong>生成第 3 个随机数（Pre-Master Key）</strong>：客户端在本地随机生成 48 字节的 Pre-Master Secret，然后用<strong>服务器 RSA 公钥加密</strong>，塞进 <code class="ic">ClientKeyExchange</code> 发给服务器（这是整个握手过程中唯一用到 RSA 加密传密钥的地方）。</li>
+          <li><strong>各自算出最终会话密钥（Master Secret）</strong>：此时客户端手里已经凑齐了 <code class="ic">Client Random + Server Random + Pre-Master Key</code>，用伪随机函数 PRF 推导出对称会话密钥。</li>
+          <li><strong>发送 <code class="ic">ChangeCipherSpec</code> 与 <code class="ic">EncryptedHandshakeMessage (Finished)</code></strong>：前者通知服务器“接下来我发的都要用刚才算出的对称密钥加密了”，后者把前面所有握手消息拼起来算一次摘要并加密发出，让服务器校验握手全程没被中间人篡改。</li>
+        </ol>
+
+        <h3>第 4 次握手：服务端解密并发送 ChangeCipherSpec + Finished</h3>
+        <p>服务器用自己私密保管的 <strong>RSA 私钥</strong>解密 <code class="ic">ClientKeyExchange</code>，拿到第 3 个随机数 <code class="ic">Pre-Master Key</code>。随后用同样的配方 <code class="ic">Client Random + Server Random + Pre-Master Key</code> 算出完全相同的会话密钥，解开客户端的 <code class="ic">Finished</code> 验算无误后，自己也回发 <code class="ic">ChangeCipherSpec</code> + 加密的 <code class="ic">Finished</code>。客户端校验通过，TLS 握手宣告完成！</p>
+
+        <h2>3. 面试必问：为什么一定要用“三个随机数”生成会话密钥？</h2>
+        <p>很多人会奇怪：既然第 3 个随机数 <code class="ic">Pre-Master Key</code> 已经被服务器 RSA 公钥安全加密保护了，为什么不直接用它当会话密钥，还要多此一举混入两个明文传输的随机数？</p>
+        <div class="callout">
+          <div class="callout-title">两大根本原因</div>
+          <ol>
+            <li><strong>对抗单个随机数生成器不够随机（弱伪随机数）</strong>：计算机里真正的真随机很难得。如果仅由客户端单独生成密钥，万一某台客户端的随机数生成器有 Bug（或随机数熵池耗尽），黑客就能猜出钥匙；由客户端（Client Random + Pre-Master）和服务端（Server Random）<strong>共同贡献随机性</strong>，任何一方不掉链子，结果就不可预测。</li>
+            <li><strong>防止重放固定会话密钥</strong>：假设某客户端重连时因 bug 发送了相同的 Pre-Master，只要服务端每次返回全新的 <code class="ic">Server Random</code>，最终算出来的会话密钥依然是每次连接都不同的！</li>
+          </ol>
+        </div>
+
+        <h2>4. RSA 握手的致命硬伤：不支持前向保密（Forward Secrecy / PFS）</h2>
+        <p>为什么 TLS 1.3 直接把静态 RSA 密钥交换彻底删掉了？因为 RSA 存在一个毁灭级的安全漏洞——<strong>没有前向保密（Forward Secrecy）</strong>。</p>
+        <div class="diagram-box">
+          <div class="diagram-title">黑客“先录包、后解密”攻击剧本（为什么 RSA 漏了私钥历史就全裸？）</div>
+          <div class="flow-chain">
+            <div class="f-node"><b>① 今天录包保存</b><span>黑客在公网上偷偷把你的 TLS 密文流量全盘录下来（此时他还解不开）</span></div>
+            <span class="f-arrow">→</span>
+            <div class="f-node rose"><b>② 某天私钥泄露</b><span>几年后服务器被入侵、运维失误或心脏滴血漏洞，黑客拿到网站 RSA 私钥</span></div>
+            <span class="f-arrow">→</span>
+            <div class="f-node amber"><b>③ 回放历史握手包</b><span>用这把 RSA 私钥解开当年录下的 ClientKeyExchange，直接拿到 Pre-Master</span></div>
+            <span class="f-arrow">→</span>
+            <div class="f-node rose"><b>④ 全部历史流量沦陷</b><span>再加上当年明文抓到的 Client/Server Random，过去几年的加密内容全部明文还原！</span></div>
+          </div>
+        </div>
+        <p><strong>原因一目了然</strong>：在 RSA 握手中，所有连接的 <code class="ic">Pre-Master Key</code> 都是用<strong>同一把长期不变的服务器 RSA 私钥</strong>保护的；只要这把私钥日后泄露，过去所有被窃听存盘的历史流量都会一锅端。</p>
+
+        <div class="takeaway">
+          <b>记住这一点：</b>RSA 握手 = 2-RTT + 客户端随机生成 Pre-Master 并用服务器公钥加密传过去。它最大的问题是<strong>不具备前向保密</strong>（服务器长期私钥一旦泄露，历史流量全军覆没），因此现代 HTTPS 已全面转向 <strong>ECDHE</strong>。
+        </div>
+      </article>
+
+      <!-- ==============================================================
+           第 04 篇：HTTPS ECDHE 握手解析
+           ============================================================== -->
+      <article class="doc-pane" data-doc="04" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 04 篇 · 握手全解（对应 3.4）</span>
+          <h1>HTTPS ECDHE 握手解析：前向保密、ECC 原理与 False Start</h1>
+          <p class="doc-sub">ECDHE 是当前 TLS 1.2 与 TLS 1.3 的绝对主流。它怎么做到“双方不用加密传输 Pre-Master，却能各自算出同一把密钥”？为什么服务器私钥泄露也解不开历史流量？</p>
+        </div>
+
+        <h2>1. 从 DH 到 ECDHE：一眼看懂椭圆曲线密钥交换直觉</h2>
+        <p>在 RSA 模式下，钥匙是“客户端造好再锁进箱子寄给服务端”；而 <strong>DH（Diffie-Hellman）家族</strong>完全换了思路——<strong>双方各自在本地生成一把临时秘密数字，只交换“混合后的公开半成品”，在各自本地独立算出同一把密钥，钥匙本身从不在网络上传输！</strong></p>
+        <ul>
+          <li><strong>DH（静态 Diffie-Hellman）</strong>：服务端私钥固定不变 → 同样不支持前向保密，已淘汰。</li>
+          <li><strong>DHE（Ephemeral 临时 DH）</strong>：每次连接都临时生成一对新公私钥，用完即焚 → 有了前向保密，但大数模幂运算极耗 CPU，性能很差。</li>
+          <li><strong>ECDHE（Elliptic Curve DHE，椭圆曲线临时 DH）</strong>：把大整数幂运算换成<strong>椭圆曲线点乘</strong>（如 <code class="ic">X25519</code> / <code class="ic">P-256</code>），只需 256 位密钥就能达到 3072 位 RSA 的安全强度，<strong>既快又有前向保密</strong>！</li>
+        </ul>
+
+        <div class="callout teal">
+          <div class="callout-title">30 秒直觉推导：ECDHE 是怎么隔空算出相同密钥的？</div>
+          <p>椭圆曲线上有一个公开约定好的起点（基点 <code class="ic">G</code>），而且椭圆曲线点乘满足交换律，但反推倍数极其困难（离散对数难题）：</p>
+          <ol>
+            <li><strong>服务端</strong>随机挑一个临时私钥整数 <code class="ic">a</code>（绝不发出去），算出公开临时公钥 <code class="ic">A = a × G</code> 发给客户端。</li>
+            <li><strong>客户端</strong>也随机挑一个临时私钥整数 <code class="ic">b</code>（绝不发出去），算出公开临时公钥 <code class="ic">B = b × G</code> 发给服务端。</li>
+            <li><strong>服务端本地计算</strong>：<code class="ic">a × B = a × (b × G) = (a·b) × G</code>。</li>
+            <li><strong>客户端本地计算</strong>：<code class="ic">b × A = b × (a × G) = (a·b) × G</code>。</li>
+          </ol>
+          <p>双方拿到了完全相同的坐标点 <code class="ic">(a·b) × G</code> 作为 <strong>Pre-Master Key</strong>！网线上的黑客就算抓到了 <code class="ic">G</code>、<code class="ic">A</code> 和 <code class="ic">B</code>，也算不出 <code class="ic">a</code> 或 <code class="ic">b</code>；而且通信一结束，内存里的临时私钥 <code class="ic">a</code> 和 <code class="ic">b</code> 立刻销毁——<strong>就算服务器证书的长期私钥日后泄露，黑客也永远算不出历史连接的会话密钥！</strong></p>
+        </div>
+
+        <h2>2. ECDHE 四次握手全解析（与 RSA 到底差在哪？）</h2>
+        <div class="svg-stage">
+          <div class="svg-title">
+            <span>图 4 · TLS 1.2 ECDHE 四次握手双泳道时序（含 ServerKeyExchange 签名与 False Start 抢跑）</span>
+            <span class="svg-hint">← 手机端可左右滑动 →</span>
+          </div>
+          <svg viewBox="0 0 780 490" style="min-width:670px" role="img" aria-label="TLS 1.2 ECDHE 四次握手双泳道时序图">
+            <defs>
+              <marker id="e-arr-r" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0069c2"/>
+              </marker>
+              <marker id="e-arr-l" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+              </marker>
+              <marker id="e-arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#157a3c"/>
+              </marker>
+            </defs>
+
+            <rect x="46" y="14" width="136" height="34" rx="8" fill="#edf5ff" stroke="#b8d8f8"/>
+            <text x="114" y="36" text-anchor="middle" font-size="13" font-weight="800" fill="#0069c2">客户端 (Client)</text>
+            <rect x="598" y="14" width="136" height="34" rx="8" fill="#e7f6f3" stroke="#b6e3db"/>
+            <text x="666" y="36" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">服务端 (Server)</text>
+
+            <line x1="114" y1="48" x2="114" y2="470" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="666" y1="48" x2="666" y2="470" stroke="#cbd5e1" stroke-width="2"/>
+
+            <!-- 第 1 次握手 -->
+            <line x1="114" y1="78" x2="660" y2="78" stroke="#0069c2" stroke-width="2" marker-end="url(#e-arr-r)"/>
+            <text x="390" y="69" text-anchor="middle" font-size="12" font-weight="700" fill="#0069c2">① ClientHello（Client Random + ECDHE 套件 + 支持的曲线如 X25519）</text>
+
+            <!-- 服务端动作 -->
+            <rect x="372" y="92" width="280" height="54" rx="7" fill="#e7f6f3" stroke="#b6e3db"/>
+            <text x="384" y="110" font-size="11.5" font-weight="700" fill="#0f766e">服务端本地生成临时 ECC 密钥对 (a, A=aG)</text>
+            <text x="384" y="126" font-size="11" fill="#3d3d3d">并用证书私钥对 (Randoms + 曲线 + 临时公钥 A) 签名</text>
+            <text x="384" y="140" font-size="10.5" fill="#666666">目的：防止中间人篡改椭圆曲线参数或伪造 A</text>
+
+            <!-- 第 2 次握手 -->
+            <line x1="666" y1="186" x2="120" y2="186" stroke="#0f766e" stroke-width="2" marker-end="url(#e-arr-l)"/>
+            <text x="390" y="164" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">② ServerHello + Certificate + ServerKeyExchange + ServerHelloDone</text>
+            <text x="390" y="179" text-anchor="middle" font-size="11.5" fill="#6b28d9" font-weight="600">核心新增！ServerKeyExchange 携带：选定曲线 + 临时公钥 A + 证书私钥签名</text>
+
+            <!-- 客户端本地计算 -->
+            <rect x="130" y="202" width="320" height="66" rx="7" fill="#edf5ff" stroke="#b8d8f8"/>
+            <text x="142" y="220" font-size="11.5" font-weight="700" fill="#0069c2">客户端动作（此时已可算出最终会话密钥！）：</text>
+            <text x="142" y="236" font-size="11" fill="#3d3d3d">1) 验 CA 证书 + 用证书公钥验 ServerKeyExchange 签名</text>
+            <text x="142" y="251" font-size="11" fill="#3d3d3d">2) 生成临时 ECC 密钥对 (b, B=bG)，算出 Pre-Master = b × A</text>
+            <text x="142" y="264" font-size="10.5" fill="#157a3c" font-weight="700">3) 结合 Client Random + Server Random 算出对称会话密钥</text>
+
+            <!-- 第 3 次握手 -->
+            <line x1="114" y1="296" x2="660" y2="296" stroke="#0069c2" stroke-width="2" marker-end="url(#e-arr-r)"/>
+            <text x="390" y="286" text-anchor="middle" font-size="12" font-weight="700" fill="#0069c2">③ ClientKeyExchange（明文发临时公钥 B）+ ChangeCipherSpec + Finished</text>
+
+            <!-- False Start 抢跑 -->
+            <rect x="128" y="310" width="292" height="44" rx="7" fill="#e9f8ee" stroke="#157a3c" stroke-dasharray="4 3"/>
+            <text x="140" y="328" font-size="11.5" font-weight="800" fill="#157a3c">TLS False Start 抢跑优化（省掉 1 个 RTT！）</text>
+            <text x="140" y="344" font-size="11" fill="#3d3d3d">客户端不等 ④ 返回，紧跟着 ③ 直接发出加密 HTTP 请求</text>
+
+            <line x1="114" y1="370" x2="660" y2="370" stroke="#157a3c" stroke-width="2.2" stroke-dasharray="6 3" marker-end="url(#e-arr-g)"/>
+            <text x="390" y="364" text-anchor="middle" font-size="11.5" font-weight="700" fill="#157a3c">可选抢跑：加密的 HTTP Request（无需等第 4 次握手回包）</text>
+
+            <!-- 服务端计算 -->
+            <rect x="372" y="384" width="280" height="42" rx="7" fill="#e7f6f3" stroke="#b6e3db"/>
+            <text x="384" y="402" font-size="11.5" font-weight="700" fill="#0f766e">服务端算出 Pre-Master = a × B → 算出相同会话密钥</text>
+            <text x="384" y="418" font-size="11" fill="#3d3d3d">验证客户端 Finished 并解开（若开启 False Start）HTTP 请求</text>
+
+            <!-- 第 4 次握手 -->
+            <line x1="666" y1="452" x2="120" y2="452" stroke="#0f766e" stroke-width="2" marker-end="url(#e-arr-l)"/>
+            <text x="390" y="444" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">④ ChangeCipherSpec + Finished（+ HTTP 响应一并带回）</text>
+          </svg>
+        </div>
+
+        <h3>重点盯住 ECDHE 相比 RSA 的三大关键变化</h3>
+        <ol>
+          <li><strong>第 2 次握手多了一个 <code class="ic">ServerKeyExchange</code></strong>：在 RSA 握手里，服务器只要把证书丢过来就 <code class="ic">ServerHelloDone</code> 了；而在 ECDHE 里，服务器除了下发证书，还必须通过 <code class="ic">ServerKeyExchange</code> 把本次选定的椭圆曲线（如 <code class="ic">x25519</code>）和临时公钥 <code class="ic">A</code> 发给客户端。</li>
+          <li><strong><code class="ic">ServerKeyExchange</code> 必须由服务端证书私钥签名</strong>：为什么？因为临时公钥 <code class="ic">A</code> 不是写死在证书里的，如果不开签名保护，中间人完全可以在路上把 <code class="ic">A</code> 掉包成黑客自己的临时公钥 <code class="ic">A_hacker</code>！客户端收到后，会拿证书里的长期公钥去验证这份签名，确保临时参数确实出自真服务器之手。</li>
+          <li><strong>证书私钥的作用完全变了</strong>：在 RSA 握手里，证书私钥用来<strong>解密</strong> Pre-Master；在 ECDHE 握手里，证书私钥只用来给临时公钥参数<strong>签名验身</strong>，根本不直接参与生成会话密钥。每次连接的临时私钥 <code class="ic">a</code>、<code class="ic">b</code> 握手完即刻销毁，彻底实现<strong>前向保密（PFS）</strong>。</li>
+        </ol>
+
+        <h2>3. 为什么 ECDHE 还能把等待压缩到 1-RTT？（TLS False Start）</h2>
+        <p>观察上面时序图的第 3 次握手处，你会发现一个精妙的现象：在客户端发送完第 3 次握手消息（<code class="ic">ClientKeyExchange + ChangeCipherSpec + Finished</code>）的那一瞬间，<strong>客户端手里其实早就集齐了全部原料并算出了最终的对称会话密钥！</strong></p>
+        <p>按照老规矩，客户端还得傻傻等第 4 次握手的 <code class="ic">Finished</code> 回来才敢发 HTTP 请求（白等 1 个 RTT）；而启用 <strong>TLS False Start</strong> 后：</p>
+        <ul>
+          <li>客户端在第 3 次握手发完 <code class="ic">Finished</code> 后，<strong>不等待服务端第 4 次回包，立刻把加密的 HTTP 请求紧跟在后面一起发出</strong>。</li>
+          <li>服务端收到后先算出会话密钥、验证完客户端的 <code class="ic">Finished</code>，再顺手解开紧跟在后面的 HTTP 请求，把第 4 次握手和 HTTP 响应一起发回来！</li>
+          <li><strong>实际效果</strong>：TLS 1.2 + ECDHE + False Start 把原本 2-RTT 的等待时间压缩成了 <strong>1-RTT</strong>（只有服务端第 4 步若校验失败才会断开，需满足客户端已通过 ALPN 协商且使用前向保密 ECDHE 套件才安全启用）。</li>
+        </ul>
+
+        <h2>4. RSA vs ECDHE 握手全维度对比</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>对比维度</th>
+                <th>RSA 密钥交换</th>
+                <th>ECDHE 密钥交换</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Pre-Master 生成方式</strong></td>
+                <td>客户端单方随机生成，用服务器 RSA 公钥加密传过去</td>
+                <td>双方各自生成临时私钥，交换临时公钥后在本地独立算得</td>
+              </tr>
+              <tr>
+                <td><strong>服务器证书私钥用途</strong></td>
+                <td>解密 Pre-Master（直接关乎会话密钥安全）</td>
+                <td>仅对 <code class="ic">ServerKeyExchange</code> 参数进行数字签名（验身）</td>
+              </tr>
+              <tr>
+                <td><strong>是否多 ServerKeyExchange</strong></td>
+                <td>否（证书里的公钥直接用来加密）</td>
+                <td><strong>是</strong>（传递椭圆曲线类型 + 临时公钥 + 私钥签名）</td>
+              </tr>
+              <tr>
+                <td><strong>前向保密（PFS）</strong></td>
+                <td><span class="tag-pill tp-rose">不支持</span>（私钥泄露 = 历史流量全部沦陷）</td>
+                <td><span class="tag-pill tp-green">支持</span>（临时密钥一连接一销毁，历史流量安全）</td>
+              </tr>
+              <tr>
+                <td><strong>服务端握手计算耗时</strong></td>
+                <td>2048 位 RSA 私钥解密较重</td>
+                <td>ECC 256 位点乘 + 签名，整体更轻快（尤其 X25519）</td>
+              </tr>
+              <tr>
+                <td><strong>TLS False Start</strong></td>
+                <td>不推荐（存在降级/安全隐患）</td>
+                <td><span class="tag-pill tp-green">支持</span>（可将 TLS 1.2 实测等待压到 1-RTT）</td>
+              </tr>
+              <tr>
+                <td><strong>TLS 1.3 中的命运</strong></td>
+                <td><span class="tag-pill tp-rose">已被彻底废除</span></td>
+                <td><span class="tag-pill tp-green">强制标配</span>（X25519 / P-256 等）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="takeaway">
+          <b>记住这一点：</b>ECDHE 靠“临时 ECC 密钥对交换”实现前向保密，靠 <code class="ic">ServerKeyExchange</code> 签名防参数篡改；发完第 3 次握手时客户端其实已掌握会话密钥，配合 <b>TLS False Start</b> 可抢跑发 HTTP 请求。
+        </div>
+      </article>
+
+      <!-- ==============================================================
+           第 05 篇：TLS 1.3 握手演进与安全攻防
+           ============================================================== -->
+      <article class="doc-pane" data-doc="05" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 05 篇 · 握手全解（进阶）</span>
+          <h1>TLS 1.3 握手演进与安全攻防：1-RTT、抓包真相与 HSTS</h1>
+          <p class="doc-sub">为什么 TLS 1.3 敢把 4 次握手砍成 2 次（1-RTT）？Wireshark 抓 HTTPS 只能看密文，为什么 Charles / Fiddler 却能看到明文？网站配置 HSTS 又在防什么？</p>
+        </div>
+
+        <h2>1. TLS 1.3 为什么天生只需要 1-RTT？（KeyShare 机制）</h2>
+        <p>在 TLS 1.2 中，第 1 个来回只用来“打招呼选算法”，第 2 个来回才交换临时公钥。<strong>TLS 1.3 发现：其实大家日常 99% 用的都是那 1~2 种主流曲线（如 X25519），何必白跑一趟呢？</strong></p>
+        <ol>
+          <li><strong>客户端抢跑猜曲线（ClientHello + key_share）</strong>：客户端在 <code class="ic">ClientHello</code> 里一边报支持的算法列表，一边<strong>直接用最常用的曲线（如 <code class="ic">X25519</code>）生成客户端临时公钥</strong>，塞进 <code class="ic">key_share</code> 扩展一起发出！</li>
+          <li><strong>服务端一步到位（ServerHello + key_share + 加密证书 + Finished）</strong>：只要服务器也支持这条曲线，立刻生成服务端临时公钥、算出共享密钥和握手加密密钥；于是<strong>证书（Certificate）、证书验证签名（CertificateVerify）和 Finished 全部用加密方式打包进第 1 个回包一起发给客户端</strong>！</li>
+          <li><strong>客户端验签并直接发 HTTP 请求</strong>：客户端收到这 1 个回包就能算出相同的对称密钥，解开并验证服务端证书与 Finished 后，<strong>第 2 个数据包直接发送加密的 HTTP 请求</strong>（紧接着把自己的 Finished 附带在同一趟里）。</li>
+        </ol>
+
+        <div class="callout amber">
+          <div class="callout-title">万一客户端猜错了曲线怎么办？（HelloRetryRequest）</div>
+          <p>如果服务器不支持客户端提前猜的曲线（极少见），服务器会回复一条 <code class="ic">HelloRetryRequest</code>，告诉客户端“换用我指定的曲线再重发一次 <code class="ic">ClientHello</code>”。此时会退化成 2-RTT，但也比 TLS 1.2 每次固定 2-RTT 划算得多。</p>
+        </div>
+
+        <div class="svg-stage">
+          <div class="svg-title">
+            <span>图 5 · TLS 1.2 (2-RTT) vs TLS 1.3 (1-RTT) vs TLS 1.3 (0-RTT) 握手耗时对比</span>
+            <span class="svg-hint">← 手机端可左右滑动 →</span>
+          </div>
+          <svg viewBox="0 0 780 300" style="min-width:650px" role="img" aria-label="TLS 1.2 与 TLS 1.3 握手耗时对比图">
+            <defs>
+              <marker id="t-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0069c2"/>
+              </marker>
+              <marker id="t-arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#157a3c"/>
+              </marker>
+            </defs>
+            <!-- 左列：TLS 1.2 -->
+            <rect x="16" y="14" width="236" height="270" rx="10" fill="#ffffff" stroke="#e0e0e0"/>
+            <rect x="16" y="14" width="236" height="36" rx="10" fill="#fef6e7"/>
+            <text x="134" y="37" text-anchor="middle" font-size="13" font-weight="800" fill="#b45309">TLS 1.2（完整握手 2-RTT）</text>
+            <line x1="56" y1="68" x2="56" y2="266" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="212" y1="68" x2="212" y2="266" stroke="#cbd5e1" stroke-width="2"/>
+            <text x="56" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#0069c2">Client</text>
+            <text x="212" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">Server</text>
+
+            <line x1="56" y1="90" x2="206" y2="104" stroke="#0069c2" stroke-width="1.8" marker-end="url(#t-arr)"/>
+            <text x="134" y="86" text-anchor="middle" font-size="10.5" fill="#3d3d3d">1. ClientHello</text>
+            <line x1="212" y1="120" x2="62" y2="136" stroke="#0f766e" stroke-width="1.8" marker-end="url(#t-arr)"/>
+            <text x="134" y="117" text-anchor="middle" font-size="10.5" fill="#3d3d3d">2. ServerHello + 证书 + SKE</text>
+            <line x1="56" y1="162" x2="206" y2="178" stroke="#0069c2" stroke-width="1.8" marker-end="url(#t-arr)"/>
+            <text x="134" y="158" text-anchor="middle" font-size="10.5" fill="#3d3d3d">3. CKE + CCS + Finished</text>
+            <line x1="212" y1="194" x2="62" y2="210" stroke="#0f766e" stroke-width="1.8" marker-end="url(#t-arr)"/>
+            <text x="134" y="191" text-anchor="middle" font-size="10.5" fill="#3d3d3d">4. CCS + Finished</text>
+            <line x1="56" y1="240" x2="206" y2="254" stroke="#157a3c" stroke-width="2.2" marker-end="url(#t-arr-g)"/>
+            <text x="134" y="236" text-anchor="middle" font-size="11" font-weight="700" fill="#157a3c">第 3 个 RTT 才发 HTTP</text>
+
+            <!-- 中列：TLS 1.3 1-RTT -->
+            <rect x="272" y="14" width="236" height="270" rx="10" fill="#ffffff" stroke="#b8d8f8"/>
+            <rect x="272" y="14" width="236" height="36" rx="10" fill="#edf5ff"/>
+            <text x="390" y="37" text-anchor="middle" font-size="13" font-weight="800" fill="#0069c2">TLS 1.3（完整握手 1-RTT）</text>
+            <line x1="312" y1="68" x2="312" y2="266" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="468" y1="68" x2="468" y2="266" stroke="#cbd5e1" stroke-width="2"/>
+            <text x="312" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#0069c2">Client</text>
+            <text x="468" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">Server</text>
+
+            <line x1="312" y1="96" x2="462" y2="116" stroke="#0069c2" stroke-width="2" marker-end="url(#t-arr)"/>
+            <text x="390" y="90" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0069c2">1. ClientHello + key_share</text>
+            <line x1="468" y1="138" x2="318" y2="160" stroke="#0f766e" stroke-width="2" marker-end="url(#t-arr)"/>
+            <text x="390" y="133" text-anchor="middle" font-size="10.5" fill="#0f766e">2. ServerHello + key_share</text>
+            <text x="390" y="146" text-anchor="middle" font-size="10" fill="#3d3d3d">+ {加密的证书 / Verify / Finished}</text>
+            <line x1="312" y1="196" x2="462" y2="216" stroke="#157a3c" stroke-width="2.4" marker-end="url(#t-arr-g)"/>
+            <text x="390" y="191" text-anchor="middle" font-size="11" font-weight="800" fill="#157a3c">Finished + 直接发 HTTP 请求！</text>
+            <text x="390" y="256" text-anchor="middle" font-size="11" fill="#0069c2" font-weight="600">耗时砍半 · 证书也加密传输</text>
+
+            <!-- 右列：TLS 1.3 0-RTT -->
+            <rect x="528" y="14" width="236" height="270" rx="10" fill="#ffffff" stroke="#bae5c8"/>
+            <rect x="528" y="14" width="236" height="36" rx="10" fill="#e9f8ee"/>
+            <text x="646" y="37" text-anchor="middle" font-size="13" font-weight="800" fill="#157a3c">TLS 1.3（PSK 会话复用 0-RTT）</text>
+            <line x1="568" y1="68" x2="568" y2="266" stroke="#cbd5e1" stroke-width="2"/>
+            <line x1="724" y1="68" x2="724" y2="266" stroke="#cbd5e1" stroke-width="2"/>
+            <text x="568" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#0069c2">Client</text>
+            <text x="724" y="64" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">Server</text>
+
+            <line x1="568" y1="104" x2="718" y2="128" stroke="#157a3c" stroke-width="2.4" marker-end="url(#t-arr-g)"/>
+            <text x="646" y="94" text-anchor="middle" font-size="10.5" font-weight="800" fill="#157a3c">1. ClientHello + PSK 扩展</text>
+            <text x="646" y="109" text-anchor="middle" font-size="10.5" font-weight="800" fill="#157a3c">+ {0-RTT 加密 HTTP 请求！}</text>
+            <line x1="724" y1="158" x2="574" y2="182" stroke="#0f766e" stroke-width="2" marker-end="url(#t-arr)"/>
+            <text x="646" y="153" text-anchor="middle" font-size="10.5" fill="#0f766e">2. ServerHello + Finished + HTTP 响应</text>
+            <text x="646" y="236" text-anchor="middle" font-size="11" fill="#c51162" font-weight="700">注意：0-RTT 存在重放风险</text>
+            <text x="646" y="254" text-anchor="middle" font-size="10.5" fill="#666666">仅限 GET 等安全幂等接口使用</text>
+          </svg>
+        </div>
+
+        <h2>2. TLS 1.3 做的“断舍离”：废除了哪些危险算法？</h2>
+        <ul>
+          <li><strong>彻底废除静态 RSA 密钥交换与静态 DH</strong>：强制全员使用 <strong>ECDHE（支持前向保密）</strong>。</li>
+          <li><strong>彻底淘汰弱对称/分组模式</strong>：砍掉 RC4、3DES、AES-CBC（易受 Padding Oracle 攻击），仅保留 <strong>AEAD 认证加密</strong>（<code class="ic">TLS_AES_128_GCM_SHA256</code>、<code class="ic">TLS_AES_256_GCM_SHA384</code>、<code class="ic">TLS_CHACHA20_POLY1305_SHA256</code>）。</li>
+          <li><strong>砍掉 MD5 / SHA-1、TLS 压缩（防 CRIME 攻击）和重新协商</strong>：协议更精简，攻击面缩小一大截。</li>
+          <li><strong>证书开始加密发送</strong>：TLS 1.2 的 <code class="ic">Certificate</code> 阶段还是明文发证书（中间人看得到你在连哪个域名或组织），TLS 1.3 把证书也加密保护起来（仅 SNI 仍明文，除非配合更前沿的 ECH）。</li>
+        </ul>
+
+        <h2>3. 揭秘：Charles / Fiddler 怎么看清 HTTPS 明文的？</h2>
+        <p>很多同学学完 HTTPS 会有疑问：既然加密这么牢不可破，为什么开发时打开 <strong>Charles / Fiddler / mitmproxy</strong> 就能直接看到请求和响应的 JSON 明文？难道 HTTPS 被破解了？</p>
+        <p><strong>真相是：抓包工具做了一次“你亲手授权的合法中间人攻击（MITM）”。</strong></p>
+
+        <div class="svg-stage">
+          <div class="svg-title">
+            <span>图 6 · Charles / Fiddler 抓包原理（双段 TLS 隧道 + 手动信任代理根证书）</span>
+            <span class="svg-hint">← 手机端可左右滑动 →</span>
+          </div>
+          <svg viewBox="0 0 780 230" style="min-width:650px" role="img" aria-label="HTTPS 中间人抓包原理图">
+            <defs>
+              <marker id="m-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+              </marker>
+            </defs>
+            <rect x="20" y="34" width="175" height="106" rx="10" fill="#edf5ff" stroke="#b8d8f8" stroke-width="1.5"/>
+            <text x="107" y="60" text-anchor="middle" font-size="13" font-weight="800" fill="#0069c2">你的浏览器 / App</text>
+            <text x="107" y="82" text-anchor="middle" font-size="11.5" fill="#3d3d3d">系统信任库里被你手动</text>
+            <text x="107" y="98" text-anchor="middle" font-size="11.5" fill="#c51162" font-weight="700">安装了 Charles 根证书</text>
+            <text x="107" y="118" text-anchor="middle" font-size="10.5" fill="#666666">误以为代理就是目标官网</text>
+
+            <rect x="296" y="24" width="188" height="126" rx="10" fill="#fef6e7" stroke="#f5d8a7" stroke-width="1.8"/>
+            <text x="390" y="48" text-anchor="middle" font-size="13" font-weight="800" fill="#b45309">抓包代理 (MITM)</text>
+            <text x="390" y="69" text-anchor="middle" font-size="11.5" fill="#3d3d3d">① 用代理根证书动态签发</text>
+            <text x="390" y="85" text-anchor="middle" font-size="11.5" fill="#3d3d3d">一张“假冒 api.shop.com”证书</text>
+            <text x="390" y="105" text-anchor="middle" font-size="11.5" fill="#0f766e" font-weight="700">② 解密客户端流量 → 展示明文</text>
+            <text x="390" y="123" text-anchor="middle" font-size="11.5" fill="#3d3d3d">③ 再扮演真客户端连真服务器</text>
+
+            <rect x="585" y="34" width="175" height="106" rx="10" fill="#e7f6f3" stroke="#b6e3db" stroke-width="1.5"/>
+            <text x="672" y="60" text-anchor="middle" font-size="13" font-weight="800" fill="#0f766e">真实目标服务器</text>
+            <text x="672" y="82" text-anchor="middle" font-size="11.5" fill="#3d3d3d">正常下发 CA 权威证书</text>
+            <text x="672" y="98" text-anchor="middle" font-size="11.5" fill="#3d3d3d">与 Charles 建立另一段</text>
+            <text x="672" y="116" text-anchor="middle" font-size="11.5" fill="#0f766e" font-weight="700">独立的 TLS 连接</text>
+
+            <!-- 两段连线 -->
+            <line x1="195" y1="86" x2="292" y2="86" stroke="#c51162" stroke-width="2" marker-end="url(#m-arr)" marker-start="url(#m-arr)"/>
+            <text x="244" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#c51162">TLS 段 A</text>
+            <text x="244" y="104" text-anchor="middle" font-size="10.5" fill="#666666">假证书会话</text>
+
+            <line x1="484" y1="86" x2="581" y2="86" stroke="#0f766e" stroke-width="2" marker-end="url(#m-arr)" marker-start="url(#m-arr)"/>
+            <text x="533" y="74" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">TLS 段 B</text>
+            <text x="533" y="104" text-anchor="middle" font-size="10.5" fill="#666666">真证书会话</text>
+
+            <!-- 底部补充 -->
+            <rect x="20" y="164" width="740" height="50" rx="8" fill="#f6f6f8" stroke="#e0e0e0"/>
+            <text x="36" y="185" font-size="11.5" font-weight="700" fill="#1b1b1b">为什么银行 / 支付类 App 开着 Charles 依然抓不到包或直接断网？</text>
+            <text x="36" y="203" font-size="11.5" fill="#3d3d3d">因为它们开启了 SSL Pinning（证书绑定）：App 代码里写死了自家证书/公钥指纹，就算手机系统信任了 Charles 根证书，App 也只认死理拒绝连接。</text>
+          </svg>
+        </div>
+
+        <h2>4. HSTS：防止首次输入域名时的“降级劫持”</h2>
+        <p>用户在浏览器地址栏往往只输入 <code class="ic">shop.com</code> 而不会手打 <code class="ic">https://</code>，浏览器默认先发明文 <code class="ic">http://shop.com</code>，再指望服务器回 <code class="ic">301/302</code> 跳转到 HTTPS。黑客刚好卡在第一跳拦截明文 HTTP，假装帮你和银行谈 HTTPS，只给你返回降级后的 HTTP 页面（SSL Stripping 攻击）。</p>
+        <p><strong>解决方案：服务端下发 HSTS 响应头</strong>：<code class="ic">Strict-Transport-Security: max-age=31536000; includeSubDomains; preload</code>。浏览器只要记住过一次，在未来一年内即使用户手敲 <code class="ic">http://</code>，浏览器也会在<strong>发包前直接在本地强制改写成 <code class="ic">https://</code></strong>，彻底堵死首次明文劫持窗口。</p>
+
+        <div class="takeaway">
+          <b>记住这一点：</b>TLS 1.3 通过 <code class="ic">ClientHello + key_share</code> 实现 1-RTT 握手，并废除了静态 RSA 和弱加密；抓包工具靠的是用户主动安装根证书形成的“合法双段 TLS 隧道”。
+        </div>
+      </article>
+
+      <!-- ==============================================================
+           第 06 篇：性能损耗分析、软硬件、协议与证书优化
+           ============================================================== -->
+      <article class="doc-pane" data-doc="06" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 06 篇 · HTTPS 如何优化（对应 3.5 前半部分）</span>
+          <h1>HTTPS 性能损耗分析与软硬件、协议、证书优化全解</h1>
+          <p class="doc-sub">HTTPS 既安全又加密，代价就是慢和吃 CPU。优化之前必须先定位慢在哪里，再沿着「硬件 → 软件 → 协议 → 证书」四条主线逐层打掉瓶颈。</p>
+        </div>
+
+        <h2>1. 分析性能损耗：HTTPS 到底慢在哪？</h2>
+        <p>对比明文 HTTP，HTTPS 引入的额外性能损耗可以清晰拆成两大块：</p>
+        <div class="grid-2">
+          <div class="info-card amber">
+            <span class="ic-tag">损耗源 ① · 网络通信延迟</span>
+            <h4>RTT（往返时延）翻倍</h4>
+            <ul>
+              <li><strong>TLS 握手本身要来回</strong>：TLS 1.2 需要额外 <strong>2-RTT</strong>（加上 TCP 共 3-RTT）；如果是海外或移动弱网（1 RTT ≈ 150ms），光建连就白等 450ms。</li>
+              <li><strong>证书链传输开销</strong>：服务器发送全链证书约 2~5 KB，可能挤占初始拥塞窗口（IW10），引发多一次 RTT 等待。</li>
+              <li><strong>吊销状态查询</strong>：如果客户端需要实时联网向 CA 发起 OCSP 查询，又会平白多出一次跨公网 RTT！</li>
+            </ul>
+          </div>
+          <div class="info-card rose">
+            <span class="ic-tag">损耗源 ② · 双方 CPU 计算耗时</span>
+            <h4>非对称加密与对称加解密</h4>
+            <ul>
+              <li><strong>握手阶段的非对称计算（最贵）</strong>：服务端用 2048 位 RSA 解密或做 ECDHE 签名，以及客户端做公钥验签，单核 QPS 上限远低于纯 HTTP。</li>
+              <li><strong>数据传输阶段的对称加解密</strong>：所有 HTTP 请求/响应正文都要过 AES-GCM 或 ChaCha20 加密并算 MAC；大流量高并发场景下也会吃掉可观的 CPU。</li>
+            </ul>
+          </div>
+        </div>
+
+        <h2>2. 硬件优化</h2>
+        <ul>
+          <li><strong>选择支持 AES-NI 指令集的 CPU</strong>：现代 x86 服务器 CPU 内置 AES-NI 硬件指令集，能把 AES 对称加解密性能直接拉升数倍甚至数十倍，让对称加密开销几乎可以忽略。</li>
+          <li><strong>专用 SSL 硬件加速卡（如 Intel QAT）</strong>：在超高并发网关场景下，把耗费算力的 RSA / ECDHE 非对称加解密卸载（Offload）到专用密码学硬件卡上，释放通用 CPU 去跑业务逻辑。</li>
+          <li><strong>架构层 TLS 终结（TLS Termination）</strong>：不要让每台业务后端服务器直接扛 HTTPS 握手，而是在入口处用高性能网关 / 负载均衡器（SLB、Nginx、Envoy）统一做 TLS 解密，网关到内网业务机器走轻量 HTTP 或内网 mTLS。</li>
+        </ul>
+
+        <h2>3. 软件优化</h2>
+        <ul>
+          <li><strong>升级 Linux 内核</strong>：新内核支持 <strong>BBR 拥塞控制</strong>、<strong>TCP Fast Open（TFO）</strong> 以及 <strong>kTLS（Kernel TLS）</strong>——kTLS 把对称加解密下沉到内核态配合网卡硬件卸载，避免用户态与内核态之间反复内存拷贝。</li>
+          <li><strong>升级 OpenSSL / BoringSSL / Nginx 等基础软件</strong>：新版密码学库对 <code class="ic">X25519</code>、AES-GCM 有大量针对现代 CPU 的汇编级深度优化，且自带更高效的内存池与漏洞修复（例如升级到 OpenSSL 1.1.1+ / 3.x 才能解锁 TLS 1.3）。</li>
+        </ul>
+
+        <h2>4. 协议优化</h2>
+        <h3>4.1 密钥交换算法优化</h3>
+        <ul>
+          <li><strong>放弃 RSA，全面使用 ECDHE</strong>：不仅拥有前向保密，而且服务端配合现代椭圆曲线算力开销更低。</li>
+          <li><strong>优先选用 <code class="ic">X25519</code> 曲线</strong>：在曲线优先级里把 <code class="ic">X25519</code> 排在 <code class="ic">P-256</code>（prime256v1）前面。X25519 抗侧信道攻击能力强，在软件执行上比 NIST P-256 更快。</li>
+          <li><strong>开启服务端加密套件优先（<code class="ic">ssl_prefer_server_ciphers</code>）</strong>：在 TLS 1.2 下由服务端引导使用高效的 ECDHE + AES-GCM 组合，并允许客户端配合 <strong>TLS False Start</strong> 把握手实测等待压到 1-RTT。</li>
+        </ul>
+
+        <h3>4.2 TLS 升级</h3>
+        <ul>
+          <li><strong>将协议全面升级至 TLS 1.3</strong>：这是收益最大、改动性价比最高的协议级优化——直接把完整握手从 <strong>2-RTT 砍半到 1-RTT</strong>，老用户会话恢复更是能达到 <strong>0-RTT</strong>。</li>
+          <li><strong>移动端优先支持 ChaCha20-Poly1305</strong>：很多中低端手机（无 AES 硬件加速指令的 ARM 芯片）跑 AES 较慢且费电，TLS 1.3 支持针对移动端协商 <code class="ic">ChaCha20-Poly1305</code>，加解密速度更快更省电。</li>
+        </ul>
+
+        <h2>5. 证书优化</h2>
+        <h3>5.1 证书传输优化</h3>
+        <ul>
+          <li><strong>采用 ECDSA 证书替代 RSA 证书</strong>：同等安全等级下，<strong>256 位 ECDSA 公钥的安全强度约等于 3072 位 RSA</strong>。ECDSA 证书体积明显更小（减少网络传输字节，更容易塞进 TCP 初始拥塞窗口），且服务端每次签名速度是 2048 位 RSA 的 <strong>数倍以上</strong>。（注：需兼容极老旧系统时可配置 Nginx 双证书：ECDSA + RSA 自适应）。</li>
+          <li><strong>精简且完整地配置证书链</strong>：只下发「服务器叶子证书 + 中间证书（fullchain）」，<strong>严禁把根证书也打包进去</strong>（客户端本来就有根证书，多发纯粹浪费包大小）；同时绝不能漏掉中间证书，否则客户端还得自己按 AIA 字段联网补拉中间证书！</li>
+        </ul>
+
+        <h3>5.2 证书验证优化（CRL → OCSP → OCSP Stapling）</h3>
+        <p>客户端拿到证书后，必须确认这张证书没有被提前吊销。吊销查询机制经历了三代演进：</p>
+        <ol>
+          <li><strong>CRL（证书吊销列表）</strong>：CA 定期发布一张“黑名单总表”，客户端下载整张列表再查。<strong>缺点</strong>：随着作废证书增多，列表可能涨到几 MB~几十 MB，浪费流量且更新有延迟（不够实时）。</li>
+          <li><strong>OCSP（在线证书状态协议）</strong>：客户端只把当前证书序列号发给 CA 的 OCSP 服务器，问一句“这张有效吗？”。<strong>缺点</strong>：每次握手客户端都要跨网去连第三方 CA 服务器（又多 1 个 RTT，甚至因境外 CA 被墙或超时直接卡死页面加载），还会把“用户正在访问哪个网站”暴露给 CA（隐私问题）。</li>
+          <li><strong>OCSP Stapling（OCSP 装订 · 强烈推荐！）</strong>：既然 CA 的状态响应带有 CA 私钥签名（谁也伪造不了），何必让千万个客户端各自去问 CA？改成由<strong>Web 服务器（Nginx）在后台定时向 CA 拉取并缓存最新的 OCSP 响应</strong>，TLS 握手时直接把它“装订”在 <code class="ic">CertificateStatus</code> 消息里连同证书一起发给客户端！客户端本地验签即可，<strong>0 额外网络查询、0 隐私泄露</strong>。</li>
+        </ol>
+
+        <div class="svg-stage">
+          <div class="svg-title">
+            <span>图 7 · 传统 OCSP 在线查询 vs OCSP Stapling 装订路径对比</span>
+            <span class="svg-hint">← 手机端可左右滑动 →</span>
+          </div>
+          <svg viewBox="0 0 780 250" style="min-width:640px" role="img" aria-label="OCSP 与 OCSP Stapling 对比图">
+            <defs>
+              <marker id="o-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#c51162"/>
+              </marker>
+              <marker id="o-arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#157a3c"/>
+              </marker>
+            </defs>
+
+            <!-- 左：传统 OCSP -->
+            <rect x="16" y="14" width="364" height="222" rx="10" fill="#ffffff" stroke="#f7c2d7"/>
+            <rect x="16" y="14" width="364" height="34" rx="10" fill="#fdeef4"/>
+            <text x="198" y="36" text-anchor="middle" font-size="12.5" font-weight="800" fill="#c51162">传统 OCSP：客户端握手途中去连 CA（慢 &amp; 易阻塞）</text>
+
+            <rect x="34" y="96" width="88" height="44" rx="8" fill="#edf5ff" stroke="#b8d8f8"/>
+            <text x="78" y="123" text-anchor="middle" font-size="12" font-weight="700" fill="#0069c2">客户端</text>
+
+            <rect x="268" y="66" width="96" height="44" rx="8" fill="#e7f6f3" stroke="#b6e3db"/>
+            <text x="316" y="93" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Web 服务器</text>
+
+            <rect x="268" y="146" width="96" height="44" rx="8" fill="#fef6e7" stroke="#f5d8a7"/>
+            <text x="316" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">CA OCSP 站</text>
+
+            <line x1="268" y1="88" x2="126" y2="108" stroke="#0f766e" stroke-width="1.6" marker-end="url(#o-arr-g)"/>
+            <text x="196" y="85" text-anchor="middle" font-size="10.5" fill="#0f766e">① 发回证书</text>
+
+            <line x1="122" y1="130" x2="264" y2="165" stroke="#c51162" stroke-width="1.8" stroke-dasharray="4 3" marker-end="url(#o-arr)"/>
+            <text x="184" y="165" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c51162">② 额外跨网去问 CA</text>
+            <text x="198" y="218" text-anchor="middle" font-size="11" fill="#c51162">痛点：多 1 RTT + CA 超时卡死页面 + 暴露浏览隐私</text>
+
+            <!-- 右：OCSP Stapling -->
+            <rect x="400" y="14" width="364" height="222" rx="10" fill="#ffffff" stroke="#bae5c8"/>
+            <rect x="400" y="14" width="364" height="34" rx="10" fill="#e9f8ee"/>
+            <text x="582" y="36" text-anchor="middle" font-size="12.5" font-weight="800" fill="#157a3c">OCSP Stapling：服务端预取“装订”随证书一并发回</text>
+
+            <rect x="418" y="96" width="88" height="44" rx="8" fill="#edf5ff" stroke="#b8d8f8"/>
+            <text x="462" y="123" text-anchor="middle" font-size="12" font-weight="700" fill="#0069c2">客户端</text>
+
+            <rect x="652" y="66" width="96" height="44" rx="8" fill="#e7f6f3" stroke="#b6e3db"/>
+            <text x="700" y="93" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">Web 服务器</text>
+
+            <rect x="652" y="146" width="96" height="44" rx="8" fill="#fef6e7" stroke="#f5d8a7"/>
+            <text x="700" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">CA OCSP 站</text>
+
+            <line x1="700" y1="146" x2="700" y2="114" stroke="#b45309" stroke-width="1.6" marker-end="url(#o-arr-g)"/>
+            <text x="640" y="135" text-anchor="end" font-size="10.5" fill="#b45309">① 后台定时缓存</text>
+
+            <line x1="652" y1="90" x2="510" y2="112" stroke="#157a3c" stroke-width="2" marker-end="url(#o-arr-g)"/>
+            <text x="580" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#157a3c">② 证书 + CA签名OCSP 一起下发</text>
+            <text x="582" y="218" text-anchor="middle" font-size="11" fill="#157a3c" font-weight="600">收益：客户端本地验签即可，0 额外请求、零阻塞</text>
+          </svg>
+        </div>
+
+        <h2>6. 一表收口：HTTPS 性能优化措施与收益总览</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>优化大类</th>
+                <th>具体手段</th>
+                <th>主要打掉的瓶颈</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>硬件优化</strong></td>
+                <td>AES-NI CPU、SSL 加速卡、网关 TLS 卸载</td>
+                <td>大幅降低服务端加解密 &amp; 握手 CPU 占用</td>
+              </tr>
+              <tr>
+                <td><strong>软件优化</strong></td>
+                <td>升级内核（BBR / TFO / kTLS）、升级 OpenSSL / Nginx</td>
+                <td>减少拷贝开销、提升弱网传输效率与算法汇编速度</td>
+              </tr>
+              <tr>
+                <td><strong>协议优化</strong></td>
+                <td>密钥交换算法优化（ECDHE + X25519 + False Start）、TLS 升级（TLS 1.3）</td>
+                <td>握手耗时从 2-RTT 砍半到 1-RTT，兼顾前向保密</td>
+              </tr>
+              <tr>
+                <td><strong>证书优化</strong></td>
+                <td>证书传输优化（ECDSA 证书 + 精简 FullChain）、证书验证优化（OCSP Stapling）</td>
+                <td>减小握手包体积、消除客户端额外联网查 CA 的延迟</td>
+              </tr>
+              <tr>
+                <td><strong>会话复用</strong></td>
+                <td>Session ID / Session Ticket / TLS 1.3 PSK (0-RTT)</td>
+                <td>老用户重连跳过完整非对称协商（详见第 07 篇）</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="takeaway">
+          <b>记住这一点：</b>HTTPS 优化先分清“RTT 耗时”和“CPU 算力耗时”两条线：<b>TLS 1.3 + X25519 + OCSP Stapling</b> 专打握手延迟，<b>AES-NI + ECDSA 证书</b> 专省服务端算力与字节数。
+        </div>
+      </article>
+
+      <!-- ==============================================================
+           第 07 篇：会话复用（Session ID、Session Ticket 与 PSK）
+           ============================================================== -->
+      <article class="doc-pane" data-doc="07" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 07 篇 · HTTPS 如何优化（对应 3.5 后半部分）</span>
+          <h1>会话复用全解：Session ID、Session Ticket 与 Pre-shared Key</h1>
+          <p class="doc-sub">同一个用户打开网页后切出去再回来、或者手机切 Wi-Fi 重连，每次都要重走一遍昂贵的非对称密钥协商太浪费了。会话复用（Session Resumption）让“老熟人”跳过证书验证和 ECDHE，把握手压成 1-RTT 甚至 0-RTT！</p>
+        </div>
+
+        <h2>1. 为什么需要会话复用？</h2>
+        <p>在真实网站里，大量请求来自短时间内反复回访的同一批客户端。如果首次完整握手时双方已经辛苦协商好了一套主密钥（Master Secret），<strong>只要在后续重连时直接复用这份主密钥（结合新随机数派生新会话密钥），就能直接跳过 <code class="ic">Certificate</code> 下发、CA 验签和非对称密钥协商</strong>，既省 CPU 又省 RTT！</p>
+
+        <div class="svg-stage">
+          <div class="svg-title">
+            <span>图 8 · 三大会话复用机制对比（Session ID vs Session Ticket vs TLS 1.3 PSK）</span>
+            <span class="svg-hint">← 手机端可左右滑动 →</span>
+          </div>
+          <svg viewBox="0 0 780 285" style="min-width:660px" role="img" aria-label="Session ID Session Ticket PSK 对比图">
+            <defs>
+              <marker id="r-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#0069c2"/>
+              </marker>
+              <marker id="r-arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#157a3c"/>
+              </marker>
+            </defs>
+
+            <!-- 1. Session ID -->
+            <rect x="16" y="14" width="236" height="256" rx="10" fill="#ffffff" stroke="#b8d8f8"/>
+            <rect x="16" y="14" width="236" height="36" rx="10" fill="#edf5ff"/>
+            <text x="134" y="37" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0069c2">① Session ID（TLS 1.2 · 有状态）</text>
+            <text x="30" y="72" font-size="11.5" font-weight="700" fill="#1b1b1b">密钥存在哪：服务端内存表</text>
+            <text x="30" y="90" font-size="11" fill="#3d3d3d">Server: {ID_9f3a → MasterSecret}</text>
+            <line x1="34" y1="114" x2="232" y2="114" stroke="#0069c2" stroke-width="1.8" marker-end="url(#r-arr)"/>
+            <text x="134" y="108" text-anchor="middle" font-size="10.5" fill="#0069c2">ClientHello (带 Session ID)</text>
+            <line x1="236" y1="142" x2="38" y2="142" stroke="#0f766e" stroke-width="1.8" marker-end="url(#r-arr)"/>
+            <text x="134" y="136" text-anchor="middle" font-size="10.5" fill="#0f766e">ServerHello + CCS + Finished (1-RTT)</text>
+            <rect x="28" y="164" width="212" height="92" rx="7" fill="#fef6e7" stroke="#f5d8a7"/>
+            <text x="38" y="184" font-size="11" font-weight="700" fill="#b45309">工程短板：</text>
+            <text x="38" y="202" font-size="10.8" fill="#3d3d3d">• 并发高时服务端内存吃紧</text>
+            <text x="38" y="220" font-size="10.8" fill="#3d3d3d">• 多台 Nginx 集群负载均衡时</text>
+            <text x="38" y="236" font-size="10.8" fill="#c51162" font-weight="600">  换台机器就查不到缓存而失效</text>
+
+            <!-- 2. Session Ticket -->
+            <rect x="272" y="14" width="236" height="256" rx="10" fill="#ffffff" stroke="#b6e3db"/>
+            <rect x="272" y="14" width="236" height="36" rx="10" fill="#e7f6f3"/>
+            <text x="390" y="37" text-anchor="middle" font-size="12.5" font-weight="800" fill="#0f766e">② Session Ticket（TLS 1.2 · 无状态）</text>
+            <text x="286" y="72" font-size="11.5" font-weight="700" fill="#1b1b1b">密钥存在哪：加密打包给客户端</text>
+            <text x="286" y="90" font-size="11" fill="#3d3d3d">类似 JWT：服务端用 STEAK 加密</text>
+            <line x1="290" y1="114" x2="488" y2="114" stroke="#0069c2" stroke-width="1.8" marker-end="url(#r-arr)"/>
+            <text x="390" y="108" text-anchor="middle" font-size="10.5" fill="#0069c2">ClientHello (带加密 Ticket 扩展)</text>
+            <line x1="492" y1="142" x2="294" y2="142" stroke="#0f766e" stroke-width="1.8" marker-end="url(#r-arr)"/>
+            <text x="390" y="136" text-anchor="middle" font-size="10.5" fill="#0f766e">服务端 STEAK 解密 → 直接恢复 (1-RTT)</text>
+            <rect x="284" y="164" width="212" height="92" rx="7" fill="#e7f6f3" stroke="#b6e3db"/>
+            <text x="294" y="184" font-size="11" font-weight="700" fill="#0f766e">工程注意：</text>
+            <text x="294" y="202" font-size="10.8" fill="#3d3d3d">• 集群需同步同一把 STEAK 密钥</text>
+            <text x="294" y="220" font-size="10.8" fill="#c51162" font-weight="600">• 必须定期轮转 STEAK（如每天）</text>
+            <text x="294" y="236" font-size="10.8" fill="#3d3d3d">  否则 STEAK 泄露会毁掉 PFS</text>
+
+            <!-- 3. Pre-shared Key (TLS 1.3) -->
+            <rect x="528" y="14" width="236" height="256" rx="10" fill="#ffffff" stroke="#bae5c8"/>
+            <rect x="528" y="14" width="236" height="36" rx="10" fill="#e9f8ee"/>
+            <text x="646" y="37" text-anchor="middle" font-size="12.5" font-weight="800" fill="#157a3c">③ Pre-shared Key（TLS 1.3 · 0-RTT）</text>
+            <text x="542" y="72" font-size="11.5" font-weight="700" fill="#1b1b1b">怎么实现 0-RTT：Ticket 绑定 PSK</text>
+            <text x="542" y="90" font-size="11" fill="#3d3d3d">首次握手后由 NewSessionTicket 下发</text>
+            <line x1="546" y1="114" x2="744" y2="114" stroke="#157a3c" stroke-width="2.2" marker-end="url(#r-arr-g)"/>
+            <text x="646" y="108" text-anchor="middle" font-size="10.5" font-weight="700" fill="#157a3c">ClientHello + PSK + 加密 HTTP 请求！</text>
+            <line x1="748" y1="142" x2="550" y2="142" stroke="#0f766e" stroke-width="1.8" marker-end="url(#r-arr)"/>
+            <text x="646" y="136" text-anchor="middle" font-size="10.5" fill="#0f766e">ServerHello + Finished + HTTP 响应</text>
+            <rect x="540" y="164" width="212" height="92" rx="7" fill="#fdeef4" stroke="#f7c2d7"/>
+            <text x="550" y="184" font-size="11" font-weight="700" fill="#c51162">高频深坑（必考）：</text>
+            <text x="550" y="202" font-size="10.8" fill="#3d3d3d">• 首包无最新 ServerRandom</text>
+            <text x="550" y="220" font-size="10.8" fill="#c51162" font-weight="600">• 存在重放攻击（Replay）风险</text>
+            <text x="550" y="236" font-size="10.8" fill="#3d3d3d">• 0-RTT 严禁直接跑 POST 扣款</text>
+          </svg>
+        </div>
+
+        <h2>2. Session ID（有状态缓存，TLS 1.2）</h2>
+        <p><strong>核心思路</strong>：就像 HTTP 里的 <code class="ic">Cookie + Redis Session</code> 架构。</p>
+        <ol>
+          <li>首次完整握手后，服务端生成一个随机的 <code class="ic">Session ID</code>，在<strong>服务端内存</strong>中保存一张映射表：<code class="ic">Session ID → {Master Secret, Cipher Suite}</code>，并把 <code class="ic">Session ID</code> 在 <code class="ic">ServerHello</code> 里发给客户端。</li>
+          <li>下次重连时，客户端在 <code class="ic">ClientHello</code> 里带着这个 <code class="ic">Session ID</code>；如果服务端内存命中且未过期，双方直接跳过证书和密钥协商，互发 <code class="ic">ChangeCipherSpec + Finished</code> 即可传业务数据——耗时从 <strong>2-RTT 降为 1-RTT</strong>。</li>
+        </ol>
+        <div class="callout amber">
+          <div class="callout-title">Session ID 的两大工程痛点</div>
+          <ul>
+            <li><strong>内存膨胀</strong>：几百万在线用户，服务端要保留几百万条会话状态，内存吃紧。</li>
+            <li><strong>分布式集群不命中</strong>：客户端第一次连上 Nginx-A，第二次负载均衡打到 Nginx-B，B 的内存里根本没有这个 <code class="ic">Session ID</code>，只能被迫退化回 2-RTT 完整握手！（除非额外搭 Redis 共享缓存或配 IP Hash 粘性会话）。</li>
+          </ul>
+        </div>
+
+        <h2>3. Session Ticket（无状态凭证，TLS 1.2）</h2>
+        <p>为了解决服务端存状态的烦恼，RFC 5077 引入了 <strong>Session Ticket</strong>——思路与 HTTP 里的 <strong>JWT（JSON Web Token）</strong> 如出一辙：</p>
+        <ol>
+          <li>首次完整握手结束前，服务端把当前的会话状态（Master Secret、套件、过期时间）用一把<strong>只有服务端自己知道的对称密钥（STEAK，Session Ticket Encryption Key）</strong>加密打包成一个 <code class="ic">NewSessionTicket</code>，扔给客户端自己保管，服务端自己一点内存都不存！</li>
+          <li>客户端下次重连时，在 <code class="ic">ClientHello</code> 的 <code class="ic">session_ticket</code> 扩展里把这个加密凭证交还给服务端。</li>
+          <li>只要集群里的每台 Nginx 同步了同一把 STEAK 密钥，任何一台机器拿到 Ticket 都能用 STEAK 解密还原出 Master Secret，立刻完成 <strong>1-RTT</strong> 恢复握手！</li>
+        </ol>
+        <div class="callout rose">
+          <div class="callout-title">生产级大坑：为什么 STEAK 密钥绝对不能长期不换？</div>
+          <p>想一想：Session Ticket 里加密存着某次会话的 Master Secret。如果运维在 Nginx 里写死了一个静态 Ticket Key 几年都不轮换，一旦这把 STEAK 泄露，黑客就能解开他历史上录下来的所有 Session Ticket，<strong>变相毁掉了 ECDHE 好不容易换来的前向保密（PFS）！</strong>所以生产实践通常要求<strong>每数小时或每天自动轮转 STEAK</strong>（例如通过外部脚本定时更新 Nginx <code class="ic">ssl_session_ticket_key</code> 密钥文件并热加载，保留最近 2~3 个周期密钥用于解密旧票据、只用最新密钥签发新票据）。</p>
+        </div>
+
+        <h2>4. Pre-shared Key / PSK（TLS 1.3 真正的 0-RTT）</h2>
+        <p>前面两种在 TLS 1.2 里虽然省了算力和证书传输，但依然至少需要 <strong>1 个 RTT</strong> 验证 Finished 后才能发 HTTP 数据。<strong>TLS 1.3 将 Session ID 和 Session Ticket 统一合并为 Pre-shared Key（PSK，预共享密钥）机制，并解锁了 0-RTT：</strong></p>
+        <ul>
+          <li>首次 1-RTT 握手完成后，服务端通过一条加密的 <code class="ic">NewSessionTicket</code> 消息下发一个票据，里面绑定了由本次主密钥派生出来的 <strong>PSK</strong>。</li>
+          <li>下次重连时，客户端在发出 <code class="ic">ClientHello</code>（携带 <code class="ic">pre_shared_key</code> 扩展）的同时，直接用这把 PSK 算出的早起加密密钥（Early Traffic Secret），<strong>把加密的 HTTP 请求作为 <code class="ic">early_data</code> 塞进第一个包里一起发出</strong>！</li>
+          <li>服务端收到第一包，确认 PSK 有效，直接解开 <code class="ic">early_data</code> 执行请求，在回包里把 <code class="ic">ServerHello + Finished + HTTP 响应</code> 一起返还——<strong>握手与首条业务请求 0 额外等待（0-RTT）！</strong>（同时通常也会顺带捎上一个可选 <code class="ic">key_share</code>，确保即便服务器继续用新 ECDHE 派生也能保住前向保密）。</li>
+        </ul>
+
+        <h3>高频面试深坑：0-RTT 的重放攻击（Replay Attack）风险与防线</h3>
+        <p>天下没有免费的午餐。为什么 0-RTT 首包不安全？因为第一个包里<strong>还没有服务端本次新生成的 <code class="ic">ServerRandom</code> 参与混淆</strong>！如果黑客截获了这包加密的 <code class="ic">ClientHello + early_data</code>，原封不动地朝服务器重发 10 次：</p>
+        <ul>
+          <li>万一这个 0-RTT 请求是 <code class="ic">POST /pay/transfer?amount=1000</code>（转账/扣款/下单），服务器就会执行 10 次转账！</li>
+          <li><strong>工程防线（三条铁律）</strong>：
+            <ol>
+              <li><strong>仅对安全且幂等的方法开启 0-RTT</strong>：只允许 <code class="ic">GET</code>、<code class="ic">HEAD</code> 等纯读取请求走 0-RTT，非幂等写请求禁止走 Early Data。</li>
+              <li><strong>服务端透传标记</strong>：Nginx 开启 <code class="ic">ssl_early_data on;</code> 后，必须在反代头里加上 <code class="ic">proxy_set_header Early-Data $ssl_early_data;</code>，让后端业务代码识别出“这是 0-RTT 来的请求”，若遇到敏感写接口直接返回 HTTP <code class="ic">425 Too Early</code> 要求客户端重走普通 1-RTT 再发一次。</li>
+              <li><strong>一次性 Ticket / 窗口去重</strong>：限制 <code class="ic">early_data</code> 仅接收一次或配合短时间窗口（如 10 秒）防重放记录。</li>
+            </ol>
+          </li>
+        </ul>
+
+        <h2>5. 三大会话复用机制横向对比</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>对比维度</th>
+                <th>Session ID</th>
+                <th>Session Ticket</th>
+                <th>Pre-shared Key (PSK)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>适用 TLS 版本</strong></td>
+                <td>TLS 1.2（TLS 1.3 已废弃）</td>
+                <td>TLS 1.2</td>
+                <td><strong>TLS 1.3</strong></td>
+              </tr>
+              <tr>
+                <td><strong>状态存储位置</strong></td>
+                <td>服务端内存 / 共享缓存</td>
+                <td>客户端保存（服务端 STEAK 加密）</td>
+                <td>客户端保存 Ticket（绑定 PSK）</td>
+              </tr>
+              <tr>
+                <td><strong>握手等待耗时</strong></td>
+                <td>1-RTT</td>
+                <td>1-RTT</td>
+                <td><strong>0-RTT</strong>（或 1-RTT + DHE）</td>
+              </tr>
+              <tr>
+                <td><strong>分布式集群支持</strong></td>
+                <td>差（需 Redis 共享或粘性会话）</td>
+                <td>好（各节点同步 STEAK 即可）</td>
+                <td>好（配合共享 Ticket Key / 节点同步）</td>
+              </tr>
+              <tr>
+                <td><strong>核心安全注意点</strong></td>
+                <td>服务端内存耗尽风险</td>
+                <td>STEAK 必须定期轮转，否则毁 PFS</td>
+                <td><strong>0-RTT 存在重放攻击</strong>，仅限幂等请求</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="takeaway">
+          <b>记住这一点：</b>Session ID 像“服务端存 Session 表”（集群难同步）；Session Ticket 像“加密发给客户端的 JWT”（记得轮转 STEAK 密钥）；TLS 1.3 PSK 把首条 HTTP 请求塞进第 1 个包实现 <b>0-RTT</b>，但要严防重放攻击（敏感接口回 <code class="ic">425 Too Early</code>）。
+        </div>
+      </article>
+
+      <!-- ==============================================================
+           第 08 篇：Nginx 优化配置、OpenSSL/curl 与 Python 验证实操
+           ============================================================== -->
+      <article class="doc-pane" data-doc="08" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 08 篇 · 工程实操与验证</span>
+          <h1>Nginx HTTPS 优化配置、OpenSSL / curl 与 Python 校验实操</h1>
+          <p class="doc-sub">光背原理不够，落地配置和命令行排错才是硬功夫。下面每一段配置与命令都附带“为什么要写这一行、执行后会看到什么、常见坑在哪”的复习注释。</p>
+        </div>
+
+        <h2>1. 生产级 Nginx HTTPS 优化全配置</h2>
+        <p>这份配置直接把第 06、07 篇讲的<strong>协议升级、ECDHE + X25519、OCSP Stapling、会话复用、HTTP/2 与 HSTS</strong> 全部落到实处：</p>
+        <div class="codeblock">
+          <div class="cb-head">
+            <span class="cb-title">nginx-https-optimized.conf · 生产级 HTTPS 调优模板</span>
+            <button class="copy-btn" type="button">复制</button>
+          </div>
+<pre><code><span class="tok-kw">server</span> {
+    <span class="tok-fn">listen</span> <span class="tok-num">443</span> ssl http2;  <span class="tok-com"># 开启 HTTPS 并启用 HTTP/2 多路复用（新版 Nginx 1.25+ 也可写 http2 on;）</span>
+    <span class="tok-fn">server_name</span> api.example.com;
+
+    <span class="tok-com"># 【1. 证书传输优化】必须放 fullchain（叶子证书 + 中间证书），绝不要把根证书拼进去</span>
+    <span class="tok-com"># 为什么：漏掉中间证书会导致 curl/Python/部分手机浏览器无法回溯信任链而报错</span>
+    <span class="tok-fn">ssl_certificate</span>     <span class="tok-str">/etc/nginx/ssl/fullchain.pem</span>;
+    <span class="tok-fn">ssl_certificate_key</span> <span class="tok-str">/etc/nginx/ssl/privkey.pem</span>;
+
+    <span class="tok-com"># 【2. 协议优化】彻底禁用不安全的 SSLv3 / TLS 1.0 / TLS 1.1，只留 TLS 1.2 与 1.3</span>
+    <span class="tok-fn">ssl_protocols</span> TLSv1.2 TLSv1.3;
+
+    <span class="tok-com"># 【3. 密钥交换算法优化】TLS 1.2 下优先 ECDHE + AEAD 套件，彻底剔除静态 RSA 与 CBC 弱套件</span>
+    <span class="tok-fn">ssl_ciphers</span> <span class="tok-str">'ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384'</span>;
+    <span class="tok-fn">ssl_prefer_server_ciphers</span> off;  <span class="tok-com"># 建议 off：允许无 AES-NI 的手机端主动选 ChaCha20，有硬件加速的桌面选 AES-GCM</span>
+    <span class="tok-fn">ssl_ecdh_curve</span> X25519:prime256v1;  <span class="tok-com"># 把最快最抗侧信道的 X25519 排在 P-256 前面</span>
+
+    <span class="tok-com"># 【4. 证书验证优化 · OCSP Stapling】由 Nginx 后台拉取 CA 吊销状态并装订到握手包里</span>
+    <span class="tok-fn">ssl_stapling</span> on;
+    <span class="tok-fn">ssl_stapling_verify</span> on;
+    <span class="tok-fn">ssl_trusted_certificate</span> <span class="tok-str">/etc/nginx/ssl/chain.pem</span>;  <span class="tok-com"># 坑点：verify on 时必须配上级证书链供 Nginx 自验签</span>
+    <span class="tok-fn">resolver</span> <span class="tok-num">223.5.5.5</span> <span class="tok-num">1.1.1.1</span> valid=<span class="tok-num">300s</span>;  <span class="tok-com"># 必配！没有 DNS resolver Nginx 根本解析不了 CA 的 OCSP 域名</span>
+    <span class="tok-fn">resolver_timeout</span> <span class="tok-num">5s</span>;
+
+    <span class="tok-com"># 【5. 会话复用】shared:SSL:10m 约可存 40000 个 Session ID，供 worker 进程共享</span>
+    <span class="tok-fn">ssl_session_cache</span> shared:SSL:<span class="tok-num">10m</span>;
+    <span class="tok-fn">ssl_session_timeout</span> <span class="tok-num">1d</span>;
+    <span class="tok-com"># 坑点：单机不轮转密钥时开 tickets 会弱化 PFS；集群应配 ssl_session_ticket_key 并由外部任务每天轮转</span>
+    <span class="tok-fn">ssl_session_tickets</span> off;
+
+    <span class="tok-com"># 【6. TLS 1.3 0-RTT（按需开启）】若开启，务必把 $ssl_early_data 透传给后端防止重放</span>
+    <span class="tok-com"># ssl_early_data on;</span>
+
+    <span class="tok-com"># 【7. 防首次明文降级劫持】告诉浏览器未来 1 年内本地自动把 http:// 改写成 https://</span>
+    <span class="tok-fn">add_header</span> Strict-Transport-Security <span class="tok-str">"max-age=31536000; includeSubDomains"</span> always;
+
+    <span class="tok-kw">location</span> / {
+        <span class="tok-fn">proxy_pass</span> http://127.0.0.1:<span class="tok-num">8000</span>;
+        <span class="tok-fn">proxy_set_header</span> Early-Data $ssl_early_data;  <span class="tok-com"># 后端据此判断是否为 0-RTT 请求，非幂等写请求应回 425</span>
+    }
+}</code></pre>
+        </div>
+
+        <h2>2. 用 OpenSSL 命令行解剖真实握手、OCSP 与会话复用</h2>
+        <p>不需要浏览器，在终端用 <code class="ic">openssl s_client</code> 就能直接扒开任何 HTTPS 网站的握手细节：</p>
+        <div class="codeblock">
+          <div class="cb-head">
+            <span class="cb-title">bash · OpenSSL 验证握手协议、证书链、OCSP Stapling 与会话复用</span>
+            <button class="copy-btn" type="button">复制</button>
+          </div>
+<pre><code><span class="tok-com"># ① 验证完整握手细节（协议版本、密码套件、临时曲线、OCSP Stapling 状态）</span>
+<span class="tok-com"># 为什么必须加 -servername：现代 CDN/Nginx 一台 IP 托管几十个域名，不带 SNI 服务端不知道下发哪张证书</span>
+openssl s_client -connect example.com:<span class="tok-num">443</span> -servername example.com -status &lt;/dev/null
+
+<span class="tok-com"># 【预期关键输出解读】</span>
+<span class="tok-com"># - Certificate chain: 看清 0 s:... (叶子证书) 和 1 s:... (中间证书)，若只有 0 说明服务端漏配了中间链</span>
+<span class="tok-com"># - OCSP Response Status: successful (0x0) 且 Cert Status: good → 证明 OCSP Stapling 生效！</span>
+<span class="tok-com"># - Protocol  : TLSv1.3 / Cipher : TLS_AES_256_GCM_SHA384</span>
+<span class="tok-com"># - Server Temp Key: X25519, 253 bits → 确认协商出了高性能且前向保密的 ECDHE X25519 临时密钥</span>
+
+<span class="tok-com"># ② 验证会话复用是否真的生效（两步法：先存会话票据，再带着票据重连）</span>
+openssl s_client -connect example.com:<span class="tok-num">443</span> -servername example.com -sess_out sess.pem &lt;/dev/null
+openssl s_client -connect example.com:<span class="tok-num">443</span> -servername example.com -sess_in sess.pem &lt;/dev/null | grep -E <span class="tok-str">"Reused|Protocol|Cipher"</span>
+<span class="tok-com"># 执行结果：若输出里出现 "Reused, TLSv1.3, Cipher is ..."（TLS 1.2 显示 Reused, TLSv1.2），说明会话复用成功！</span></code></pre>
+        </div>
+
+        <h2>3. 用 curl 精准量化 DNS / TCP / TLS 各阶段耗时</h2>
+        <p>线上排查接口慢，到底是 DNS 慢、TCP 慢、TLS 握手慢，还是后端业务慢？一条 <code class="ic">curl -w</code> 命令当场把耗时拆得明明白白：</p>
+        <div class="codeblock">
+          <div class="cb-head">
+            <span class="cb-title">bash · curl -w 拆解建连各阶段耗时 + curl -vI 观察 ALPN</span>
+            <button class="copy-btn" type="button">复制</button>
+          </div>
+<pre><code><span class="tok-com"># 注意：time_connect、time_appconnect 都是“从命令开始算起的累计秒数”，相减才是单阶段耗时！</span>
+curl -s -o /dev/null -w <span class="tok-str">"\
+DNS 解析累计:   %{time_namelookup}s\n\
+TCP 建连累计:   %{time_connect}s      (TCP 耗时 = time_connect - time_namelookup)\n\
+TLS 握手累计:   %{time_appconnect}s   (TLS 耗时 = time_appconnect - time_connect)\n\
+首字节 TTFB:    %{time_starttransfer}s\n\
+总耗时:         %{time_total}s\n"</span> https://example.com
+
+<span class="tok-com"># 配合 -vI 仅拉响应头，重点观察 ALPN（应用层协议协商）与证书校验行：</span>
+<span class="tok-com"># * ALPN: offers h2,http/1.1   → 客户端报自己支持 HTTP/2</span>
+<span class="tok-com"># * SSL connection using TLSv1.3 / TLS_AES_256_GCM_SHA384</span>
+<span class="tok-com"># * ALPN: server accepted h2   → 服务端同意升级到 HTTP/2（在 TLS 握手期间顺便完成协商，省 1 RTT）</span>
+curl -vI https://example.com</code></pre>
+        </div>
+
+        <h2>4. Python 客户端（ssl 与 httpx）校验证书与安全排错</h2>
+        <p>在后端调用外部 HTTPS 服务或测试内网自签名服务时，正确处理证书校验能帮你避开 90% 的 <code class="ic">CERTIFICATE_VERIFY_FAILED</code> 报错：</p>
+        <div class="codeblock">
+          <div class="cb-head">
+            <span class="cb-title">python · 标准库 ssl 查看协商详情 + httpx 正确配置自定义 CA</span>
+            <button class="copy-btn" type="button">复制</button>
+          </div>
+<pre><code><span class="tok-kw">import</span> ssl
+<span class="tok-kw">import</span> socket
+<span class="tok-kw">import</span> httpx
+
+<span class="tok-kw">def</span> <span class="tok-fn">inspect_tls</span>(host: str, port: int = <span class="tok-num">443</span>) -&gt; <span class="tok-kw">None</span>:
+    <span class="tok-com"># 1. 创建安全默认上下文：自动加载系统根证书，强制校验主机名与证书链</span>
+    ctx = ssl.create_default_context()
+
+    <span class="tok-com"># 2. 先建 TCP 连接，再把套接字套进 TLS 上下文（必须传 server_hostname 触发 SNI 与域名核对）</span>
+    <span class="tok-kw">with</span> socket.create_connection((host, port), timeout=<span class="tok-num">5</span>) <span class="tok-kw">as</span> sock:
+        <span class="tok-kw">with</span> ctx.wrap_socket(sock, server_hostname=host) <span class="tok-kw">as</span> ssock:
+            <span class="tok-fn">print</span>(<span class="tok-str">"协商版本:"</span>, ssock.version())          <span class="tok-com"># 如 'TLSv1.3'</span>
+            <span class="tok-fn">print</span>(<span class="tok-str">"密码套件:"</span>, ssock.cipher())           <span class="tok-com"># (套件名, TLS版本, 密钥位数)</span>
+            cert = ssock.getpeercert()
+            <span class="tok-fn">print</span>(<span class="tok-str">"证书过期:"</span>, cert.get(<span class="tok-str">"notAfter"</span>))    <span class="tok-com"># 检查证书是否临期</span>
+
+<span class="tok-com"># 场景 A：访问正常公网 HTTPS（默认严格校验系统信任库，安全可靠）</span>
+<span class="tok-kw">with</span> httpx.Client(http2=<span class="tok-kw">True</span>, timeout=<span class="tok-num">5.0</span>) <span class="tok-kw">as</span> client:
+    resp = client.get(<span class="tok-str">"https://example.com"</span>)
+    <span class="tok-fn">print</span>(resp.http_version, resp.status_code)  <span class="tok-com"># 若服务端支持，会打印 HTTP/2 200</span>
+
+<span class="tok-com"># 场景 B：调用企业内网自签名证书服务，遇到 SSLCertVerificationError 时怎么办？</span>
+<span class="tok-com"># ❌ 错误做法（高危坑）：verify=False —— 等于主动关闭所有证书核验，任何中间人都能窃听你！</span>
+<span class="tok-com"># ✅ 正确做法：把内网私有 CA 证书路径传给 verify，既通过验证又不放行假冒服务器</span>
+<span class="tok-kw">with</span> httpx.Client(verify=<span class="tok-str">"/path/to/internal-ca.pem"</span>, timeout=<span class="tok-num">5.0</span>) <span class="tok-kw">as</span> internal_client:
+    <span class="tok-com"># 仅当确实有内网服务时请求对应地址</span>
+    <span class="tok-kw">pass</span></code></pre>
+        </div>
+
+        <div class="takeaway">
+          <b>记住这一点：</b>排错三板斧——<code class="ic">openssl s_client -servername ... -status</code> 看证书链与 OCSP 装订；<code class="ic">curl -w</code> 算 <code class="ic">time_appconnect - time_connect</code> 量化握手耗时；内网自签证书用指定 CA 文件验证，绝不在生产代码里写 <code class="ic">verify=False</code>。
+        </div>
+      </article>
+
+      <!-- ==============================================================
+           第 09 篇：TLS 握手交互解剖台 + 14 题高频面试自测
+           ============================================================== -->
+      <article class="doc-pane" data-doc="09" hidden>
+        <div class="doc-header">
+          <span class="doc-eyebrow">第 09 篇 · 交互演练与高频面试自测</span>
+          <h1>TLS 握手 6 场景交互解剖台 + 14 题高频自测打卡</h1>
+          <p class="doc-sub">点击下方不同场景标签，直观对照 Client → Server 与 Server → Client 每一趟发出的真实消息、RTT 耗时和前向保密状态；再用 14 道高频面试题把整套 HTTPS 知识体系闭环锁死。</p>
+        </div>
+
+        <h2>1. TLS 握手 6 场景交互解剖台</h2>
+        <div class="lab" id="tlsLab">
+          <div class="lab-tabs">
+            <button class="lab-tab active" type="button" data-scene="rsa">① RSA 握手 <span class="lt-code">2-RTT</span></button>
+            <button class="lab-tab" type="button" data-scene="ecdhe">② ECDHE 握手 <span class="lt-code">2-RTT</span></button>
+            <button class="lab-tab" type="button" data-scene="falsestart">③ ECDHE + False Start <span class="lt-code">1-RTT</span></button>
+            <button class="lab-tab" type="button" data-scene="tls13">④ TLS 1.3 完整握手 <span class="lt-code">1-RTT</span></button>
+            <button class="lab-tab" type="button" data-scene="psk">⑤ TLS 1.3 PSK <span class="lt-code">0-RTT</span></button>
+            <button class="lab-tab" type="button" data-scene="mitm">⑥ Charles 抓包隧道 <span class="lt-code">MITM</span></button>
+          </div>
+
+          <div class="lab-meta">
+            <div class="lab-desc" id="labDesc">加载中…</div>
+            <div class="lab-badges">
+              <span class="tag-pill tp-accent" id="labRttBadge">2-RTT</span>
+              <span class="tag-pill tp-green" id="labPfsBadge">PFS</span>
+            </div>
+          </div>
+
+          <div class="lab-panes">
+            <div class="lab-pane">
+              <div class="lab-pane-head">
+                <span>客户端发出（Client → Server）</span>
+                <span id="labClientTag">Client</span>
+              </div>
+              <pre id="labClientPre"></pre>
+            </div>
+            <div class="lab-pane">
+              <div class="lab-pane-head">
+                <span>服务端回应（Server → Client）</span>
+                <span id="labServerTag">Server</span>
+              </div>
+              <pre id="labServerPre"></pre>
+            </div>
+          </div>
+
+          <div class="lab-steps">
+            <h4>关键原理解读：</h4>
+            <ol id="labSteps"></ol>
+          </div>
+        </div>
+
+        <h2>2. 14 道 HTTPS / TLS 高频面试自测打卡</h2>
+        <div class="quiz-bar">
+          <span>已自测：<strong id="quizCount">0 / 14</strong> 题（先在脑子里完整答一遍，再点击核对）</span>
+          <div style="display:flex;gap:8px;">
+            <button class="btn" id="quizExpandAll" type="button">展开全部</button>
+            <button class="btn" id="quizCollapseAll" type="button">收起全部</button>
+          </div>
+        </div>
+
+        <div class="quiz-wrap" id="quizWrap">
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>01. HTTPS 解决了 HTTP 的哪三大安全风险？分别对应什么底层技术？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>解决了 <strong>窃听</strong>（混合加密：握手用非对称协商会话密钥，传输用 AES-GCM/ChaCha20 对称加密）、<strong>篡改</strong>（AEAD 自带的认证标签 MAC / 哈希摘要校验）、<strong>冒充</strong>（CA 签发的数字证书与信任链逐级验签）。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>02. 为什么 HTTPS 不全程直接用非对称加密传业务数据，一定要搞“混合加密”？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>因为非对称加解密（如 2048 位 RSA 模幂运算）计算速度比对称加密（如 AES-NI 硬件加速）慢 <strong>100~1000 倍</strong>，服务端高并发下根本扛不住；而对称加密虽然快，但直接传密钥会泄密。混合加密取长补短：握手用非对称安全换出临时对称密钥，传数据用高速对称加密。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>03. 为什么仅有服务器公钥还不够，非得引入 CA 数字证书？客户端校验哪几项？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>直接下发公钥会被中间人掉包成黑客公钥。CA 用自己的私钥对“域名 + 服务器公钥 + 有效期”的哈希摘要签名制成数字证书。客户端收到后校验：① 顺着中间证书用系统内置 Root CA 公钥逐级验签；② 访问域名匹配证书 SAN；③ 系统时间在有效期内；④ 通过 CRL/OCSP/OCSP Stapling 确认未吊销；⑤ 扩展用途合规。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>04. RSA 握手中，客户端第 3 次发 Pre-Master 已经用公钥加密了，为什么还要混入 Client Random 和 Server Random 三个随机数？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>① 避免单一客户端随机数生成器不够随机或有缺陷（由双端共同提供随机熵，只要有一端靠谱就难猜）；② 防止重复使用同一组 Pre-Master 导致会话密钥固定——只要服务端每次生成全新的 Server Random，算出来的最终会话密钥一定每次都不一样。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>05. 为什么说 RSA 握手不支持前向保密（Forward Secrecy）？危害是什么？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>RSA 握手中，每次连接的 Pre-Master 都是用同一把长期固定的<strong>服务器 RSA 公钥</strong>加密的。只要黑客平时在网线上录下全部密文包，哪怕几年后拿到服务器 RSA 私钥，就能回头解开当年所有的 ClientKeyExchange，进而结合明文抓到的两个 Random 还原出所有历史会话密钥，导致几年来的历史加密流量全部沦陷。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>06. ECDHE 握手第 2 次比 RSA 多了一条 ServerKeyExchange，为什么要对它签名？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>ECDHE 每次连接动态生成临时的椭圆曲线参数和服务端临时公钥（不在写死的证书里），如果明文发送且不签名，中间人可以在半路把临时公钥替换成黑客自己的临时公钥实施中间人攻击。用服务器证书私钥对（Client/Server Random + 椭圆曲线 + 临时公钥）做数字签名后，客户端用证书公钥验签即可确认临时参数确实来自真服务器。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>07. ECDHE 临时公钥明文在网络上传输，为什么黑客截获了也算不出 Pre-Master？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>基于椭圆曲线离散对数难题（ECDLP）：黑客虽然看到了公开基点 <code class="ic">G</code>、服务端临时公钥 <code class="ic">A = aG</code>、客户端临时公钥 <code class="ic">B = bG</code>，但在计算上无法反推出双方的临时私钥 <code class="ic">a</code> 或 <code class="ic">b</code>，也就算不出共享点 <code class="ic">(a·b)G</code>。且会话一结束 <code class="ic">a, b</code> 立刻销毁，实现前向保密。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>08. 什么是 TLS False Start？为什么它能把 TLS 1.2 的握手等待降到 1-RTT？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>客户端在第 3 次握手发完 <code class="ic">ClientKeyExchange + ChangeCipherSpec + Finished</code> 时，其实已经在本地算出了最终对称会话密钥。开启 TLS False Start 后，客户端不等服务端第 4 次握手回包，直接把加密的 HTTP 请求紧跟在第 3 次握手后面抢跑发出去，服务端验证完 Finished 后顺便处理请求并在第 4 次包里带回响应，从而省去 1 个 RTT 等待。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>09. TLS 1.3 为什么只需要 1-RTT，还顺便把哪些不安全特性砍掉了？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>客户端在 <code class="ic">ClientHello</code> 中直接通过 <code class="ic">key_share</code> 扩展提前猜主流椭圆曲线（如 X25519）并带上临时公钥；服务端收到后立刻算出密钥，把 <code class="ic">ServerHello + key_share + 加密证书 + Finished</code> 一次性返还，从而 1-RTT 完成。TLS 1.3 同时彻底废除了静态 RSA、静态 DH、RC4、3DES、AES-CBC、MD5/SHA-1 与 TLS 压缩，强制全部使用前向保密 + AEAD。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>10. 证书传输优化中，ECDSA 证书相比传统 RSA 证书有什么优势？证书链配置有什么避坑点？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>同等安全强度下，256 位 ECDSA 等效 3072 位 RSA：证书体积更小（减少网络传输，利于塞进初始拥塞窗口），且服务端签名速度快数倍。证书链配置铁律：必须下发「叶子证书 + 中间证书（fullchain）」，缺中间证书会导致部分客户端验签失败；但绝不要把 Root CA 根证书打包进去徒增体积。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>11. CRL、OCSP 与 OCSP Stapling 有什么区别？为什么生产环境强烈建议开 OCSP Stapling？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>CRL 是下载庞大的全量作废黑名单列表，浪费流量且有延迟；OCSP 虽按单张证书查，但需要客户端在握手途中额外跨网去连第三方 CA 服务器（多 1 个 RTT、CA 超时还会阻塞网页加载、且暴露用户访问隐私）。<strong>OCSP Stapling</strong> 改成由 Web 服务器后台定时向 CA 拉取带 CA 签名的 OCSP 响应，握手时直接“装订”进证书一起发回，客户端本地验签即可，零额外请求与隐私泄露。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>12. Session ID 与 Session Ticket 的核心区别是什么？使用 Session Ticket 有什么隐藏安全坑？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>Session ID 是有状态的，会话密钥存在服务端内存表里，高并发吃内存且负载均衡多机集群时容易不命中；Session Ticket 是无状态的，服务端用 STEAK 对称密钥把会话状态加密成票据交由客户端保管，任何集群节点同步 STEAK 后都能解密恢复。<strong>隐藏坑</strong>：如果 STEAK 密钥长期静态不轮转一旦泄露，黑客能解开历史所有 Ticket 从而毁掉前向保密，因此必须定期自动轮转 STEAK。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>13. TLS 1.3 的 0-RTT PSK 为什么存在重放攻击风险？工程上怎么防？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>客户端把加密的 HTTP 请求作为 <code class="ic">early_data</code> 随第 1 个包一起发出时，还没有经过服务端本轮新 <code class="ic">ServerRandom</code> 确认，黑客截获该首包并重复发送时服务端无法仅凭密码学区分是不是重放。防线：① 仅允许 <code class="ic">GET</code>/<code class="ic">HEAD</code> 等安全且幂等的操作走 0-RTT；② 网关向后端透传 <code class="ic">Early-Data</code> 请求头，遇到修改/支付等非幂等接口直接回 <code class="ic">425 Too Early</code>；③ 配合一次性 Ticket 或时间窗口去重。</p></div>
+          </div>
+
+          <div class="quiz-item">
+            <button class="quiz-q" type="button" aria-expanded="false"><span>14. 为什么 Charles/Fiddler 能解密 HTTPS 报文，而有些 App 开了抓包工具却直接断网？</span><span class="q-toggle">看答案 ▾</span></button>
+            <div class="quiz-a" hidden><p>抓包工具前提是用户手动在系统里安装并信任了代理的根证书，代理在客户端和真服务器之间建立两段独立 TLS 隧道并动态签发假站点证书。某些金融/安全要求高的 App 开启了 <strong>SSL Pinning（证书固定）</strong>，在客户端代码里硬编码了自家证书或公钥哈希，不认可系统新增的第三方根证书，所以发现证书指纹对不上就直接断开。</p></div>
+          </div>
+        </div>
+
+        <div class="takeaway">
+          <b>全篇收口：</b>学透 HTTPS 的黄金主线就是<strong>「混合加密保传输 + CA 链验真身 → RSA 对比 ECDHE（理解前向保密与 False Start）→ TLS 1.3 砍半 RTT → 软硬件/协议/OCSP Stapling/会话复用组合调优」</strong>。
+        </div>
+      </article>
+
+      <nav class="pager" id="pager" aria-label="篇间导航"></nav>
+    </div>
+  </main>
+</div>
+
+<button id="toTop" type="button" aria-label="回到顶部">
+  <svg viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ==================== 1. 九篇专题元数据 ==================== */
+  var DOCS = [
+    {
+      id: '01',
+      title: 'HTTPS 定位与加密组合拳',
+      short: 'HTTPS 定位与加密组合拳',
+      desc: '明文 HTTP 三大风险（窃听/篡改/冒充）、对称/非对称/摘要/签名四件武器分工与混合加密架构图。',
+      tags: ['混合加密', 'AEAD', '数字签名'],
+      mins: '约 4 分钟'
+    },
+    {
+      id: '02',
+      title: '数字证书与 CA 信任链',
+      short: '数字证书与 CA 信任链',
+      desc: '公钥掉包攻击、X.509 证书结构、Root/Intermediate/Leaf 三级信任链与客户端 5 步校验证书清单。',
+      tags: ['X.509', 'CA 信任链', 'FullChain'],
+      mins: '约 5 分钟'
+    },
+    {
+      id: '03',
+      title: 'HTTPS RSA 握手解析',
+      short: '3.3 RSA 握手解析',
+      desc: 'TCP + RSA 2-RTT 四次握手全流程、为什么必须用三个随机数生成会话密钥，以及不支持前向保密的致命缺陷。',
+      tags: ['RSA 握手', '三随机数', '前向保密缺陷'],
+      mins: '约 6 分钟'
+    },
+    {
+      id: '04',
+      title: 'HTTPS ECDHE 握手解析',
+      short: '3.4 ECDHE 握手解析',
+      desc: 'DH/DHE/ECDHE 演进与椭圆曲线直观推导、ServerKeyExchange 签名意义、TLS False Start 抢跑与 RSA 横向对比。',
+      tags: ['ECDHE', '前向保密', 'False Start'],
+      mins: '约 7 分钟'
+    },
+    {
+      id: '05',
+      title: 'TLS 1.3 握手演进与安全攻防',
+      short: 'TLS 1.3 与抓包攻防',
+      desc: 'TLS 1.3 KeyShare 1-RTT 握手与断舍离、Charles/Fiddler 中间人抓包原理、SSL Pinning 与 HSTS 防降级。',
+      tags: ['TLS 1.3', 'MITM 抓包', 'HSTS'],
+      mins: '约 6 分钟'
+    },
+    {
+      id: '06',
+      title: 'HTTPS 性能损耗分析与软硬件/协议/证书优化',
+      short: '3.5 性能分析与多层优化',
+      desc: 'RTT 与算力双损耗分析、AES-NI/QAT 硬件加速、内核/OpenSSL 软件升级、X25519/TLS 1.3 协议优化、ECDSA 与 OCSP Stapling。',
+      tags: ['性能损耗', 'ECDSA', 'OCSP Stapling'],
+      mins: '约 7 分钟'
+    },
+    {
+      id: '07',
+      title: '会话复用：Session ID、Session Ticket 与 PSK',
+      short: '3.5 会话复用 (ID/Ticket/PSK)',
+      desc: '有状态 Session ID、无状态 Session Ticket（及 STEAK 轮转坑）、TLS 1.3 PSK 0-RTT 及重放攻击防线。',
+      tags: ['Session ID', 'Session Ticket', 'PSK 0-RTT'],
+      mins: '约 6 分钟'
+    },
+    {
+      id: '08',
+      title: 'Nginx 优化配置、OpenSSL/curl 与 Python 实操',
+      short: 'Nginx / OpenSSL / Python 实操',
+      desc: '带详尽复习注释的生产级 Nginx HTTPS 优化配置、openssl s_client 验链与复用、curl 拆解 RTT 耗时及 Python ssl/httpx 校验。',
+      tags: ['Nginx', 'OpenSSL', 'curl', 'Python'],
+      mins: '约 6 分钟'
+    },
+    {
+      id: '09',
+      title: 'TLS 握手 6 场景交互解剖台 + 14 题自测',
+      short: '解剖台与 14 题自测',
+      desc: '交互式对比 RSA / ECDHE / False Start / TLS 1.3 / 0-RTT PSK / MITM 抓包隧道，加 14 道高频面试自测打卡。',
+      tags: ['交互解剖台', '14 题自测', '面试复盘'],
+      mins: '约 8 分钟'
+    }
+  ];
+
+  var READ_KEY = 'https-notes-read-v1';
+  var readSet = new Set();
+  try {
+    var saved = JSON.parse(localStorage.getItem(READ_KEY) || '[]');
+    if (Array.isArray(saved)) saved.forEach(function (id) { readSet.add(id); });
+  } catch (e) {}
+
+  function saveRead() {
+    try { localStorage.setItem(READ_KEY, JSON.stringify(Array.from(readSet))); } catch (e) {}
+  }
+
+  /* ==================== 2. 侧栏分组树目录 ==================== */
+  var NAV_GROUPS = [
+    { label: '一、加密地基', ids: ['01', '02'] },
+    { label: '二、握手全解（核心）', ids: ['03', '04', '05'] },
+    { label: '三、HTTPS 性能优化', ids: ['06', '07'] },
+    { label: '四、实操与自测', ids: ['08', '09'] }
+  ];
+
+  var docMap = {};
+  DOCS.forEach(function (d) { docMap[d.id] = d; });
+
+  var NAV_ORDER = [];
+  NAV_GROUPS.forEach(function (grp) {
+    grp.ids.forEach(function (id) {
+      if (docMap[id]) NAV_ORDER.push(id);
+    });
+  });
+
+  var chapNav = document.getElementById('chapNav');
+  var subTocBox = document.getElementById('subTocBox');
+  var subTocList = document.getElementById('subTocList');
+  var mobileTitle = document.getElementById('mobileTitle');
+  var pager = document.getElementById('pager');
+  var panes = {};
+  document.querySelectorAll('.doc-pane[data-doc]').forEach(function (el) {
+    panes[el.getAttribute('data-doc')] = el;
+  });
+
+  function renderSidebarNav() {
+    chapNav.innerHTML = '';
+    NAV_GROUPS.forEach(function (grp) {
+      var details = document.createElement('details');
+      details.className = 'nav-group';
+      details.open = true;
+
+      var summary = document.createElement('summary');
+      summary.className = 'nav-group-title';
+      summary.textContent = grp.label;
+      details.appendChild(summary);
+
+      var list = document.createElement('div');
+      list.className = 'nav-group-list';
+
+      grp.ids.forEach(function (id) {
+        var d = docMap[id];
+        if (!d) return;
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'chap-btn';
+        btn.setAttribute('data-doc-nav', d.id);
+        btn.textContent = d.short;
+        btn.addEventListener('click', function () {
+          closeDrawer();
+          openDoc(d.id, true);
+        });
+        list.appendChild(btn);
+      });
+
+      details.appendChild(list);
+      chapNav.appendChild(details);
+    });
+  }
+
+  /* ==================== 3. 分篇切换与 Hash 路由 ==================== */
+  function closeDrawer() { document.body.classList.remove('nav-open'); }
+
+  function openDoc(id, pushHash) {
+    if (!panes[id]) id = '01';
+    readSet.add(id);
+    saveRead();
+
+    Object.keys(panes).forEach(function (k) {
+      panes[k].hidden = (k !== id);
+    });
+
+    var meta = docMap[id];
+    if (meta) {
+      document.title = meta.short + ' · HTTPS / TLS 笔记';
+      if (mobileTitle) mobileTitle.textContent = meta.short;
+    }
+
+    document.querySelectorAll('.chap-btn').forEach(function (b) {
+      var isAct = b.getAttribute('data-doc-nav') === id;
+      b.classList.toggle('active', isAct);
+      if (isAct) {
+        var grp = b.closest('details.nav-group');
+        if (grp) grp.open = true;
+      }
+    });
+
+    subTocList.innerHTML = '';
+    var h2s = panes[id].querySelectorAll('h2');
+    if (h2s.length) {
+      subTocBox.hidden = false;
+      h2s.forEach(function (h, i) {
+        var anchor = 'sec-' + id + '-' + (i + 1);
+        h.id = anchor;
+        var a = document.createElement('a');
+        a.href = '#' + anchor;
+        a.textContent = h.textContent;
+        a.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          closeDrawer();
+          h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+        subTocList.appendChild(a);
+      });
+    } else {
+      subTocBox.hidden = true;
+    }
+
+    if (pager) {
+      var navIdx = NAV_ORDER.indexOf(id);
+      var prevId = navIdx > 0 ? NAV_ORDER[navIdx - 1] : null;
+      var nextId = navIdx > -1 && navIdx < NAV_ORDER.length - 1 ? NAV_ORDER[navIdx + 1] : null;
+      var pagerHtml = '';
+      if (prevId && docMap[prevId]) {
+        pagerHtml += '<a class="pager-btn prev" href="#doc-' + prevId + '" data-doc-jump="' + prevId + '"><span>← 上一篇</span><b>' + docMap[prevId].short + '</b></a>';
+      } else {
+        pagerHtml += '<a class="pager-btn prev" href="../index.html"><span>← 返回</span><b>资料目录</b></a>';
+      }
+      if (nextId && docMap[nextId]) {
+        pagerHtml += '<a class="pager-btn next" href="#doc-' + nextId + '" data-doc-jump="' + nextId + '"><span>下一篇 →</span><b>' + docMap[nextId].short + '</b></a>';
+      } else {
+        pagerHtml += '<a class="pager-btn next" href="../index.html"><span>阅读完毕</span><b>返回资料目录 →</b></a>';
+      }
+      pager.innerHTML = pagerHtml;
+    }
+
+    if (pushHash && location.hash !== '#doc-' + id) {
+      history.pushState(null, '', '#doc-' + id);
+    }
+    window.scrollTo(0, 0);
+    updateProgress();
+  }
+
+  if (pager) {
+    pager.addEventListener('click', function (ev) {
+      var link = ev.target.closest('a[data-doc-jump]');
+      if (!link) return;
+      ev.preventDefault();
+      openDoc(link.getAttribute('data-doc-jump'), true);
+    });
+  }
+
+  function routeFromHash() {
+    var h = (location.hash || '').replace('#', '');
+    if (h.indexOf('doc-') === 0 && panes[h.slice(4)]) {
+      openDoc(h.slice(4), false);
+    } else {
+      openDoc('01', false);
+    }
+  }
+
+  var tocToggle = document.getElementById('tocToggle');
+  var backdrop = document.getElementById('backdrop');
+  if (tocToggle) tocToggle.addEventListener('click', function () { document.body.classList.toggle('nav-open'); });
+  if (backdrop) backdrop.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+  window.addEventListener('hashchange', routeFromHash);
+
+  /* ==================== 4. 阅读进度与回顶 ==================== */
+  var progressBar = document.getElementById('progress-bar');
+  var toTop = document.getElementById('toTop');
+  function updateProgress() {
+    var y = window.scrollY || document.documentElement.scrollTop;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    progressBar.style.width = (max > 0 ? Math.min(100, (y / max) * 100) : 0) + '%';
+    toTop.classList.toggle('show', y > 360);
+  }
+  window.addEventListener('scroll', updateProgress, { passive: true });
+  window.addEventListener('resize', updateProgress);
+  toTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  /* ==================== 5. TLS 握手 6 场景交互解剖台 ==================== */
+  var scenes = {
+    rsa: {
+      desc: '场景 ①：经典 TLS 1.2 RSA 四次握手。由客户端单方生成 Pre-Master 并用服务器 RSA 公钥加密传过去。',
+      rtt: '握手耗时：2-RTT（含 TCP 共 3-RTT）',
+      rttTone: 'tp-amber',
+      pfs: '前向保密：不支持 ❌',
+      pfsTone: 'tp-rose',
+      clientTag: '1st & 3rd 发出',
+      serverTag: '2nd & 4th 回应',
+      client:
+        '[第 1 趟 · RTT 1]\n' +
+        'ClientHello:\n' +
+        '  TLS Version   = TLS 1.2\n' +
+        '  Client Random = 0x7a91... (随机数①)\n' +
+        '  Cipher Suites = [TLS_RSA_WITH_AES_128_GCM_SHA256, ...]\n\n' +
+        '[第 3 趟 · RTT 2]\n' +
+        'ClientKeyExchange:\n' +
+        '  EncryptedPreMaster = RSA_Encrypt(Server_PubKey, 随机数③)\n' +
+        'ChangeCipherSpec\n' +
+        'EncryptedHandshakeMessage (Finished 校验摘要)\n\n' +
+        '[第 5 趟 · RTT 3 才开始]\n' +
+        'Application Data: AES_GCM(GET /api/orders HTTP/1.1)',
+      server:
+        '[第 2 趟 · RTT 1]\n' +
+        'ServerHello:\n' +
+        '  Selected Version = TLS 1.2\n' +
+        '  Server Random    = 0x4f02... (随机数②)\n' +
+        '  Selected Cipher  = TLS_RSA_WITH_AES_128_GCM_SHA256\n' +
+        'Certificate: [Leaf Cert (含RSA公钥) + Intermediate CA]\n' +
+        'ServerHelloDone\n\n' +
+        '[第 4 趟 · RTT 2]\n' +
+        '# 服务端用自己的 RSA 私钥解开 Pre-Master(随机数③)\n' +
+        '# 用 随机数①+②+③ 算出相同的 Master Secret\n' +
+        'ChangeCipherSpec\n' +
+        'EncryptedHandshakeMessage (Finished)\n\n' +
+        '[第 6 趟 · RTT 3]\n' +
+        'Application Data: AES_GCM(HTTP/1.1 200 OK ...)',
+      steps: [
+        '没有 ServerKeyExchange 消息，因为服务器公钥就躺在 Certificate 里。',
+        '必须凑齐 Client Random + Server Random + Pre-Master 三个随机数，防止弱伪随机和重放。',
+        '致命缺陷：一旦服务器长期 RSA 私钥未来泄露，黑客可解密当年录下来的所有历史 ClientKeyExchange 包。'
+      ]
+    },
+    ecdhe: {
+      desc: '场景 ②：TLS 1.2 ECDHE 四次握手。双方各自生成临时椭圆曲线密钥对，交换临时公钥在本地算共享密钥。',
+      rtt: '握手耗时：2-RTT（含 TCP 共 3-RTT）',
+      rttTone: 'tp-amber',
+      pfs: '前向保密：支持 ✅',
+      pfsTone: 'tp-green',
+      clientTag: '1st & 3rd 发出',
+      serverTag: '2nd & 4th 回应',
+      client:
+        '[第 1 趟 · RTT 1]\n' +
+        'ClientHello:\n' +
+        '  Client Random     = 0x91be... (随机数①)\n' +
+        '  Cipher Suites     = [TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256]\n' +
+        '  Supported Groups  = [X25519, secp256r1]\n\n' +
+        '[第 3 趟 · RTT 2]\n' +
+        '# 1. 验 CA 证书 + 用证书公钥验 ServerKeyExchange 签名\n' +
+        '# 2. 生成客户端临时私钥 b，算出临时公钥 B = b × G\n' +
+        '# 3. 算出 Pre-Master = b × A（结合 ①+② 得会话密钥）\n' +
+        'ClientKeyExchange: PubKey_Client = B (明文即可)\n' +
+        'ChangeCipherSpec\n' +
+        'EncryptedHandshakeMessage (Finished)',
+      server:
+        '[第 2 趟 · RTT 1]\n' +
+        'ServerHello (Server Random = 随机数②)\n' +
+        'Certificate: [Leaf Cert + Intermediate CA]\n' +
+        'ServerKeyExchange:   <-- 比 RSA 多出的核心消息！\n' +
+        '  Named Curve = X25519\n' +
+        '  PubKey_Srv  = A (= a × G, a 用完即焚)\n' +
+        '  Signature   = Sign(Cert_PrivKey, Random①+Random②+X25519+A)\n' +
+        'ServerHelloDone\n\n' +
+        '[第 4 趟 · RTT 2]\n' +
+        '# 算出 Pre-Master = a × B，销毁临时私钥 a\n' +
+        'ChangeCipherSpec\n' +
+        'EncryptedHandshakeMessage (Finished)',
+      steps: [
+        '第 2 趟多了 ServerKeyExchange，用来发选定的椭圆曲线、服务端临时公钥 A 以及防止参数被篡改的证书签名。',
+        'Pre-Master 从不在网络上传输（哪怕加密传输也不需要），双方各自通过椭圆曲线点乘算出同一点 (a·b)G。',
+        '临时私钥 a、b 连接结束即销毁；就算未来证书私钥泄露，历史流量也绝不会被破解。'
+      ]
+    },
+    falsestart: {
+      desc: '场景 ③：TLS 1.2 ECDHE + False Start 抢跑优化。第 3 趟发完 Finished 后客户端已算出会话密钥，不等第 4 趟直接发 HTTP 请求！',
+      rtt: '实测等待：1-RTT（抢跑省 1 个 RTT）',
+      rttTone: 'tp-teal',
+      pfs: '前向保密：支持 ✅',
+      pfsTone: 'tp-green',
+      clientTag: '第 3 趟顺带发 HTTP',
+      serverTag: '第 4 趟一并回响应',
+      client:
+        '[第 1 趟 · RTT 1]\n' +
+        'ClientHello (+ ALPN: h2, http/1.1 + ECDHE 套件)\n\n' +
+        '[第 3 趟 · RTT 2 起步即发业务！]\n' +
+        'ClientKeyExchange (B)\n' +
+        'ChangeCipherSpec\n' +
+        'EncryptedHandshakeMessage (Finished)\n' +
+        '# ⚡ False Start 激活：不再傻等服务端第 4 趟回包！\n' +
+        'Application Data: AES_GCM(GET /home HTTP/1.1)',
+      server:
+        '[第 2 趟 · RTT 1]\n' +
+        'ServerHello (ALPN: h2) + Certificate\n' +
+        '+ ServerKeyExchange (X25519, A, Sig) + ServerHelloDone\n\n' +
+        '[第 4 趟 · 握手结束并直接返业务响应！]\n' +
+        '# 收到客户端 Finished 与加密 HTTP 请求\n' +
+        '# 算出会话密钥 → 校验 Finished 通过 → 解开 GET /home\n' +
+        'ChangeCipherSpec\n' +
+        'EncryptedHandshakeMessage (Finished)\n' +
+        'Application Data: AES_GCM(HTTP/1.1 200 OK ...)',
+      steps: [
+        '客户端发完第 3 趟时其实已经掌握全部密钥材料，继续等第 4 趟纯属礼貌性等待。',
+        '条件限制：必须在支持 ALPN 协商且使用具备前向保密的 ECDHE 套件时才能安全开启 False Start。'
+      ]
+    },
+    tls13: {
+      desc: '场景 ④：TLS 1.3 完整握手。ClientHello 提前用 key_share 猜中 X25519 曲线，服务器一步到位加密发证书并结束握手。',
+      rtt: '握手耗时：1-RTT（比 TLS 1.2 快一半）',
+      rttTone: 'tp-green',
+      pfs: '前向保密：强制 ✅',
+      pfsTone: 'tp-green',
+      clientTag: 'ClientHello 提前带公钥',
+      serverTag: '证书已加密下发',
+      client:
+        '[第 1 趟 · RTT 1]\n' +
+        'ClientHello:\n' +
+        '  Supported Versions = [TLS 1.3]\n' +
+        '  Cipher Suites      = [TLS_AES_128_GCM_SHA256, TLS_CHACHA20...]\n' +
+        '  Extension key_share:\n' +
+        '    Group = X25519, KeyExchange = B (直接带上临时公钥！)\n\n' +
+        '[第 3 趟 · 第 2 个来回直接发业务！]\n' +
+        'Finished (加密)\n' +
+        'Application Data: AEAD(GET /api/profile HTTP/2)',
+      server:
+        '[第 2 趟 · RTT 1（收到即算完密钥！）]\n' +
+        'ServerHello:\n' +
+        '  Supported Version  = TLS 1.3\n' +
+        '  Extension key_share: Group = X25519, KeyExchange = A\n' +
+        '# 以下全部使用刚算出的握手密钥加密传输：\n' +
+        '{EncryptedExtensions (ALPN: h2)}\n' +
+        '{Certificate}          <-- TLS 1.3 起证书本身也加密了！\n' +
+        '{CertificateVerify}    <-- 对握手上下文做签名防冒充\n' +
+        '{Finished}\n\n' +
+        '[第 4 趟]\n' +
+        'Application Data: AEAD(200 OK + NewSessionTicket)',
+      steps: [
+        '把原本 2 个来回的“先问用哪条曲线 + 再交换临时公钥”合并成 1 个来回（KeyShare 猜测机制）。',
+        'ServerHello 之后的所有握手消息（含 Certificate）全部加密，彻底废除了静态 RSA 与不安全加密套件。'
+      ]
+    },
+    psk: {
+      desc: '场景 ⑤：TLS 1.3 会话复用（Pre-shared Key / 0-RTT）。老客户端带着上次拿到的 Ticket，首包直接发送加密 HTTP 请求！',
+      rtt: '握手等待：0-RTT（首包直达业务）',
+      rttTone: 'tp-green',
+      pfs: '注意：0-RTT 首包无 PFS & 有重放风险 ⚠️',
+      pfsTone: 'tp-rose',
+      clientTag: '首包即带 Early Data',
+      serverTag: '一步回响应',
+      client:
+        '[第 1 趟 · 0-RTT 首包！]\n' +
+        'ClientHello:\n' +
+        '  Extension psk_key_exchange_modes = [psk_dhe_ke]\n' +
+        '  Extension pre_shared_key         = Ticket_Identity\n' +
+        '  Extension early_data\n' +
+        '  Extension key_share (可选: 用于后续响应恢复前向保密)\n' +
+        '# 🔥 紧接着用 PSK 派生的 Early Secret 直接加密 HTTP 请求发出：\n' +
+        'Application Data (0-RTT): AEAD(GET /articles/hot HTTP/2)',
+      server:
+        '[第 2 趟 · 服务端校验 PSK 并直接回业务！]\n' +
+        '# 若后端判断该接口安全且幂等（如 GET），立即执行；\n' +
+        '# 若遇到非幂等写接口（如 POST /pay），应回 425 Too Early 拒收！\n' +
+        'ServerHello (Selected PSK + key_share)\n' +
+        '{EncryptedExtensions (accept early_data)}\n' +
+        '{Finished}\n' +
+        'Application Data: AEAD(200 OK + JSON 数据)',
+      steps: [
+        '无需等服务器确认，客户端第 1 个包里同时装着 ClientHello 和加密的 HTTP GET 请求，达成 0-RTT。',
+        '工程红线：0-RTT 数据没有服务端最新随机数保护，可被黑客截获重放，严禁用于支付/下单/删库等非幂等操作。'
+      ]
+    },
+    mitm: {
+      desc: '场景 ⑥：Charles / Fiddler 抓包原理。抓包代理利用“你主动信任的代理根证书”，在中间拆成两段独立 TLS 隧道。',
+      rtt: '双段独立 TLS 隧道',
+      rttTone: 'tp-purple',
+      pfs: '原理：合法授信 MITM',
+      pfsTone: 'tp-amber',
+      clientTag: 'App ↔ Charles（假证书）',
+      serverTag: 'Charles ↔ 真服务器（真证书）',
+      client:
+        '[TLS 段 A：App / 浏览器 → Charles]\n' +
+        '1. ClientHello (SNI: api.shop.com)\n' +
+        '2. 收到 Charles 用“Charles 根证书”动态伪造的 api.shop.com 证书\n' +
+        '3. 因手机系统已手动安装信任了 Charles 根证书，验签通过！\n' +
+        '4. 发出加密的 HTTP 请求（Charles 用自己私钥立刻解开打印出明文）',
+      server:
+        '[TLS 段 B：Charles → 真实 api.shop.com]\n' +
+        '1. Charles 扮演真客户端，向真实服务器发起标准 TLS 握手\n' +
+        '2. 真实服务器下发 CA 官方证书并完成 ECDHE 握手\n' +
+        '3. Charles 把刚偷看到的 HTTP 请求用段 B 的会话密钥重新加密发给真服务器\n' +
+        '4. 收到真服务器响应后解密展示，再用段 A 密钥加密转回给你的浏览器',
+      steps: [
+        '只要手机/电脑没安装抓包工具的根证书，浏览器就会直接红屏拦截“您的连接不是私密连接”。',
+        '如果 App 代码做了 SSL Pinning（证书/公钥指纹绑定），就算系统信任了 Charles 根证书也会直接断连拒绝抓包。'
+      ]
+    }
+  };
+
+  var labDesc = document.getElementById('labDesc');
+  var labRttBadge = document.getElementById('labRttBadge');
+  var labPfsBadge = document.getElementById('labPfsBadge');
+  var labClientTag = document.getElementById('labClientTag');
+  var labServerTag = document.getElementById('labServerTag');
+  var labClientPre = document.getElementById('labClientPre');
+  var labServerPre = document.getElementById('labServerPre');
+  var labSteps = document.getElementById('labSteps');
+  var labTabs = document.querySelectorAll('.lab-tab');
+
+  function renderScene(key) {
+    var s = scenes[key];
+    if (!s) return;
+    labDesc.textContent = s.desc;
+    labRttBadge.textContent = s.rtt;
+    labRttBadge.className = 'tag-pill ' + s.rttTone;
+    labPfsBadge.textContent = s.pfs;
+    labPfsBadge.className = 'tag-pill ' + s.pfsTone;
+    labClientTag.textContent = s.clientTag;
+    labServerTag.textContent = s.serverTag;
+    labClientPre.textContent = s.client;
+    labServerPre.textContent = s.server;
+    labSteps.innerHTML = '';
+    s.steps.forEach(function (line) {
+      var li = document.createElement('li');
+      li.textContent = line;
+      labSteps.appendChild(li);
+    });
+    labTabs.forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-scene') === key);
+    });
+  }
+  labTabs.forEach(function (btn) {
+    btn.addEventListener('click', function () { renderScene(btn.getAttribute('data-scene')); });
+  });
+  renderScene('rsa');
+
+  /* ==================== 6. 自测 14 题展开/收起与进度 ==================== */
+  var quizItems = document.querySelectorAll('#quizWrap .quiz-item');
+  var quizCount = document.getElementById('quizCount');
+  var openedQuiz = new Set();
+
+  function updateQuizCount() {
+    if (quizCount) quizCount.textContent = openedQuiz.size + ' / ' + quizItems.length;
+  }
+
+  quizItems.forEach(function (item, i) {
+    var btn = item.querySelector('.quiz-q');
+    var ans = item.querySelector('.quiz-a');
+    var tog = item.querySelector('.q-toggle');
+    btn.addEventListener('click', function () {
+      var show = ans.hidden;
+      ans.hidden = !show;
+      btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+      if (tog) tog.textContent = show ? '收起 ▴' : '看答案 ▾';
+      if (show) {
+        openedQuiz.add(i);
+        updateQuizCount();
+      }
+    });
+  });
+
+  var expandAll = document.getElementById('quizExpandAll');
+  var collapseAll = document.getElementById('quizCollapseAll');
+  if (expandAll) {
+    expandAll.addEventListener('click', function () {
+      quizItems.forEach(function (item, i) {
+        item.querySelector('.quiz-a').hidden = false;
+        item.querySelector('.quiz-q').setAttribute('aria-expanded', 'true');
+        item.querySelector('.q-toggle').textContent = '收起 ▴';
+        openedQuiz.add(i);
+      });
+      updateQuizCount();
+    });
+  }
+  if (collapseAll) {
+    collapseAll.addEventListener('click', function () {
+      quizItems.forEach(function (item) {
+        item.querySelector('.quiz-a').hidden = true;
+        item.querySelector('.quiz-q').setAttribute('aria-expanded', 'false');
+        item.querySelector('.q-toggle').textContent = '看答案 ▾';
+      });
+    });
+  }
+
+  /* ==================== 7. 代码块一键复制 ==================== */
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        ok ? resolve() : reject(new Error('copy failed'));
+      } catch (err) {
+        document.body.removeChild(ta);
+        reject(err);
+      }
+    });
+  }
+
+  document.querySelectorAll('.copy-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var pre = btn.closest('.codeblock').querySelector('pre');
+      copyText(pre.textContent).then(function () {
+        btn.classList.add('done');
+        btn.textContent = '已复制';
+        setTimeout(function () { btn.classList.remove('done'); btn.textContent = '复制'; }, 1800);
+      }).catch(function () {
+        btn.textContent = '复制失败';
+        setTimeout(function () { btn.textContent = '复制'; }, 1800);
+      });
+    });
+  });
+
+  /* ==================== 8. 初始化 ==================== */
+  renderSidebarNav();
+  routeFromHash();
+})();
+</script>
+</body>
+</html>

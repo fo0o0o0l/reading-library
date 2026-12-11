@@ -32,7 +32,7 @@ window.CATEGORIES = [
   {
     id: 'protocol',
     name: '协议',
-    desc: 'TCP / UDP / HTTP 协议原理、开发流程图解与抓包实战',
+    desc: 'TCP / UDP / HTTP / HTTPS 协议原理、开发流程图解与抓包实战',
     icon: 'flow',
     tone: 'algo'
   },
@@ -60,6 +60,17 @@ window.CATEGORIES = [
 ];
 
 window.NOTES = [
+  {
+    id: 'https',
+    category: 'protocol',
+    title: 'HTTPS / TLS 握手与性能优化笔记（九篇专题合集）',
+    kicker: '协议 · TLS 1.2 / 1.3 图解',
+    desc: '仿 MDN 纯白分组文档流 + 8 张 SVG 图解 + One Dark 代码块：加密组合拳与 CA 信任链、RSA 与 ECDHE 握手全解析（前向保密/False Start）、TLS 1.3 与抓包原理、软硬件/协议/证书/OCSP Stapling 优化、Session ID/Ticket/PSK 会话复用、Nginx/OpenSSL/Python 实操及 6 场景交互解剖台与 14 题自测。',
+    href: 'notes/https-protocol-notes.html',
+    tags: ['协议', 'HTTPS', 'TLS', 'RSA', 'ECDHE', '优化', '面试'],
+    added: '2026-12-11',
+    minutes: '9 篇 · 8 张图解'
+  },
   {
     id: 'udp',
     category: 'protocol',

@@ -21,6 +21,7 @@ d:\手机看\
 │  ├─ tcp-flow-chart.html               协议 · TCP 多线程并发开发流程图
 │  ├─ udp-protocol-notes.html           协议 · UDP 协议与开发流程（图解精简版）
 │  ├─ http-protocol-notes.html          协议 · HTTP 协议笔记
+│  ├─ https-protocol-notes.html         协议 · HTTPS / TLS 握手与性能优化笔记（九篇专题）
 │  ├─ http-protocol-notes.md            HTTP 笔记的 Markdown 源稿（仅存档，未被站点引用）
 │  ├─ cn-overview-notes.html            计算机网络 · 第 1 章 计算机网络基础概述（图解）
 │  ├─ cn-physical-layer-notes.html      计算机网络 · 第 2 章 物理层笔记（图解）
