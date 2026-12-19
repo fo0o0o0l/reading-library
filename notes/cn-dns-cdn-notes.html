@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>DNS 域名系统与 CDN 调度 · 图解笔记</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #1e293b;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --blue: #2563eb;
+      --blue-bg: #eff6ff;
+      --blue-border: #bfdbfe;
+
+      --green: #0f766e;
+      --green-bg: #f0fdfa;
+      --green-border: #99f6e4;
+
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: #fde68a;
+
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --red-border: #fecaca;
+
+      --purple: #6d28d9;
+      --purple-bg: #f5f3ff;
+      --purple-border: #ddd6fe;
+
+      /* One Dark 代码块专属配色（仅用于代码演示区，绝不复用到浅色说明容器） */
+      --od-bg: #282c34;
+      --od-header: #21252b;
+      --od-border: #323844;
+      --od-text: #abb2bf;
+      --od-selection: #3e4451;
+      --od-kw: #c678dd;
+      --od-fn: #61afef;
+      --od-str: #98c379;
+      --od-cmt: #7f848e;
+      --od-num: #d19a66;
+      --od-var: #e5c07b;
+
+      --sidebar-w: 236px;
+      --radius: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-size: 15px;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .lib-back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      width: 100%;
+      padding: 6px 10px;
+      margin-bottom: 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--blue);
+      font-size: 0.84rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .lib-back:hover {
+      background: var(--blue-bg);
+      border-color: var(--blue-border);
+    }
+
+    /* ===== 整体布局：左侧固定目录 + 右侧文档区 ===== */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: var(--sidebar-w);
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 16px 24px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar nav {
+      flex: 1;
+    }
+
+    .sidebar-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+      padding: 0 8px 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-sub {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .toc {
+      list-style: none;
+    }
+
+    .toc > li {
+      margin-bottom: 10px;
+    }
+
+    .toc a {
+      display: block;
+      text-decoration: none;
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .toc > li > a {
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .toc a:hover {
+      background: var(--surface-subtle);
+      color: var(--blue);
+    }
+
+    .toc-sub {
+      list-style: none;
+      margin-top: 2px;
+      padding-left: 12px;
+      border-left: 1px solid var(--border);
+      margin-left: 10px;
+    }
+
+    .toc-sub a {
+      font-size: 0.82rem;
+      padding: 3px 8px;
+      color: var(--text-muted);
+    }
+
+    .sidebar-related {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sidebar-related-title {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 0 8px 6px;
+      letter-spacing: 0.02em;
+    }
+
+    .sidebar-related a {
+      display: block;
+      text-decoration: none;
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      border-radius: 6px;
+      margin-bottom: 2px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar-related a:hover {
+      background: var(--surface-subtle);
+      color: var(--blue);
+    }
+
+    .sidebar-related a.active {
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 36px 40px 72px;
+      min-width: 0;
+    }
+
+    .container {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    /* ===== 页头 ===== */
+    .doc-header {
+      margin-bottom: 28px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .doc-header h1 {
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .doc-meta {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    /* ===== 章节卡片 ===== */
+    section.chapter {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      margin-bottom: 24px;
+    }
+
+    section.chapter h2 {
+      font-size: 1.28rem;
+      font-weight: 700;
+      color: var(--text);
+      padding-bottom: 10px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--surface-subtle);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-size: 0.88rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+      margin: 22px 0 10px;
+    }
+
+    h3:first-of-type {
+      margin-top: 6px;
+    }
+
+    p {
+      margin-bottom: 10px;
+      color: var(--text-secondary);
+    }
+
+    ul, ol {
+      padding-left: 20px;
+      margin-bottom: 12px;
+      color: var(--text-secondary);
+    }
+
+    li {
+      margin-bottom: 5px;
+    }
+
+    strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    /* 正文行内代码：保持浅灰底深字，贴合浅色阅读正文 */
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.86em;
+      background: var(--surface-subtle);
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    /* ===== 图解容器 ===== */
+    .diagram-box {
+      background: #fcfdff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 14px 12px;
+      margin: 14px 0 18px;
+      overflow-x: auto;
+      break-inside: avoid;
+    }
+
+    .diagram-box svg {
+      display: block;
+      margin: 0 auto;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .diagram-caption {
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    /* ===== 表格 ===== */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 12px 0 16px;
+      break-inside: avoid;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+
+    th, td {
+      text-align: left;
+      vertical-align: top;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--surface-subtle);
+      color: var(--text);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    td {
+      color: var(--text-secondary);
+    }
+
+    /* ===== 标签与提示块 ===== */
+    .tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      vertical-align: middle;
+    }
+
+    .tag-blue { background: var(--blue-bg); color: var(--blue); border: 1px solid var(--blue-border); }
+    .tag-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+    .tag-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+    .tag-red { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+    .tag-purple { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+
+    .callout {
+      border-left: 3px solid var(--blue);
+      background: var(--blue-bg);
+      padding: 11px 14px;
+      border-radius: 0 6px 6px 0;
+      margin: 14px 0 12px;
+      font-size: 0.9rem;
+      color: var(--text);
+      break-inside: avoid;
+    }
+
+    .callout-warn {
+      border-left-color: var(--amber);
+      background: var(--amber-bg);
+    }
+
+    .callout-green {
+      border-left-color: var(--green);
+      background: var(--green-bg);
+    }
+
+    .callout-title {
+      font-weight: 700;
+      margin-bottom: 3px;
+      font-size: 0.88rem;
+      color: var(--blue);
+    }
+
+    .callout-warn .callout-title {
+      color: var(--amber);
+    }
+
+    .callout-green .callout-title {
+      color: var(--green);
+    }
+
+    /* ===== 双栏小卡片 ===== */
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin: 12px 0 16px;
+    }
+
+    .mini-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px 15px;
+      background: var(--bg);
+      break-inside: avoid;
+    }
+
+    .mini-card h4 {
+      font-size: 0.93rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .mini-card p, .mini-card ul {
+      font-size: 0.86rem;
+      margin-bottom: 0;
+    }
+
+    /* ===== One Dark 风格代码块 ===== */
+    .code-block {
+      background: var(--od-bg);
+      border: 1px solid var(--od-border);
+      border-radius: 10px;
+      margin: 14px 0 18px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+      break-inside: avoid;
+    }
+
+    .code-header {
+      background: var(--od-header);
+      border-bottom: 1px solid var(--od-border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .code-header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .code-dots {
+      display: inline-flex;
+      gap: 5px;
+    }
+
+    .code-dots span {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .code-dots .d-red { background: #e06c75; }
+    .code-dots .d-yellow { background: #e5c07b; }
+    .code-dots .d-green { background: #98c379; }
+
+    .code-title {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #d7dae0;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .copy-btn {
+      background: #2c313c;
+      color: #d7dae0;
+      border: 1px solid #454d5e;
+      border-radius: 6px;
+      padding: 3px 10px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover {
+      background: #3b4252;
+      border-color: #61afef;
+      color: #ffffff;
+    }
+
+    .copy-btn.copied {
+      background: rgba(152, 195, 121, 0.18);
+      border-color: #98c379;
+      color: #98c379;
+    }
+
+    .code-block pre {
+      margin: 0;
+      padding: 15px 16px;
+      overflow-x: auto;
+      background: var(--od-bg);
+      color: var(--od-text);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      line-height: 1.65;
+      tab-size: 4;
+    }
+
+    .code-block pre code {
+      background: transparent;
+      border: none;
+      padding: 0;
+      color: inherit;
+      font-size: inherit;
+    }
+
+    .code-block pre ::selection,
+    .code-block pre code::selection {
+      background: var(--od-selection);
+    }
+
+    /* One Dark 语法高亮 Token */
+    .od-kw  { color: var(--od-kw); }
+    .od-fn  { color: var(--od-fn); }
+    .od-str { color: var(--od-str); }
+    .od-cmt { color: var(--od-cmt); font-style: italic; }
+    .od-num { color: var(--od-num); }
+    .od-var { color: var(--od-var); }
+
+    /* ===== 面试自测折叠卡 ===== */
+    details.qa {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 14px;
+      margin-bottom: 10px;
+      background: var(--bg);
+      break-inside: avoid;
+    }
+
+    details.qa summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+      font-size: 0.93rem;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    details.qa summary::-webkit-details-marker {
+      display: none;
+    }
+
+    details.qa summary::after {
+      content: "展开答案 ▾";
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--blue);
+      flex-shrink: 0;
+    }
+
+    details.qa[open] summary::after {
+      content: "收起 ▴";
+      color: var(--text-muted);
+    }
+
+    details.qa .qa-body {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 0.89rem;
+      color: var(--text-secondary);
+    }
+
+    /* ===== 窄屏与打印自适应 ===== */
+    @media (max-width: 960px) {
+      .sidebar {
+        position: static;
+        width: 100%;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .layout {
+        flex-direction: column;
+      }
+
+      .main {
+        margin-left: 0;
+        padding: 20px 16px 48px;
+      }
+
+      .two-col {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      .sidebar, .lib-back, .copy-btn {
+        display: none;
+      }
+
+      .main {
+        margin-left: 0;
+        padding: 0;
+      }
+
+      section.chapter {
+        border: none;
+        border-bottom: 1px solid #cbd5e1;
+        border-radius: 0;
+        padding: 14px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- ===== 左侧目录 ===== -->
+    <aside class="sidebar">
+      <a class="lib-back" href="../index.html">← 返回笔记汇总</a>
+      <div class="sidebar-title">
+        DNS 域名系统与 CDN
+        <span class="sidebar-sub">应用层核心图解笔记（Day 5）</span>
+      </div>
+      <nav>
+        <ul class="toc">
+          <li>
+            <a href="#sec-overview">1. DNS 本质与域名树</a>
+            <ul class="toc-sub">
+              <li><a href="#dns-tree">倒置树层级图解</a></li>
+              <li><a href="#dns-roles">四类服务器分工</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#sec-flow">2. 完整解析流程</a>
+            <ul class="toc-sub">
+              <li><a href="#flow-diagram">递归 vs 迭代时序图</a></li>
+              <li><a href="#flow-local">本机查询优先级</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#sec-records">3. 记录类型、TTL 与协议</a>
+            <ul class="toc-sub">
+              <li><a href="#rec-table">六大高频记录类型</a></li>
+              <li><a href="#rec-ttl">TTL 缓存与迁移技巧</a></li>
+              <li><a href="#rec-udp">UDP 53 vs TCP 53</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#sec-cdn">4. CDN 智能调度原理</a>
+            <ul class="toc-sub">
+              <li><a href="#cdn-diagram">CNAME + GSLB 图解</a></li>
+              <li><a href="#cdn-case">百度两级 CNAME 实测</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#sec-security">5. DNS 劫持与 DoH / DoT</a>
+            <ul class="toc-sub">
+              <li><a href="#sec-hijack">明文劫持与 Fake-IP</a></li>
+              <li><a href="#sec-doh">UDP vs DoT vs DoH</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#sec-practice">6. 实战命令、代码与排障</a>
+            <ul class="toc-sub">
+              <li><a href="#prac-cmd">终端排查命令速查</a></li>
+              <li><a href="#prac-py">Python 实操与报错</a></li>
+              <li><a href="#prac-triage">5 步故障排查清单</a></li>
+            </ul>
+          </li>
+          <li>
+            <a href="#sec-qa">7. 面试高频问答自测</a>
+          </li>
+        </ul>
+      </nav>
+      <div class="sidebar-related">
+        <div class="sidebar-related-title">系列笔记</div>
+        <a href="./cn-overview-notes.html">第 1 章 · 基础概述</a>
+        <a href="./cn-physical-layer-notes.html">第 2 章 · 物理层</a>
+        <a href="./cn-datalink-layer-notes.html">第 3 章 · 数据链路层</a>
+        <a href="./cn-dns-cdn-notes.html" class="active">应用层 · DNS 与 CDN</a>
+      </div>
+    </aside>
+
+    <!-- ===== 右侧正文 ===== -->
+    <main class="main">
+      <div class="container">
+        <header class="doc-header">
+          <h1>DNS 域名系统与 CDN 调度</h1>
+          <div class="doc-meta">
+            <span>范围：域名层级 · 递归/迭代查询 · 记录类型与 TTL · CDN 调度 · DoH 防劫持 · 线上排障</span>
+            <span>定位：概念图解 + Python 后端 / Agent 实战</span>
+          </div>
+        </header>
+
+        <!-- ==========================================================
+             第 1 节：DNS 本质与域名层级树
+        ========================================================== -->
+        <section class="chapter" id="sec-overview">
+          <h2><span class="sec-num">1</span>DNS 本质与域名层级树</h2>
+          <p>
+            <strong>DNS（Domain Name System，域名系统）</strong>本质上是互联网的<strong>分布式电话簿</strong>：把人类好记的域名（如 <code>www.baidu.com</code>）翻译成网络层路由需要的 IP 地址（如 <code>103.235.46.96</code>）。
+          </p>
+          <p>
+            为什么不用一台超级大服务器存全世界的域名？因为会立刻遇到三大灾难：<strong>单点故障、扛不住全球百亿级 QPS、跨洋物理距离导致高延迟</strong>。因此 DNS 被设计成一棵<strong>分层授权、全球缓存的倒置树</strong>。
+          </p>
+
+          <h3 id="dns-tree">1.1 域名空间倒置树结构（从右往左层级越来越细）</h3>
+          <div class="diagram-box">
+            <svg viewBox="0 0 820 290" width="820" height="290" role="img" aria-label="DNS 域名空间倒置树结构图">
+              <defs>
+                <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#94a3b8"/>
+                </marker>
+              </defs>
+
+              <!-- 层级左侧标签 -->
+              <text x="16" y="42" font-size="12" font-weight="700" fill="#64748b">根域 (Root)</text>
+              <text x="16" y="114" font-size="12" font-weight="700" fill="#64748b">顶级域 (TLD)</text>
+              <text x="16" y="186" font-size="12" font-weight="700" fill="#64748b">二级域 (SLD)</text>
+              <text x="16" y="258" font-size="12" font-weight="700" fill="#64748b">子域名 / 主机</text>
+
+              <!-- 水平虚线分隔 -->
+              <line x1="120" y1="68" x2="800" y2="68" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+              <line x1="120" y1="140" x2="800" y2="140" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+              <line x1="120" y1="212" x2="800" y2="212" stroke="#e2e8f0" stroke-dasharray="4 4"/>
+
+              <!-- 根节点 -->
+              <rect x="385" y="18" width="130" height="36" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+              <text x="450" y="41" text-anchor="middle" font-size="14" font-weight="700" fill="#1d4ed8">根域  .</text>
+
+              <!-- 连线 Root -> TLD -->
+              <line x1="420" y1="54" x2="245" y2="90" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+              <line x1="450" y1="54" x2="450" y2="90" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+              <line x1="480" y1="54" x2="655" y2="90" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+
+              <!-- TLD 节点 -->
+              <rect x="185" y="92" width="120" height="34" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+              <text x="245" y="114" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">.com</text>
+
+              <rect x="390" y="92" width="120" height="34" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+              <text x="450" y="114" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">.cn</text>
+
+              <rect x="595" y="92" width="120" height="34" rx="8" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.5"/>
+              <text x="655" y="114" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">.org</text>
+
+              <!-- 连线 TLD -> SLD -->
+              <line x1="220" y1="126" x2="180" y2="162" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+              <line x1="270" y1="126" x2="335" y2="162" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+              <line x1="450" y1="126" x2="495" y2="162" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+              <line x1="655" y1="126" x2="655" y2="162" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+
+              <!-- SLD 节点 -->
+              <rect x="115" y="164" width="130" height="34" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+              <text x="180" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">baidu.com</text>
+
+              <rect x="270" y="164" width="130" height="34" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+              <text x="335" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">example.com</text>
+
+              <rect x="430" y="164" width="130" height="34" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+              <text x="495" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">tsinghua.edu.cn</text>
+
+              <rect x="590" y="164" width="130" height="34" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+              <text x="655" y="186" text-anchor="middle" font-size="13" font-weight="700" fill="#b45309">httpbin.org</text>
+
+              <!-- 连线 SLD -> Subdomain -->
+              <line x1="160" y1="198" x2="155" y2="234" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+              <line x1="205" y1="198" x2="295" y2="234" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+              <line x1="335" y1="198" x2="445" y2="234" stroke="#94a3b8" stroke-width="1.5" marker-end="url(#arrow-slate)"/>
+
+              <!-- 子域名节点 -->
+              <rect x="95" y="236" width="125" height="34" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+              <text x="157" y="258" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6d28d9">www.baidu.com</text>
+
+              <rect x="235" y="236" width="125" height="34" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+              <text x="297" y="258" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6d28d9">map.baidu.com</text>
+
+              <rect x="380" y="236" width="135" height="34" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+              <text x="447" y="258" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6d28d9">api.example.com</text>
+
+              <!-- 右下角 FQDN 注释框 -->
+              <rect x="545" y="226" width="250" height="48" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="3 3"/>
+              <text x="557" y="246" font-size="11.5" font-weight="700" fill="#1e293b">隐藏细节：完整域名(FQDN)末尾带点</text>
+              <text x="557" y="264" font-size="11.5" fill="#475569">www.baidu.com. ← 末尾的点就是根域</text>
+            </svg>
+            <div class="diagram-caption">图 1-1：DNS 域名空间倒置树（查找顺序从右往左：先找根 . → 再找 .com → 再找 baidu.com → 最终拿到 www）</div>
+          </div>
+
+          <h3 id="dns-roles">1.2 四类 DNS 服务器分工</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>服务器类型</th>
+                  <th>通俗角色</th>
+                  <th>它知道什么 / 干什么</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Local DNS（本地递归解析器）</strong></td>
+                  <td>跑腿总管</td>
+                  <td>由宽带运营商、路由器或公共 DNS（<code>223.5.5.5</code> / <code>8.8.8.8</code>）提供。<strong>有缓存直接回你；没缓存就替你从根开始一路问到底</strong>。</td>
+                </tr>
+                <tr>
+                  <td><strong>根域名服务器（Root）</strong></td>
+                  <td>全国总机</td>
+                  <td>全球共 13 组逻辑根（靠 <strong>Anycast 任播</strong> 镜像部署了上千台物理机）。它不知道具体 IP，只告诉你 <code>.com</code> / <code>.cn</code> 顶级服务器在哪。</td>
+                </tr>
+                <tr>
+                  <td><strong>顶级域名服务器（TLD）</strong></td>
+                  <td>省级总机</td>
+                  <td>分别管理 <code>.com</code>、<code>.cn</code>、<code>.org</code> 等后缀。它告诉你 <code>baidu.com</code> 的权威 DNS 服务器地址是谁。</td>
+                </tr>
+                <tr>
+                  <td><strong>权威域名服务器（Authoritative）</strong></td>
+                  <td>最终档案室</td>
+                  <td>域名拥有者真正配置解析记录的地方（如阿里云 DNS、Cloudflare DNS）。<strong>只有它给出最权威的最终 A / CNAME 记录与 TTL</strong>。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==========================================================
+             第 2 节：完整 DNS 解析流程（递归 vs 迭代）
+        ========================================================== -->
+        <section class="chapter" id="sec-flow">
+          <h2><span class="sec-num">2</span>完整解析流程：递归查询 vs 迭代查询</h2>
+          <p>
+            当你在浏览器输入 <code>www.example.com</code> 且<strong>全程无缓存</strong>时，DNS 解析会经历 8 步标准交互。面试官最爱在这里追问：<strong>哪一段是递归查询？哪一段是迭代查询？</strong>
+          </p>
+
+          <h3 id="flow-diagram">2.1 递归查询与迭代查询完整时序图</h3>
+          <div class="diagram-box">
+            <svg viewBox="0 0 820 355" width="820" height="355" role="img" aria-label="DNS 递归查询与迭代查询完整时序图">
+              <defs>
+                <marker id="arr-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                </marker>
+                <marker id="arr-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+                </marker>
+                <marker id="arr-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+                </marker>
+              </defs>
+
+              <!-- 背景分区：递归 vs 迭代 -->
+              <rect x="20" y="66" width="215" height="270" rx="8" fill="#eff6ff" opacity="0.55" stroke="#bfdbfe"/>
+              <text x="128" y="85" text-anchor="middle" font-size="12" font-weight="700" fill="#1d4ed8">递归查询区（甩手掌柜）</text>
+
+              <rect x="245" y="66" width="555" height="270" rx="8" fill="#f0fdfa" opacity="0.55" stroke="#99f6e4"/>
+              <text x="522" y="85" text-anchor="middle" font-size="12" font-weight="700" fill="#0f766e">迭代查询区（一级级指路，Local DNS 自己跑腿问到底）</text>
+
+              <!-- 5 个角色抬头 -->
+              <rect x="26" y="14" width="110" height="38" rx="7" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/>
+              <text x="81" y="37" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">1. 本机/浏览器</text>
+
+              <rect x="190" y="14" width="120" height="38" rx="7" fill="#ffffff" stroke="#2563eb" stroke-width="1.6"/>
+              <text x="250" y="37" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">2. Local DNS</text>
+
+              <rect x="368" y="14" width="110" height="38" rx="7" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+              <text x="423" y="37" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">3. 根服务器 .</text>
+
+              <rect x="520" y="14" width="118" height="38" rx="7" fill="#ffffff" stroke="#0f766e" stroke-width="1.5"/>
+              <text x="579" y="37" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">4. 顶级 .com</text>
+
+              <rect x="676" y="14" width="122" height="38" rx="7" fill="#ffffff" stroke="#d97706" stroke-width="1.6"/>
+              <text x="737" y="37" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">5. 权威 DNS</text>
+
+              <!-- 生命线 -->
+              <line x1="81" y1="52" x2="81" y2="332" stroke="#94a3b8" stroke-dasharray="4 4"/>
+              <line x1="250" y1="52" x2="250" y2="332" stroke="#94a3b8" stroke-dasharray="4 4"/>
+              <line x1="423" y1="52" x2="423" y2="332" stroke="#94a3b8" stroke-dasharray="4 4"/>
+              <line x1="579" y1="52" x2="579" y2="332" stroke="#94a3b8" stroke-dasharray="4 4"/>
+              <line x1="737" y1="52" x2="737" y2="332" stroke="#94a3b8" stroke-dasharray="4 4"/>
+
+              <!-- Step 1: 本机 -> Local DNS -->
+              <line x1="81" y1="114" x2="244" y2="114" stroke="#2563eb" stroke-width="2" marker-end="url(#arr-b)"/>
+              <text x="162" y="108" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">① 查 www.example.com?</text>
+
+              <!-- Step 2 & 3: Local DNS <-> 根 -->
+              <line x1="250" y1="142" x2="417" y2="142" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-g)"/>
+              <text x="336" y="136" text-anchor="middle" font-size="11.5" fill="#0f766e">② 问根：www.example.com?</text>
+              <line x1="423" y1="168" x2="256" y2="168" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-g)"/>
+              <text x="336" y="162" text-anchor="middle" font-size="11" fill="#475569">③ 去问 .com 顶级服务器</text>
+
+              <!-- Step 4 & 5: Local DNS <-> 顶级 -->
+              <line x1="250" y1="198" x2="573" y2="198" stroke="#0f766e" stroke-width="1.8" marker-end="url(#arr-g)"/>
+              <text x="415" y="192" text-anchor="middle" font-size="11.5" fill="#0f766e">④ 问 .com：www.example.com?</text>
+              <line x1="579" y1="224" x2="256" y2="224" stroke="#0f766e" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#arr-g)"/>
+              <text x="415" y="218" text-anchor="middle" font-size="11" fill="#475569">⑤ 去问 example.com 权威服务器</text>
+
+              <!-- Step 6 & 7: Local DNS <-> 权威 -->
+              <line x1="250" y1="254" x2="731" y2="254" stroke="#d97706" stroke-width="2" marker-end="url(#arr-a)"/>
+              <text x="495" y="248" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b45309">⑥ 问权威：www.example.com 的 IP?</text>
+              <line x1="737" y1="280" x2="256" y2="280" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arr-a)"/>
+              <text x="495" y="274" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b45309">⑦ 返回 93.184.216.34（TTL=300s）</text>
+
+              <!-- Step 8: Local DNS -> 本机 -->
+              <line x1="250" y1="312" x2="87" y2="312" stroke="#2563eb" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arr-b)"/>
+              <text x="165" y="306" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">⑧ 返回最终 IP 并缓存</text>
+            </svg>
+            <div class="diagram-caption">图 2-1：一次无缓存的完整 DNS 查询（本机→Local DNS 是递归；Local DNS→根/顶级/权威 是迭代）</div>
+          </div>
+
+          <div class="two-col">
+            <div class="mini-card">
+              <h4><span class="tag tag-blue">递归查询</span> 本机 → Local DNS</h4>
+              <p>客户当甩手掌柜：只发一次请求（DNS 头里 <code>RD=1</code>），死等 Local DNS 给出<strong>最终 IP 或明确报错</strong>，自己不去联系其他服务器。</p>
+            </div>
+            <div class="mini-card">
+              <h4><span class="tag tag-green">迭代查询</span> Local DNS → 根 / 顶级 / 权威</h4>
+              <p>每一级被问到时，如果不知道最终答案，就<strong>指路告诉你下一级服务器地址</strong>，由 Local DNS 亲自继续往下问，防止根服务器被递归请求拖垮。</p>
+            </div>
+          </div>
+
+          <h3 id="flow-local">2.2 发包之前：本机优先查的 3 层本地缓存</h3>
+          <p>实际上 90% 以上的日常域名解析根本不会惊动根服务器，因为会严格按以下顺序“就近命中”：</p>
+          <ol>
+            <li><strong>浏览器自身 DNS 缓存</strong>（Chrome 可在地址栏输入 <code>chrome://net-internals/#dns</code> 查看与清理）；</li>
+            <li><strong>操作系统 DNS 缓存</strong>（Windows 可敲 <code>ipconfig /displaydns</code> 查看，<code>ipconfig /flushdns</code> 刷新）；</li>
+            <li><strong>本机 <code>hosts</code> 文件</strong>（Windows：<code>C:\Windows\System32\drivers\etc\hosts</code>；Linux：<code>/etc/hosts</code>）——开发联调改域名指向测试机最常用；</li>
+            <li>上面都没命中，才发包找 <strong>Local DNS</strong>（Local DNS 自己也有超大共享缓存，全小区/全公司只要有一个人查过且 TTL 没过期，其他人毫秒级直接命中！）。</li>
+          </ol>
+        </section>
+
+        <!-- ==========================================================
+             第 3 节：核心记录类型、TTL 与传输协议
+        ========================================================== -->
+        <section class="chapter" id="sec-records">
+          <h2><span class="sec-num">3</span>核心记录类型、TTL 缓存与传输协议</h2>
+
+          <h3 id="rec-table">3.1 六大高频 DNS 记录类型</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>记录类型</th>
+                  <th>作用（翻译什么）</th>
+                  <th>真实示例</th>
+                  <th>工程 / 面试关联</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>A</code></td>
+                  <td>域名 → <strong>IPv4</strong> 地址</td>
+                  <td><code>example.com</code> → <code>93.184.216.34</code></td>
+                  <td>最基础；一个域名可配多个 A 记录做简易轮询负载均衡</td>
+                </tr>
+                <tr>
+                  <td><code>AAAA</code></td>
+                  <td>域名 → <strong>IPv6</strong> 地址</td>
+                  <td><code>example.com</code> → <code>2606:2800:...</code></td>
+                  <td>4 个 A（128 bit = 4 × 32 bit）</td>
+                </tr>
+                <tr>
+                  <td><code>CNAME</code></td>
+                  <td><strong>域名别名</strong>（域名 → 另一个域名）</td>
+                  <td><code>www.baidu.com</code> → <code>www.a.shifen.com</code></td>
+                  <td><strong>CDN 接入、云服务托管必用</strong>；注意根域名（如 <code>baidu.com</code>）标准上不能配 CNAME</td>
+                </tr>
+                <tr>
+                  <td><code>NS</code></td>
+                  <td>指定该域名由哪台<strong>权威 DNS</strong> 负责</td>
+                  <td><code>baidu.com</code> → <code>ns3.baidu.com</code></td>
+                  <td>域名托管商切换（如转去 Cloudflare）就是改 NS 记录</td>
+                </tr>
+                <tr>
+                  <td><code>MX</code></td>
+                  <td>指定接收电子邮件的服务器</td>
+                  <td><code>qq.com</code> → <code>10 mx3.qq.com</code></td>
+                  <td>数字越小优先级越高（<code>10</code> 优先于 <code>20</code>）</td>
+                </tr>
+                <tr>
+                  <td><code>TXT</code></td>
+                  <td>存储任意可读文本信息</td>
+                  <td><code>v=spf1 include:...</code></td>
+                  <td>申请 HTTPS 证书验证域名所有权、邮件反垃圾验证（SPF/DKIM）</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 id="rec-ttl">3.2 TTL（Time To Live）缓存与线上迁移技巧</h3>
+          <ul>
+            <li><strong>什么是 DNS TTL？</strong>：权威 DNS 在每条解析记录上附带的<strong>“保质期（单位：秒）”</strong>。比如 <code>TTL=300</code>，代表 Local DNS 和操作系统最多把这条结果缓存 300 秒，倒计时归 0 后必须重新查权威服务器。</li>
+            <li><strong>易混辨析</strong>：不要把 <strong>DNS 的 TTL（缓存秒数）</strong> 和 <strong>IP 包首部的 TTL（路由器最大剩余跳数，防环路）</strong> 搞混！</li>
+          </ul>
+          <div class="callout callout-warn">
+            <div class="callout-title">工程高频实战题：服务器换 IP 迁移，怎样避免用户切不过去？</div>
+            如果原记录 <code>TTL = 86400</code>（24 小时），直接改新 IP 会导致大量用户整整一天还连着旧机器！标准运维 SOP 是：<strong>提前 1 天先把 TTL 调小（如改成 60 秒）→ 等旧缓存自然过期 → 再切新 IP（全球 1 分钟内切换完成）→ 稳定后再把 TTL 调大省解析成本。</strong>
+          </div>
+
+          <h3 id="rec-udp">3.3 面试必问：DNS 用 UDP 还是 TCP？</h3>
+          <div class="two-col">
+            <div class="mini-card">
+              <h4><span class="tag tag-green">默认用 UDP 53 端口</span>（99% 普通查询）</h4>
+              <ul>
+                <li>普通域名查询请求和响应都很小，<strong>1 个包去、1 个包回</strong>即可完成；</li>
+                <li>省掉 TCP 三次握手（1 RTT）和四次挥手，延迟最低；</li>
+                <li>服务器无需维护连接状态，单机能扛极高 QPS。</li>
+              </ul>
+            </div>
+            <div class="mini-card">
+              <h4><span class="tag tag-amber">两种情况切到 TCP 53 端口</span></h4>
+              <ul>
+                <li><strong>响应报文过大被截断</strong>：超过传统 UDP 512 字节上限（或 EDNS0 协商上限）时，服务器回包置位 <code>TC=1</code>（Truncated），客户端改用 TCP 重查完整数据；</li>
+                <li><strong>主从 DNS 区域同步（Zone Transfer）</strong>：主从同步整份解析库数据量大，必须靠 TCP 保证可靠传输。</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==========================================================
+             第 4 节：CDN 智能调度原理
+        ========================================================== -->
+        <section class="chapter" id="sec-cdn">
+          <h2><span class="sec-num">4</span>CDN 如何借助 DNS 实现就近加速</h2>
+          <p>
+            <strong>CDN（Content Delivery Network，内容分发网络）</strong>在全国/全球机房铺设大量边缘缓存节点。用户访问网站静态资源（图片、JS、视频）时，不用千里迢迢跑去源站，而是被 <strong>DNS 智能调度</strong>到离自己最近的边缘节点。
+          </p>
+
+          <h3 id="cdn-diagram">4.1 CNAME + CDN 全局负载均衡（GSLB）调度链路图</h3>
+          <div class="diagram-box">
+            <svg viewBox="0 0 820 260" width="820" height="260" role="img" aria-label="CDN 智能 DNS 调度全链路图">
+              <defs>
+                <marker id="c-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
+                </marker>
+                <marker id="c-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f766e"/>
+                </marker>
+                <marker id="c-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706"/>
+                </marker>
+              </defs>
+
+              <!-- 用户 -->
+              <rect x="20" y="96" width="120" height="54" rx="9" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+              <text x="80" y="119" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">上海用户</text>
+              <text x="80" y="138" text-anchor="middle" font-size="11" fill="#475569">访问 img.app.com</text>
+
+              <!-- Local DNS -->
+              <rect x="205" y="22" width="130" height="46" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+              <text x="270" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e293b">Local DNS</text>
+              <text x="270" y="58" text-anchor="middle" font-size="11" fill="#64748b">（上海电信解析器）</text>
+
+              <!-- 源站权威 DNS -->
+              <rect x="415" y="22" width="145" height="46" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+              <text x="487" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b45309">站点权威 DNS</text>
+              <text x="487" y="58" text-anchor="middle" font-size="10.5" fill="#78350f">回 CNAME → cdn.xxx</text>
+
+              <!-- CDN 智能调度 DNS -->
+              <rect x="630" y="22" width="165" height="54" rx="8" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.6"/>
+              <text x="712" y="42" text-anchor="middle" font-size="12.5" font-weight="700" fill="#6d28d9">CDN 智能 DNS (GSLB)</text>
+              <text x="712" y="59" text-anchor="middle" font-size="10.5" fill="#5b21b6">看地域/运营商/负载选节点</text>
+
+              <!-- 边缘节点 -->
+              <rect x="285" y="168" width="190" height="62" rx="9" fill="#f0fdfa" stroke="#0f766e" stroke-width="1.8"/>
+              <text x="380" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#0f766e">上海电信 CDN 边缘节点</text>
+              <text x="380" y="210" text-anchor="middle" font-size="11" fill="#115e59">缓存命中：5ms 直接返回图片!</text>
+
+              <!-- 远端源站 -->
+              <rect x="615" y="172" width="175" height="54" rx="9" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+              <text x="702" y="195" text-anchor="middle" font-size="12.5" font-weight="700" fill="#334155">北京主源站服务器</text>
+              <text x="702" y="213" text-anchor="middle" font-size="11" fill="#64748b">仅在缓存未命中时回源</text>
+
+              <!-- 流程箭头 -->
+              <path d="M 80 96 L 80 45 L 199 45" fill="none" stroke="#2563eb" stroke-width="1.8" marker-end="url(#c-blue)"/>
+              <text x="132" y="38" text-anchor="middle" font-size="11" font-weight="600" fill="#1d4ed8">① 查域名</text>
+
+              <line x1="335" y1="45" x2="409" y2="45" stroke="#d97706" stroke-width="1.6" marker-end="url(#c-amber)"/>
+              <text x="372" y="38" text-anchor="middle" font-size="10.5" fill="#b45309">② CNAME</text>
+
+              <line x1="560" y1="45" x2="624" y2="45" stroke="#d97706" stroke-width="1.6" marker-end="url(#c-amber)"/>
+              <text x="592" y="38" text-anchor="middle" font-size="10.5" fill="#b45309">③ 智能调度</text>
+
+              <path d="M 712 76 L 712 114 L 270 114 L 270 74" fill="none" stroke="#6d28d9" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#c-blue)"/>
+              <text x="495" y="107" text-anchor="middle" font-size="11" font-weight="600" fill="#6d28d9">④ 返回上海边缘节点 IP（而非源站 IP）</text>
+
+              <path d="M 140 135 L 210 135 L 210 199 L 279 199" fill="none" stroke="#0f766e" stroke-width="2" marker-end="url(#c-green)"/>
+              <text x="205" y="220" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0f766e">⑤ HTTP 就近拉取资源</text>
+
+              <line x1="475" y1="199" x2="609" y2="199" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="5 3" marker-end="url(#c-amber)"/>
+              <text x="542" y="191" text-anchor="middle" font-size="10.5" fill="#64748b">⑥ 仅未命中时回源</text>
+            </svg>
+            <div class="diagram-caption">图 4-1：CDN 调度精髓 = 站长配一条 CNAME 把解析权转交给 CDN 的智能 DNS（GSLB）</div>
+          </div>
+
+          <h3 id="cdn-case">4.2 本机实测案例：百度两级 CNAME 调度链</h3>
+          <p>在 Day 5 实验中通过 DoH 实测 <code>www.baidu.com</code>，亲眼拿到了非常经典的二级 CNAME 调度链：</p>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-header-left">
+                <span class="code-dots"><span class="d-red"></span><span class="d-yellow"></span><span class="d-green"></span></span>
+                <span class="code-title">DoH Answer · www.baidu.com 真实两级 CNAME 实测</span>
+              </div>
+              <button class="copy-btn" onclick="copyCode(this)">复制</button>
+            </div>
+            <pre><code><span class="od-cmt"># 第 1 跳：入口域名把解析权交给了百度的统一调度域名（shifen = 百度早期内部系统名）</span>
+<span class="od-var">www.baidu.com.</span>       <span class="od-kw">CNAME</span>  <span class="od-fn">TTL</span>=<span class="od-num">1170s</span>  -&gt;  <span class="od-str">www.a.shifen.com.</span>
+
+<span class="od-cmt"># 第 2 跳：因为本次 DoH 从海外节点查询，智能 DNS 把它进一步调度到了海外节点 wshifen（TTL 极短，方便秒级容灾切换！）</span>
+<span class="od-var">www.a.shifen.com.</span>    <span class="od-kw">CNAME</span>  <span class="od-fn">TTL</span>=<span class="od-num">2s</span>     -&gt;  <span class="od-str">www.wshifen.com.</span>
+
+<span class="od-cmt"># 第 3 跳：返回该地域集群下的 2 台入口 IP，客户端选其一发起 TCP 连接（如果国内查 223.5.5.5 会得到完全不同的国内 IP！）</span>
+<span class="od-var">www.wshifen.com.</span>     <span class="od-kw">A</span>      <span class="od-fn">TTL</span>=<span class="od-num">272s</span>   -&gt;  <span class="od-num">103.235.46.96</span>
+<span class="od-var">www.wshifen.com.</span>     <span class="od-kw">A</span>      <span class="od-fn">TTL</span>=<span class="od-num">272s</span>   -&gt;  <span class="od-num">103.235.47.188</span></code></pre>
+          </div>
+        </section>
+
+        <!-- ==========================================================
+             第 5 节：DNS 劫持与 DoH / DoT
+        ========================================================== -->
+        <section class="chapter" id="sec-security">
+          <h2><span class="sec-num">5</span>DNS 劫持与加密方案（DoT / DoH）</h2>
+
+          <h3 id="sec-hijack">5.1 为什么传统 DNS 容易被劫持？（含本机 TUN 活教材）</h3>
+          <p>
+            传统 DNS 查询以<strong>明文跑在 UDP 53 端口</strong>上，既没有加密，也没有身份验签。只要请求经过路由器、公共 Wi-Fi、运营商网关或本机代理软件，中间设备就能一眼看穿你在查什么域名，甚至<strong>抢在真正服务器之前伪造一个假 IP 回复给你</strong>（这就是 DNS 劫持 / DNS 污染）。
+          </p>
+          <div class="callout callout-green">
+            <div class="callout-title">本机实测印证：代理 TUN 的 Fake-IP 机制</div>
+            Day 5 实测中，即便我们用原生 UDP 53 显式发包给阿里 <code>223.5.5.5:53</code>，本机 Mihomo TUN 驱动依然能中途拦截明文 UDP 53 并秒回 <code>172.19.0.98 (TTL=1s)</code>；而换成走 443 加密通道的 <strong>DoH</strong> 后，立刻绕开 UDP 53 拦截拿到了真实公网 IP 与 CNAME——这就是 DoH 防劫持最直观的证明！
+          </div>
+
+          <h3 id="sec-doh">5.2 传统 DNS vs DoT vs DoH 对比</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>方案</th>
+                  <th>底层协议与端口</th>
+                  <th>防窃听/防劫持</th>
+                  <th>核心特点与现状</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>传统 DNS</strong></td>
+                  <td>明文 UDP <code>53</code>（大包切 TCP 53）</td>
+                  <td><span class="tag tag-red">无保护</span></td>
+                  <td>延迟最低、全网默认兼容，但易被监听与劫持</td>
+                </tr>
+                <tr>
+                  <td><strong>DoT</strong><br>（DNS over TLS）</td>
+                  <td>TLS 加密 TCP <code>853</code></td>
+                  <td><span class="tag tag-green">已加密</span></td>
+                  <td>独立 853 端口，运维易识别管理；但在严格防火墙下可能直接封掉 853 端口</td>
+                </tr>
+                <tr>
+                  <td><strong>DoH</strong><br>（DNS over HTTPS）</td>
+                  <td>HTTPS 加密 <code>443</code></td>
+                  <td><span class="tag tag-blue">已加密 + 隐蔽</span></td>
+                  <td>混在普通 HTTPS 网页流量里极难被精准封禁；Chrome / Firefox / Edge 现代浏览器广泛默认支持</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ==========================================================
+             第 6 节：实战命令、Python 代码与 5 步排查
+        ========================================================== -->
+        <section class="chapter" id="sec-practice">
+          <h2><span class="sec-num">6</span>实战命令、Python 代码与故障排查</h2>
+
+          <h3 id="prac-cmd">6.1 终端常用 DNS 排查命令（Windows &amp; Linux 对照）</h3>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-header-left">
+                <span class="code-dots"><span class="d-red"></span><span class="d-yellow"></span><span class="d-green"></span></span>
+                <span class="code-title">PowerShell / Linux · DNS 排查常用命令速查</span>
+              </div>
+              <button class="copy-btn" onclick="copyCode(this)">复制</button>
+            </div>
+            <pre><code><span class="od-cmt"># ===== Windows PowerShell 原生命令（无需额外安装工具） =====</span>
+<span class="od-cmt"># 1. 查询 A 记录与 CNAME 链，-Server 可显式指定 DNS 服务器做对照排查</span>
+<span class="od-fn">Resolve-DnsName</span> <span class="od-str">www.baidu.com</span> <span class="od-var">-Server</span> <span class="od-num">223.5.5.5</span>
+
+<span class="od-cmt"># 2. 查询指定记录类型（MX 邮件服务器 / NS 权威 DNS / TXT 校验文本）</span>
+<span class="od-fn">Resolve-DnsName</span> <span class="od-str">qq.com</span> <span class="od-var">-Type</span> MX <span class="od-var">-Server</span> <span class="od-num">223.5.5.5</span>
+
+<span class="od-cmt"># 3. 查看/清空 Windows 本地操作系统 DNS 缓存（改完 hosts 或刚切解析不生效时必用）</span>
+<span class="od-fn">ipconfig</span> /displaydns | <span class="od-fn">Select-String</span> <span class="od-str">"Record Name|Time To Live"</span>
+<span class="od-fn">ipconfig</span> /flushdns
+
+<span class="od-cmt"># 4. 用 curl.exe 精确测算一次请求的 DNS 解析耗时（单位：秒），快速判断是不是慢在 DNS 层</span>
+<span class="od-fn">curl.exe</span> -o NUL -s -w <span class="od-str">"dns=%{time_namelookup}s  tcp=%{time_connect}s  total=%{time_total}s\n"</span> https://example.com
+
+<span class="od-cmt"># ===== Linux / 生产服务器命令（面试口述优先提 dig） =====</span>
+<span class="od-cmt"># 5. +trace 从根服务器开始亲眼追踪完整迭代查询链路（跳过 Local DNS 缓存）</span>
+<span class="od-fn">dig</span> <span class="od-str">example.com</span> +trace
+<span class="od-cmt"># 6. 对比默认 DNS 与公共 DNS（8.8.8.8）的结果差异，判断是否被本地 DNS 污染或配错</span>
+<span class="od-fn">dig</span> @<span class="od-num">8.8.8.8</span> <span class="od-str">example.com</span> +noall +answer</code></pre>
+          </div>
+
+          <h3 id="prac-py">6.2 Python 核心代码：系统解析缓存 + DoH 查询 + 识别 <code>gaierror</code></h3>
+          <div class="code-block">
+            <div class="code-header">
+              <div class="code-header-left">
+                <span class="code-dots"><span class="d-red"></span><span class="d-yellow"></span><span class="d-green"></span></span>
+                <span class="code-title">Python · DNS 缓存测速 / DoH 查询 / 异常识别（精简核心版）</span>
+              </div>
+              <button class="copy-btn" onclick="copyCode(this)">复制</button>
+            </div>
+            <pre><code><span class="od-kw">import</span> socket
+<span class="od-kw">import</span> time
+<span class="od-kw">import</span> httpx
+
+<span class="od-cmt"># ------------------------------------------------------------------</span>
+<span class="od-cmt"># 1. 观测系统 DNS 缓存效果（底层对应 C 库的 getaddrinfo）</span>
+<span class="od-cmt">#    为什么连续查两次？第 1 次可能需向 Local DNS 发起网络查询（几毫秒~几十毫秒），</span>
+<span class="od-cmt">#    第 2 次命中操作系统本地 DNS 缓存，耗时通常会骤降到 1ms 以内。</span>
+<span class="od-cmt"># ------------------------------------------------------------------</span>
+<span class="od-kw">for</span> i <span class="od-kw">in</span> (<span class="od-num">1</span>, <span class="od-num">2</span>):
+    t0 = time.<span class="od-fn">perf_counter</span>()
+    <span class="od-cmt"># 指定 AF_INET 只拿 IPv4，SOCK_STREAM 避免 TCP/UDP 重复条目</span>
+    infos = socket.<span class="od-fn">getaddrinfo</span>(<span class="od-str">"www.baidu.com"</span>, <span class="od-num">80</span>, socket.AF_INET, socket.SOCK_STREAM)
+    ips = <span class="od-fn">sorted</span>({item[<span class="od-num">4</span>][<span class="od-num">0</span>] <span class="od-kw">for</span> item <span class="od-kw">in</span> infos})
+    <span class="od-fn">print</span>(<span class="od-str">f"第 {i} 次耗时: {(time.perf_counter() - t0) * 1000:.2f} ms -> {ips}"</span>)
+
+<span class="od-cmt"># ------------------------------------------------------------------</span>
+<span class="od-cmt"># 2. 通过 DoH（HTTPS 443）获取真实 CNAME / A 记录与 TTL</span>
+<span class="od-cmt">#    隐藏坑：本地开代理 TUN 模式会劫持明文 UDP 53 返回 Fake-IP，</span>
+<span class="od-cmt">#    用 DoH 走加密 443 通道可以绕过 UDP 53 拦截，拿到真实公网解析链。</span>
+<span class="od-cmt"># ------------------------------------------------------------------</span>
+<span class="od-kw">with</span> httpx.<span class="od-fn">Client</span>(timeout=<span class="od-num">8</span>) <span class="od-kw">as</span> client:
+    resp = client.<span class="od-fn">get</span>(
+        <span class="od-str">"https://dns.google/resolve"</span>,
+        params={<span class="od-str">"name"</span>: <span class="od-str">"www.baidu.com"</span>, <span class="od-str">"type"</span>: <span class="od-str">"A"</span>},
+        headers={<span class="od-str">"Accept"</span>: <span class="od-str">"application/dns-json"</span>},  <span class="od-cmt"># 请求 JSON 格式响应，便于直接解析</span>
+    )
+    data = resp.<span class="od-fn">json</span>()
+    <span class="od-cmt"># Status == 0 表示 NOERROR 成功；Status == 3 表示 NXDOMAIN（域名根本不存在）</span>
+    <span class="od-fn">print</span>(<span class="od-str">"DNS Status:"</span>, data.<span class="od-fn">get</span>(<span class="od-str">"Status"</span>), <span class="od-str">"| Answer:"</span>, data.<span class="od-fn">get</span>(<span class="od-str">"Answer"</span>))
+
+<span class="od-cmt"># ------------------------------------------------------------------</span>
+<span class="od-cmt"># 3. 反面演示：解析不存在的域名 -> 认识线上最高频 DNS 异常 socket.gaierror</span>
+<span class="od-cmt">#    注意：gai = GetAddrInfo。线上日志一旦出现 gaierror / Name or service not known，</span>
+<span class="od-cmt">#    说明压根还没走到 TCP 握手就在 DNS 层挂了！</span>
+<span class="od-cmt"># ------------------------------------------------------------------</span>
+<span class="od-kw">try</span>:
+    socket.<span class="od-fn">getaddrinfo</span>(<span class="od-str">"not-exist-demo.invalid"</span>, <span class="od-num">80</span>)
+<span class="od-kw">except</span> socket.gaierror <span class="od-kw">as</span> exc:
+    <span class="od-fn">print</span>(<span class="od-str">"定位到 DNS 解析层失败:"</span>, exc)</code></pre>
+          </div>
+
+          <h3 id="prac-triage">6.3 线上“DNS 解析慢 / 解析失败”5 步排查清单</h3>
+          <ol>
+            <li><strong>看报错定界</strong>：看到 Python <code>socket.gaierror</code> / <code>NXDOMAIN</code>（域名不存在）/ <code>SERVFAIL</code>（上游 DNS 服务器挂了），直接锁定 DNS 层，不必查业务代码或端口防火墙。</li>
+            <li><strong>量耗时占比</strong>：跑 <code>curl -w "dns=%{time_namelookup}s\n"</code>，确认是不是大部分耗时都卡在了 DNS 解析阶段。</li>
+            <li><strong>查本机 <code>hosts</code> 与缓存</strong>：检查是不是配了过期/错误的 <code>hosts</code> 写死旧 IP，或踩了未过期的本地旧缓存。</li>
+            <li><strong>换公共 DNS 对照</strong>：用 <code>dig @223.5.5.5</code> / <code>dig @8.8.8.8</code> 对比本机默认 DNS——如果公共 DNS 正常而默认 DNS 异常，说明是<strong>本机/内网/运营商 Local DNS 故障或劫持</strong>；如果全网都不通，说明是<strong>权威解析配错或域名过期</strong>。</li>
+            <li><strong>查容器 / K8s 特例（高频工程坑）</strong>：检查容器内 <code>/etc/resolv.conf</code> 里的 <code>nameserver</code> 和 <code>options ndots:5</code>——K8s 里默认 <code>ndots:5</code> 会让点数少于 5 的外部域名（如 <code>api.openai.com</code>）先拼接一堆集群内部后缀白查好几遍，极易引发 DNS 慢与 CoreDNS 打满（可通过域名末尾加点 <code>.</code> 或调小 <code>ndots</code> 优化）。</li>
+          </ol>
+        </section>
+
+        <!-- ==========================================================
+             第 7 节：面试高频问答自测
+        ========================================================== -->
+        <section class="chapter" id="sec-qa">
+          <h2><span class="sec-num">7</span>面试高频问答自测（点击展开核对）</h2>
+
+          <details class="qa">
+            <summary>Q1. 说一下一次完整无缓存的 DNS 解析过程？递归查询和迭代查询有什么区别？</summary>
+            <div class="qa-body">
+              <strong>顺序</strong>：浏览器缓存 → 操作系统缓存 → 本地 <code>hosts</code> 文件 → 问 <strong>Local DNS</strong>（这一步是<strong>递归查询</strong>：我只问一次，等你给我最终结果）→ 若 Local DNS 没缓存，它依次去问 <strong>根服务器 → 顶级服务器（.com）→ 权威服务器</strong>（这几步是<strong>迭代查询</strong>：每一级不知道最终 IP 就给你指下一级地址，由 Local DNS 自己一路问到底）→ 拿到 IP 后按 TTL 缓存并返回给客户端。
+            </div>
+          </details>
+
+          <details class="qa">
+            <summary>Q2. DNS 为什么默认使用 UDP 53 端口？什么情况下会切到 TCP 53？</summary>
+            <div class="qa-body">
+              <strong>默认 UDP 53</strong>：绝大多数域名查询一去一回各只需 1 个小包，用 UDP 省掉了 TCP 三次握手与连接状态维护，延迟最低、并发能力最强。<br />
+              <strong>两种切 TCP 53 的场景</strong>：① 响应数据过大触发截断（回包标志位 <code>TC=1</code>，客户端改用 TCP 重查）；② 主从 DNS 服务器之间的区域数据同步（Zone Transfer）。
+            </div>
+          </details>
+
+          <details class="qa">
+            <summary>Q3. CDN 是如何通过 DNS 把用户调度到最近节点的？</summary>
+            <div class="qa-body">
+              站长把业务域名通过 <strong><code>CNAME</code></strong> 别名指向 CDN 厂商的调度域名；用户解析时，Local DNS 顺着 CNAME 问到 <strong>CDN 智能权威 DNS（GSLB）</strong>；GSLB 根据用户来源地区/运营商（Local DNS IP 或 EDNS Client Subnet）以及各边缘节点实时负载和健康状况，动态返回<strong>离用户最近且健康的边缘节点 IP</strong>，用户直接从边缘拉缓存，仅未命中时才回源站。
+            </div>
+          </details>
+
+          <details class="qa">
+            <summary>Q4. 什么是 DNS 劫持？DoH 和 DoT 怎么解决这个问题？</summary>
+            <div class="qa-body">
+              传统 DNS 走明文 UDP 53，中间路由/宽带/恶意节点可窃听甚至抢答假 IP 诱导跳转。<strong>DoT（TLS 853 端口）</strong>和 <strong>DoH（HTTPS 443 端口）</strong>把 DNS 查询放进加密通道里并校验服务器证书，既防窃听又防篡改；其中 DoH 混在普通 443 HTTPS 流量里，更难被防火墙直接封禁。
+            </div>
+          </details>
+
+          <details class="qa">
+            <summary>Q5. 线上突然报 <code>getaddrinfo failed</code> 或接口首包变慢，你如何排查是不是 DNS 的锅？</summary>
+            <div class="qa-body">
+              ① 看到 <code>socket.gaierror</code> / <code>NXDOMAIN</code> / <code>SERVFAIL</code> 先定界到 DNS 层；② 用 <code>curl -w "%{time_namelookup}"</code> 量化 DNS 耗时；③ 检查本机 <code>hosts</code> 与缓存；④ 用 <code>dig @223.5.5.5</code> / <code>@8.8.8.8</code> 与默认 DNS 交叉对照，分清是本地解析器故障还是域名权威配置问题；⑤ 若在容器/K8s 中，排查 <code>/etc/resolv.conf</code> 与 <code>ndots</code> 导致的无效搜索域放大。
+            </div>
+          </details>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    function copyCode(btn) {
+      const codeEl = btn.closest(".code-block").querySelector("pre code");
+      if (!codeEl) return;
+      const text = codeEl.innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "已复制 ✓";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = old;
+          btn.classList.remove("copied");
+        }, 1600);
+      }).catch(() => {
+        btn.textContent = "请手动选择复制";
+      });
+    }
+  </script>
+</body>
+</html>

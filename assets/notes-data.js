@@ -61,6 +61,17 @@ window.CATEGORIES = [
 
 window.NOTES = [
   {
+    id: 'cn-dns-cdn',
+    category: 'cs-network',
+    title: '应用层 · DNS 域名系统与 CDN 调度（图解笔记）',
+    kicker: '计算机网络 · 应用层',
+    desc: '域名倒置树与四类服务器分工、递归/迭代完整时序与本地缓存优先级、六大记录类型与 TTL 迁移 SOP、UDP/TCP 53 切换、CDN CNAME+GSLB 智能调度、DoH/DoT 防劫持、终端/Python 实操与 5 步故障排查。',
+    href: 'notes/cn-dns-cdn-notes.html',
+    tags: ['计算机网络', '应用层', '协议', 'DNS', 'CDN', 'DoH', '图解'],
+    added: '2026-12-19',
+    minutes: '7 节 · 3 张图解'
+  },
+  {
     id: 'cn-datalink-layer',
     category: 'cs-network',
     title: '第 3 章 · 数据链路层笔记（图解笔记）',
