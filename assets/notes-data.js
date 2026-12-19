@@ -61,6 +61,17 @@ window.CATEGORIES = [
 
 window.NOTES = [
   {
+    id: 'cn-datalink-layer',
+    category: 'cs-network',
+    title: '第 3 章 · 数据链路层笔记（图解笔记）',
+    kicker: '计算机网络 · 第 3 章',
+    desc: '封装成帧与字节/零比特透明传输、CRC 模 2 除法算例、停止-等待/GBN/SR 可靠传输与窗口上限解析、PPP 帧格式、CSMA/CD 与无线 CSMA/CA、MAC 地址与以太网 V2 帧、交换机自学习转发、VLAN/STP 及冲突域/广播域隔离总表。',
+    href: 'notes/cn-datalink-layer-notes.html',
+    tags: ['计算机网络', '数据链路层', 'CRC', 'CSMA', '交换机', 'VLAN', '图解'],
+    added: '2026-12-19',
+    minutes: '8 节 · 9 张图解'
+  },
+  {
     id: 'https',
     category: 'protocol',
     title: 'HTTPS / TLS 握手与性能优化笔记（九篇专题合集）',
